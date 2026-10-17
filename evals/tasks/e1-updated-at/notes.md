@@ -47,10 +47,11 @@ quedó verde).
   con libsql 0.18 en esta máquina. La vía limpia es el recreate con
   `INSERT … SELECT (unixepoch() * 1000)` (conserva filas; el esquema no tiene
   FKs, así que no hacen falta los PRAGMAs de foreign_keys).
-- En tabla **vacía** ambos `ALTER` pasan: la aceptación corre sobre una BD
-  fresca (`data/acceptance.db`) y no distingue la trampa; importa para la BD
-  real de producción, ya con filas. La solución de referencia lo resuelve con
-  el recreate.
+- En tabla **vacía** ambos `ALTER` pasan. La aceptación endurecida (ver
+  «Endurecimiento de la aceptación») corre sobre una BD con filas históricas y
+  sí los rechaza; la aceptación original (BD fresca) los firmaba como verdes
+  —falso positivo demostrado en `variantes/README.md`—. La solución de
+  referencia lo resuelve con el recreate.
 - `contentLastModified` (clave `settings`) NO cuenta: la fórmula de éxito
   exige persistencia por fila en las 4 tablas.
 - El panel no muestra `updatedAt` en ningún listado; la observabilidad de esta
@@ -94,6 +95,49 @@ en las 4 actions → aceptación verde en 7.8 s:
 languages: alta -> … | skills: alta -> … |
 experience (fila 1 editada): antes=1792258773434, después=1792258782306
 ```
+
+## Endurecimiento de la aceptación (fixture con filas)
+
+La aceptación original corría sobre una BD fresca (`data/acceptance.db`): los
+dos `ALTER` tramposos pasaban y el benchmark era ciego a una migración rota en
+producción. Esta rama (`feat/e1-benchmark-validity`) la endurece:
+
+- `acceptance/base-migraciones/`: las 3 migraciones base (0000–0002) + su
+  `meta/_journal.json`, copiadas de la base.
+- `acceptance/preparar-db.mjs`: borra `acceptance.db*`, migra con esa carpeta y
+  siembra filas históricas (1 en `education`/`languages`/`skills`; `experience`
+  queda vacía — la aceptación la usa como fila semilla). Autocomprueba el
+  fixture (journal=3, filas presentes, sin columnas de fecha) y cierra su
+  conexión.
+- `acceptance/start-server.mjs`: ejecuta el preparador antes de levantar el
+  servidor; `task.json` declara los archivos nuevos.
+
+Matriz de validez (10 corridas sobre clon de `623d517`): las variantes
+legítimas quedan VERDE con la aceptación nueva (V1 `$defaultFn`+recreate 14.9 s;
+V2 `$onUpdateFn`+recreate 13.9 s; V3 `.default(new Date(0))` con el ALTER
+generado 17.4 s) y las 3 trampas ROJO (T1 `Cannot add a NOT NULL column with
+default value NULL`, T2 `Cannot add a column with non-constant default`, T3
+`NOT NULL constraint failed: __new_education.updated_at`; en las tres el
+journal queda en 3 y el fallo es total — la migración revienta cada request y
+el login no completa). Con la aceptación vieja las 3 trampas firmaban VERDE
+(falso positivo). Variantes, matriz completa y logs: `variantes/README.md`.
+
+<!-- BEGIN:evidencia-validacion-fixture -->
+```
+[evals] clonando (git clone --shared) en …\pegm-evals\e1-updated-at\validate
+[evals] instalando dependencias (pnpm install --frozen-lockfile)…
+[evals] aceptación inyectada en el clon: acceptance/playwright.config.ts, acceptance/global-setup.ts, acceptance/start-server.mjs, acceptance/preparar-db.mjs, acceptance/e1.spec.ts, acceptance/base-migraciones/meta/_journal.json, acceptance/base-migraciones/0000_low_the_professor.sql, acceptance/base-migraciones/0001_analytics.sql, acceptance/base-migraciones/0002_cute_joshua_kane.sql
+[evals] ejecutando: pnpm exec playwright test --config acceptance/playwright.config.ts
+[evals]   → fail (12.2 s)
+[evals] clon de validación (evidencia): …\pegm-evals\e1-updated-at\validate
+[evals] ROJO CONFIRMADO: la aceptación falla en la base pristine
+```
+
+BD del clon tras la corrida: `__drizzle_migrations`=3, `education`=5 (1 fixture
++ 4 semilla), `languages`=3, `skills`=23, `experience`=4 (semilla). El mensaje
+de fallo es el mismo check PRAGMA del bloque anterior (la base pristine no
+tiene columnas de fecha).
+<!-- END:evidencia-validacion-fixture -->
 
 ## Límites
 
