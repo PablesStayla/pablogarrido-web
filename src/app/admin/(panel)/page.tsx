@@ -2,19 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, icons } from "@/components/icons";
 import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAuditLog, adminDashboardStats, adminRecentMessages } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Dashboard",
   robots: { index: false },
 };
-
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("es-CL", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
 
 export default async function AdminDashboardPage() {
   await requireAdminPage();
@@ -107,7 +101,7 @@ export default async function AdminDashboardPage() {
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-muted">{formatDate(message.createdAt)}</p>
+                    <p className="text-xs text-muted">{formatChileDateTime(message.createdAt)}</p>
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm text-muted">{message.body}</p>
                 </article>
@@ -142,7 +136,9 @@ export default async function AdminDashboardPage() {
                       <span className="text-accent">{entry.entity}</span>
                       {entry.detail ? <span className="text-muted"> · {entry.detail}</span> : null}
                     </p>
-                    <p className="shrink-0 text-xs text-muted">{formatDate(entry.createdAt)}</p>
+                    <p className="shrink-0 text-xs text-muted">
+                      {formatChileDateTime(entry.createdAt)}
+                    </p>
                   </li>
                 ))}
               </ul>
