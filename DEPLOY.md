@@ -2,7 +2,8 @@
 
 El sitio está listo para producción: migraciones y semilla se aplican solas en
 el primer arranque, el panel persiste en la base de datos remota y CI ya valida
-lint, tests unitarios, E2E y build en cada push.
+en cada push lint, tipos, tests unitarios, documentación viva, guardas
+multiagente y de scripts, build y la suite E2E completa.
 
 Tiempo estimado total: **~15 minutos**.
 
