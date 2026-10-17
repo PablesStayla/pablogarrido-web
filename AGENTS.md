@@ -71,6 +71,7 @@ Antes de commitear deben quedar en verde: `lint`, `type-check`, `test` y `docs:c
 3. Sin variables → `data/site.db` local (se crea, migra y siembra sola).
 
 - Migraciones (`drizzle/`) y semilla (`src/db/seed.ts`) son idempotentes: se aplican en el primer arranque, no requieren pasos manuales.
+- El arranque tolera fallas transitorias: la migración reintenta con espera entre intentos y `getDb()` no cachea una promesa rechazada — tras un lock o red momentáneos, la siguiente petición reintenta sola (no hace falta reiniciar el servidor tras corregir una migración rota en desarrollo).
 - **Nunca editar ni commitear** `data/*.db` (está en .gitignore). La suite E2E borra `data/e2e.db` en cada corrida — lo hace el comando del `webServer` en `playwright.config.ts`; no mover esa limpieza a `globalSetup` (crea una carrera con el health-check de Playwright que corrompe la BD).
 - SQLite local corre con `journal_mode=WAL` + `busy_timeout` (necesario bajo la concurrencia del dev server). Turso remoto no lleva PRAGMAs.
 

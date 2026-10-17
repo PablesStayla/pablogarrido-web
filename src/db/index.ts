@@ -23,6 +23,10 @@ export type Db = LibSQLDatabase<typeof schema>;
 
 let dbPromise: Promise<Db> | null = null;
 
+/** Intentos de migración al arrancar y espera lineal entre reintentos. */
+const MIGRATION_ATTEMPTS = 3;
+const MIGRATION_RETRY_BASE_MS = 250;
+
 function resolveUrl(): { url: string; authToken?: string } {
   const configured = process.env.TURSO_DATABASE_URL;
   if (configured?.startsWith("libsql://") || configured?.startsWith("https://")) {
@@ -64,8 +68,9 @@ async function initDb(): Promise<Db> {
 
   const db = drizzle(client, { schema });
 
-  // Migraciones idempotentes; reintentos ante eventuales locks de arranque
-  // cuando varios procesos arrancan a la vez (p. ej. durante build).
+  // Migraciones idempotentes; reintentos con espera ante locks o errores
+  // transitorios de arranque (varios procesos a la vez, p. ej. durante build).
+  // Reintentar en el mismo instante no ayuda contra locks ni blips de red.
   for (let attempt = 1; ; attempt++) {
     try {
       await migrate(db, {
@@ -73,7 +78,10 @@ async function initDb(): Promise<Db> {
       });
       break;
     } catch (error) {
-      if (attempt >= 3) throw error;
+      if (attempt >= MIGRATION_ATTEMPTS) throw error;
+      const retryDelayMs = MIGRATION_RETRY_BASE_MS * attempt;
+      console.warn(`[db] migración: intento ${attempt} falló; reintento en ${retryDelayMs} ms`);
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
     }
   }
 
@@ -92,6 +100,11 @@ async function initDb(): Promise<Db> {
 }
 
 export function getDb(): Promise<Db> {
-  dbPromise ??= initDb();
+  dbPromise ??= initDb().catch((error: unknown) => {
+    // No cachear la promesa rechazada: una falla transitoria (red, lock) no
+    // debe envenenar la instancia para siempre; la próxima llamada reintenta.
+    dbPromise = null;
+    throw error;
+  });
   return dbPromise;
 }
