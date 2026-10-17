@@ -5,19 +5,13 @@ import { PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
 import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAllMessages } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Mensajes",
   robots: { index: false },
 };
-
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("es-CL", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
 
 export default async function AdminMessagesPage({
   searchParams,
@@ -88,7 +82,7 @@ export default async function AdminMessagesPage({
                     {message.email}
                   </a>
                 </div>
-                <p className="text-xs text-muted">{formatDate(message.createdAt)}</p>
+                <p className="text-xs text-muted">{formatChileDateTime(message.createdAt)}</p>
               </div>
 
               <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-muted">

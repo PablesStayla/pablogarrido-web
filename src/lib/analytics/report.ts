@@ -1,17 +1,11 @@
 import { and, count, countDistinct, desc, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { getDb } from "@/db";
 import { analyticsEvents as events } from "@/db/schema";
+import { chileDay, chileDayRange } from "@/lib/chile-time";
 import { percentile } from "./shared";
 
 export type Ranking = { label: string; value: number }[];
 const DAY = 86400000;
-export const chileDay = (timestamp: number) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(timestamp);
 
 export async function getAnalyticsReport(days: number, now = Date.now()) {
   const db = await getDb();
@@ -129,7 +123,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     .from(events)
     .where(and(period, eq(events.name, "client_error")));
   const daily = new Map<string, number>();
-  for (let i = days; i >= 0; i--) daily.set(chileDay(now - i * DAY), 0);
+  for (const key of chileDayRange(start, now)) daily.set(key, 0);
   for (const hour of hours) {
     const key = chileDay(Number(hour.hour));
     daily.set(key, (daily.get(key) ?? 0) + hour.value);

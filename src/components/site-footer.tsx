@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { chileYear } from "@/lib/chile-time";
 import type { SiteSettings } from "@/lib/data";
 
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
@@ -12,7 +13,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <span className="font-sans text-sm text-muted">{settings.title}</span>
           </p>
           <p className="mt-1">
-            {settings.location} · © {new Date().getFullYear()}
+            {settings.location} · © {chileYear(new Date())}
           </p>
         </div>
 
