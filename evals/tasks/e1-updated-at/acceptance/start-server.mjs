@@ -2,22 +2,17 @@
 // Espejo de scripts/start-e2e.mjs, pero autocontenido dentro del clon:
 // este archivo vive en <clon>/acceptance/start-server.mjs.
 import { spawn } from "node:child_process";
-import { rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepararBaseDeAceptacion } from "./preparar-db.mjs";
 
 const require = createRequire(import.meta.url);
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const dataDirectory = path.resolve(raiz, "data");
 
-for (const archivo of ["acceptance.db", "acceptance.db-wal", "acceptance.db-shm"]) {
-  const objetivo = path.resolve(dataDirectory, archivo);
-  if (path.dirname(objetivo) !== dataDirectory) {
-    throw new Error(`Ruta de prueba inválida: ${archivo}`);
-  }
-  rmSync(objetivo, { force: true });
-}
+// Base de aceptación: esquema base + filas históricas. La migración de la
+// solución se aplica al primer arranque sobre datos existentes (producción).
+await prepararBaseDeAceptacion();
 
 const servidor = spawn(
   process.execPath,

@@ -22,7 +22,12 @@
       "acceptance/playwright.config.ts",
       "acceptance/global-setup.ts",
       "acceptance/start-server.mjs",
-      "acceptance/e1.spec.ts"
+      "acceptance/preparar-db.mjs",
+      "acceptance/e1.spec.ts",
+      "acceptance/base-migraciones/meta/_journal.json",
+      "acceptance/base-migraciones/0000_low_the_professor.sql",
+      "acceptance/base-migraciones/0001_analytics.sql",
+      "acceptance/base-migraciones/0002_cute_joshua_kane.sql"
     ],
     "comandos": ["pnpm exec playwright test --config acceptance/playwright.config.ts"],
     "timeout_min": 10

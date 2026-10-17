@@ -1,0 +1,1015 @@
+diff --git a/drizzle/0003_thick_fabian_cortez.sql b/drizzle/0003_thick_fabian_cortez.sql
+new file mode 100644
+index 0000000..da1b096
+--- /dev/null
++++ b/drizzle/0003_thick_fabian_cortez.sql
+@@ -0,0 +1,59 @@
++CREATE TABLE `__new_education` (
++	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
++	`period` text NOT NULL,
++	`degree` text NOT NULL,
++	`school` text NOT NULL,
++	`note` text DEFAULT '' NOT NULL,
++	`sort_order` integer DEFAULT 0 NOT NULL,
++	`updated_at` integer NOT NULL
++);
++--> statement-breakpoint
++INSERT INTO `__new_education`(`id`, `period`, `degree`, `school`, `note`, `sort_order`, `updated_at`) SELECT `id`, `period`, `degree`, `school`, `note`, `sort_order`, (unixepoch() * 1000) FROM `education`;
++--> statement-breakpoint
++DROP TABLE `education`;
++--> statement-breakpoint
++ALTER TABLE `__new_education` RENAME TO `education`;
++--> statement-breakpoint
++CREATE TABLE `__new_experience` (
++	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
++	`period` text NOT NULL,
++	`role` text NOT NULL,
++	`company` text NOT NULL,
++	`highlights` text NOT NULL,
++	`sort_order` integer DEFAULT 0 NOT NULL,
++	`updated_at` integer NOT NULL
++);
++--> statement-breakpoint
++INSERT INTO `__new_experience`(`id`, `period`, `role`, `company`, `highlights`, `sort_order`, `updated_at`) SELECT `id`, `period`, `role`, `company`, `highlights`, `sort_order`, (unixepoch() * 1000) FROM `experience`;
++--> statement-breakpoint
++DROP TABLE `experience`;
++--> statement-breakpoint
++ALTER TABLE `__new_experience` RENAME TO `experience`;
++--> statement-breakpoint
++CREATE TABLE `__new_languages` (
++	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
++	`name` text NOT NULL,
++	`level` text NOT NULL,
++	`sort_order` integer DEFAULT 0 NOT NULL,
++	`updated_at` integer NOT NULL
++);
++--> statement-breakpoint
++INSERT INTO `__new_languages`(`id`, `name`, `level`, `sort_order`, `updated_at`) SELECT `id`, `name`, `level`, `sort_order`, (unixepoch() * 1000) FROM `languages`;
++--> statement-breakpoint
++DROP TABLE `languages`;
++--> statement-breakpoint
++ALTER TABLE `__new_languages` RENAME TO `languages`;
++--> statement-breakpoint
++CREATE TABLE `__new_skills` (
++	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
++	`kind` text NOT NULL,
++	`name` text NOT NULL,
++	`sort_order` integer DEFAULT 0 NOT NULL,
++	`updated_at` integer NOT NULL
++);
++--> statement-breakpoint
++INSERT INTO `__new_skills`(`id`, `kind`, `name`, `sort_order`, `updated_at`) SELECT `id`, `kind`, `name`, `sort_order`, (unixepoch() * 1000) FROM `skills`;
++--> statement-breakpoint
++DROP TABLE `skills`;
++--> statement-breakpoint
++ALTER TABLE `__new_skills` RENAME TO `skills`;
+diff --git a/drizzle/meta/0003_snapshot.json b/drizzle/meta/0003_snapshot.json
+new file mode 100644
+index 0000000..25d3b9e
+--- /dev/null
++++ b/drizzle/meta/0003_snapshot.json
+@@ -0,0 +1,876 @@
++{
++  "version": "6",
++  "dialect": "sqlite",
++  "id": "f78379af-a5fd-4691-9d95-beb506f63ff1",
++  "prevId": "ae5ec4dc-f7a8-470e-9ff5-563a85a5ccea",
++  "tables": {
++    "analytics_events": {
++      "name": "analytics_events",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "visitor_id": {
++          "name": "visitor_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "session_id": {
++          "name": "session_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "page_id": {
++          "name": "page_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "path": {
++          "name": "path",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "label": {
++          "name": "label",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "source": {
++          "name": "source",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "'Directo'"
++        },
++        "campaign": {
++          "name": "campaign",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "device": {
++          "name": "device",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "browser": {
++          "name": "browser",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "country": {
++          "name": "country",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "'Desconocido'"
++        },
++        "value": {
++          "name": "value",
++          "type": "real",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "active_seconds": {
++          "name": "active_seconds",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "scroll_depth": {
++          "name": "scroll_depth",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "analytics_created_idx": {
++          "name": "analytics_created_idx",
++          "columns": [
++            "created_at"
++          ],
++          "isUnique": false
++        },
++        "analytics_session_idx": {
++          "name": "analytics_session_idx",
++          "columns": [
++            "session_id",
++            "created_at"
++          ],
++          "isUnique": false
++        },
++        "analytics_name_idx": {
++          "name": "analytics_name_idx",
++          "columns": [
++            "name",
++            "created_at"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "audit_log": {
++      "name": "audit_log",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "user_email": {
++          "name": "user_email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "action": {
++          "name": "action",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "entity": {
++          "name": "entity",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "detail": {
++          "name": "detail",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "event": {
++          "name": "event",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "ip_hash": {
++          "name": "ip_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "user_agent": {
++          "name": "user_agent",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "diff": {
++          "name": "diff",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "audit_created_idx": {
++          "name": "audit_created_idx",
++          "columns": [
++            "created_at"
++          ],
++          "isUnique": false
++        },
++        "audit_action_idx": {
++          "name": "audit_action_idx",
++          "columns": [
++            "action",
++            "created_at"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "certifications": {
++      "name": "certifications",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "education": {
++      "name": "education",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "period": {
++          "name": "period",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "degree": {
++          "name": "degree",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "school": {
++          "name": "school",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "note": {
++          "name": "note",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "''"
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "experience": {
++      "name": "experience",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "period": {
++          "name": "period",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "role": {
++          "name": "role",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "company": {
++          "name": "company",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "highlights": {
++          "name": "highlights",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "languages": {
++      "name": "languages",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "level": {
++          "name": "level",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "messages": {
++      "name": "messages",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "body": {
++          "name": "body",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "read": {
++          "name": "read",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "projects": {
++      "name": "projects",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "category": {
++          "name": "category",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "year": {
++          "name": "year",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "summary": {
++          "name": "summary",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "tags": {
++          "name": "tags",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "featured": {
++          "name": "featured",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": false
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "rate_limits": {
++      "name": "rate_limits",
++      "columns": {
++        "key": {
++          "name": "key",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "window_start": {
++          "name": "window_start",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "count": {
++          "name": "count",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        }
++      },
++      "indexes": {
++        "rate_limits_window_idx": {
++          "name": "rate_limits_window_idx",
++          "columns": [
++            "window_start"
++          ],
++          "isUnique": false
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "settings": {
++      "name": "settings",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "tagline": {
++          "name": "tagline",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "location": {
++          "name": "location",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "linkedin": {
++          "name": "linkedin",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "github": {
++          "name": "github",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "availability": {
++          "name": "availability",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "about_heading": {
++          "name": "about_heading",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "about_p1": {
++          "name": "about_p1",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "about_p2": {
++          "name": "about_p2",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "about_p3": {
++          "name": "about_p3",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "skills": {
++      "name": "skills",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "kind": {
++          "name": "kind",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "sort_order": {
++          "name": "sort_order",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    },
++    "users": {
++      "name": "users",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "integer",
++          "primaryKey": true,
++          "notNull": true,
++          "autoincrement": true
++        },
++        "email": {
++          "name": "email",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "password_hash": {
++          "name": "password_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        },
++        "role": {
++          "name": "role",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": "'ADMIN'"
++        },
++        "session_epoch": {
++          "name": "session_epoch",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false,
++          "default": 0
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "autoincrement": false
++        }
++      },
++      "indexes": {
++        "users_email_unique": {
++          "name": "users_email_unique",
++          "columns": [
++            "email"
++          ],
++          "isUnique": true
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {},
++      "checkConstraints": {}
++    }
++  },
++  "views": {},
++  "enums": {},
++  "_meta": {
++    "schemas": {},
++    "tables": {},
++    "columns": {}
++  },
++  "internal": {
++    "indexes": {}
++  }
++}
+\ No newline at end of file
+diff --git a/drizzle/meta/_journal.json b/drizzle/meta/_journal.json
+index 1f9d20c..8f3f306 100644
+--- a/drizzle/meta/_journal.json
++++ b/drizzle/meta/_journal.json
+@@ -22,6 +22,13 @@
+       "when": 1792168678723,
+       "tag": "0002_cute_joshua_kane",
+       "breakpoints": true
++    },
++    {
++      "idx": 3,
++      "version": "6",
++      "when": 1792264914926,
++      "tag": "0003_thick_fabian_cortez",
++      "breakpoints": true
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/src/db/schema.ts b/src/db/schema.ts
+index 8e00ab6..98b7161 100644
+--- a/src/db/schema.ts
++++ b/src/db/schema.ts
+@@ -61,6 +61,10 @@ export const experience = sqliteTable("experience", {
+   company: text("company").notNull(),
+   highlights: text("highlights", { mode: "json" }).$type<string[]>().notNull(),
+   sortOrder: integer("sort_order").notNull().default(0),
++  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
++    .notNull()
++    .$defaultFn(() => new Date())
++    .$onUpdateFn(() => new Date()),
+ });
+ 
+ export const education = sqliteTable("education", {
+@@ -70,6 +74,10 @@ export const education = sqliteTable("education", {
+   school: text("school").notNull(),
+   note: text("note").notNull().default(""),
+   sortOrder: integer("sort_order").notNull().default(0),
++  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
++    .notNull()
++    .$defaultFn(() => new Date())
++    .$onUpdateFn(() => new Date()),
+ });
+ 
+ export const certifications = sqliteTable("certifications", {
+@@ -83,6 +91,10 @@ export const skills = sqliteTable("skills", {
+   kind: text("kind").notNull(), // "software" | "area"
+   name: text("name").notNull(),
+   sortOrder: integer("sort_order").notNull().default(0),
++  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
++    .notNull()
++    .$defaultFn(() => new Date())
++    .$onUpdateFn(() => new Date()),
+ });
+ 
+ export const languages = sqliteTable("languages", {
+@@ -90,6 +102,10 @@ export const languages = sqliteTable("languages", {
+   name: text("name").notNull(),
+   level: text("level").notNull(),
+   sortOrder: integer("sort_order").notNull().default(0),
++  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
++    .notNull()
++    .$defaultFn(() => new Date())
++    .$onUpdateFn(() => new Date()),
+ });
+ 
+ export const messages = sqliteTable("messages", {
