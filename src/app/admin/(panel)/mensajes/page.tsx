@@ -4,6 +4,7 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllMessages } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default async function AdminMessagesPage({
 }: {
   searchParams: Promise<{ filter?: string }>;
 }) {
+  await requireAdminPage();
   const { filter } = await searchParams;
   const all = await adminAllMessages();
   const messages = filter === "unread" ? all.filter((m) => !m.read) : all;

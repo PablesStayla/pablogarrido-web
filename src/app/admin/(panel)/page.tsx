@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, icons } from "@/components/icons";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAuditLog, adminDashboardStats, adminRecentMessages } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ function formatDate(date: Date) {
 }
 
 export default async function AdminDashboardPage() {
+  await requireAdminPage();
   const [stats, messages, auditPage] = await Promise.all([
     adminDashboardStats(),
     adminRecentMessages(5),

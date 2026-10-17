@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/ui";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAuditLog, adminDistinctAuditActions } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default async function AdminAuditPage({
 }: {
   searchParams: Promise<{ page?: string; action?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const action = typeof params.action === "string" ? params.action : "";
   const requestedPage = Number(params.page ?? "1") || 1;

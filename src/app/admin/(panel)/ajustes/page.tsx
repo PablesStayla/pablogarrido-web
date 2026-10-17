@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import { changePassword, saveSettings } from "@/lib/actions/content";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminGetSettings } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default async function AdminSettingsPage({
     error?: string;
   }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const settings = await adminGetSettings();
 

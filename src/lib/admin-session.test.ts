@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireAdminSession } from "./admin-session";
+import { requireAdminPage, requireAdminSession } from "./admin-session";
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: `NEXT_REDIRECT;replace;${url};307;`,
+    });
+  }),
 }));
 vi.mock("./auth", () => ({
   verifySessionToken: vi.fn(),
@@ -56,5 +63,34 @@ describe("requireAdminSession: la revocación por epoch protege las Server Actio
     vi.mocked(verifySessionToken).mockResolvedValue(session);
     vi.mocked(adminSessionEpoch).mockResolvedValue(1);
     await expect(requireAdminSession()).resolves.toEqual(session);
+  });
+});
+
+describe("requireAdminPage: cada página del panel exige una sesión vigente", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("redirige al login si no hay cookie de sesión", async () => {
+    conCookie(undefined);
+    await expect(requireAdminPage()).rejects.toMatchObject({
+      digest: expect.stringContaining("/admin/login"),
+    });
+  });
+
+  it("redirige al login si el epoch del token quedó obsoleto", async () => {
+    conCookie("tok");
+    vi.mocked(verifySessionToken).mockResolvedValue(session);
+    vi.mocked(adminSessionEpoch).mockResolvedValue(9);
+    await expect(requireAdminPage()).rejects.toMatchObject({
+      digest: expect.stringContaining("/admin/login"),
+    });
+  });
+
+  it("devuelve la sesión cuando está vigente", async () => {
+    conCookie("tok");
+    vi.mocked(verifySessionToken).mockResolvedValue(session);
+    vi.mocked(adminSessionEpoch).mockResolvedValue(1);
+    await expect(requireAdminPage()).resolves.toEqual(session);
   });
 });

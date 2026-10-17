@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { SESSION_COOKIE, type SessionPayload, verifySessionToken } from "@/lib/auth";
 import { adminSessionEpoch } from "@/lib/data";
 
@@ -18,4 +19,18 @@ export async function requireAdminSession(): Promise<SessionPayload> {
   if (epoch === null || epoch !== session.epoch) throw new Error("No autorizado");
 
   return session;
+}
+
+/**
+ * Guard para páginas del panel: los layouts no se re-ejecutan en navegación
+ * suave, así que cada página exige aquí una sesión vigente antes de leer
+ * datos (el layout solo cubre la carga completa). Si no la hay, redirige al
+ * login en lugar de lanzar.
+ */
+export async function requireAdminPage(): Promise<SessionPayload> {
+  try {
+    return await requireAdminSession();
+  } catch {
+    redirect("/admin/login");
+  }
 }
