@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /**
  * Esquema de la base de datos (SQLite + Drizzle ORM).
@@ -166,4 +166,76 @@ export const analyticsEvents = sqliteTable(
     index("analytics_session_idx").on(table.sessionId, table.createdAt),
     index("analytics_name_idx").on(table.name, table.createdAt),
   ],
+);
+
+/** Cursos vendibles: ficha de venta (`landing_md`) y lector de lecciones. */
+export const courses = sqliteTable(
+  "courses",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    /** Ficha de venta en Markdown que se renderiza en la página pública. */
+    landingMd: text("landing_md").notNull(),
+    /** Precio en pesos chilenos, sin decimales. */
+    priceClp: integer("price_clp").notNull(),
+    /** "draft" | "published": solo los publicados se venden. */
+    status: text("status").notNull().default("draft"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
+);
+
+/** Lecciones de un curso: capítulos ordenables que forman el lector (sin FK por convención). */
+export const lessons = sqliteTable(
+  "lessons",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    courseId: integer("course_id").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
+    contentMd: text("content_md").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("lessons_course_idx").on(table.courseId)],
+);
+
+/** Plantillas descargables vendibles por separado (planillas, hojas de cálculo). */
+export const templates = sqliteTable(
+  "templates",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    /** Descripción en Markdown que se muestra en el catálogo. */
+    descriptionMd: text("description_md").notNull(),
+    /** Precio en pesos chilenos, sin decimales. */
+    priceClp: integer("price_clp").notNull(),
+    /** Ruta relativa a la carpeta privada de plantillas (fuera de `public/`). */
+    fileName: text("file_name").notNull(),
+    /** "draft" | "published": solo las publicadas se venden. */
+    status: text("status").notNull().default("draft"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [uniqueIndex("templates_slug_idx").on(table.slug)],
 );
