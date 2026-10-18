@@ -10,6 +10,7 @@ import { requireAdminSession } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
 import { adminGetSettings } from "@/lib/data";
+import { bool, csv, idOrThrow, lines, num, str } from "@/lib/form-helpers";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import {
   certificationSchema,
@@ -31,42 +32,6 @@ function refreshPublicPages() {
   revalidatePath("/");
   revalidatePath("/cv");
   revalidatePath("/proyectos");
-}
-
-// ── Helpers de formulario ───────────────────────────────────────────────────
-
-function str(formData: FormData, key: string): string {
-  return String(formData.get(key) ?? "").trim();
-}
-
-function num(formData: FormData, key: string, fallback = 0): number {
-  const value = Number(formData.get(key));
-  return Number.isFinite(value) ? value : fallback;
-}
-
-function bool(formData: FormData, key: string): boolean {
-  const value = formData.get(key);
-  return value === "on" || value === "true";
-}
-
-function lines(formData: FormData, key: string): string[] {
-  return str(formData, key)
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
-function csv(formData: FormData, key: string): string[] {
-  return str(formData, key)
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
-function idOrThrow(formData: FormData, backTo: string): number {
-  const id = num(formData, "id");
-  if (!id) redirect(`${backTo}?error=missing-id`);
-  return id;
 }
 
 // ── Ajustes del sitio ───────────────────────────────────────────────────────
