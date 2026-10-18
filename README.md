@@ -37,6 +37,8 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/admin/ajustes` | Página |
 | `/admin/analitica` | Página |
 | `/admin/auditoria` | Página |
+| `/admin/cursos` | Página |
+| `/admin/cursos/[id]` | Página |
 | `/admin/educacion` | Página |
 | `/admin/experiencia` | Página |
 | `/admin/habilidades` | Página |
