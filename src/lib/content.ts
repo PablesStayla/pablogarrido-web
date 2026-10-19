@@ -231,6 +231,17 @@ El enfoque es aplicado: cada concepto se conecta con pruebas de flotación batch
     priceClp: 49990,
     status: "published",
   },
+  {
+    slug: "curso-borrador",
+    title: "Curso en borrador",
+    summary:
+      "Curso aún no publicado: borrador de la ficha de venta que no debe aparecer en el catálogo público.",
+    landingMd: `# Curso en borrador
+
+Esta ficha es un borrador interno y aún no se ha publicado. No aparece en el catálogo público ni está disponible para compra.`,
+    priceClp: 39990,
+    status: "draft",
+  },
 ];
 export const seedLessons = [
   {
