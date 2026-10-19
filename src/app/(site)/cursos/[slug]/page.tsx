@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCourseBySlug } from "@/lib/data";
 import { renderCourseMarkdown } from "@/lib/markdown";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 120;
 
@@ -22,7 +23,7 @@ export async function generateMetadata({
     notFound();
   }
 
-  const canonical = `/cursos/${slug}`;
+  const canonical = `${SITE_URL}/cursos/${slug}`;
   return {
     title: course.title,
     description: course.summary,
@@ -44,8 +45,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
     notFound();
   }
 
-  const published = course.status === "published";
-  const canonical = `/cursos/${slug}`;
+  const canonical = `${SITE_URL}/cursos/${slug}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -108,11 +108,9 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           <h1 className="mt-2 font-serif text-4xl tracking-tight md:text-5xl">{course.title}</h1>
         </div>
         <span
-          className={`inline-flex items-center justify-center rounded border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase ${
-            published ? "border-accent/50 text-accent" : "border-line text-muted"
-          }`}
+          className={`inline-flex items-center justify-center rounded border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase border-accent/50 text-accent`}
         >
-          {published ? "Publicado" : "Borrador"}
+          Publicado
         </span>
       </div>
 
