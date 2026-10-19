@@ -408,3 +408,38 @@ export async function adminGetSettings() {
   const db = await getDb();
   return (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1).all())[0];
 }
+
+// ── Cursos, lecciones y plantillas (administración) ─────────────────────────
+
+export type CourseRow = typeof t.courses.$inferSelect;
+export type LessonRow = typeof t.lessons.$inferSelect;
+export type TemplateRow = typeof t.templates.$inferSelect;
+
+export async function adminAllCourses(): Promise<CourseRow[]> {
+  const db = await getDb();
+  return db.select().from(t.courses).orderBy(asc(t.courses.sortOrder), asc(t.courses.id)).all();
+}
+
+export async function adminGetCourse(id: number): Promise<CourseRow | undefined> {
+  const db = await getDb();
+  return (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1).all())[0];
+}
+
+export async function adminCourseLessons(courseId: number): Promise<LessonRow[]> {
+  const db = await getDb();
+  return db
+    .select()
+    .from(t.lessons)
+    .where(eq(t.lessons.courseId, courseId))
+    .orderBy(asc(t.lessons.sortOrder), asc(t.lessons.id))
+    .all();
+}
+
+export async function adminAllTemplates(): Promise<TemplateRow[]> {
+  const db = await getDb();
+  return db
+    .select()
+    .from(t.templates)
+    .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
+    .all();
+}

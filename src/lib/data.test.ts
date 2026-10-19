@@ -1,7 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/db", () => ({ getDb: vi.fn() }));
+
+import { getDb } from "@/db";
 import * as t from "@/db/schema";
 import { projects as seedProjects } from "@/lib/content";
-import { getCertificationsFromDb, getProjectsFromDb, getSkillsFromDb } from "./data";
+import {
+  adminAllCourses,
+  adminAllTemplates,
+  adminCourseLessons,
+  adminGetCourse,
+  getCertificationsFromDb,
+  getProjectsFromDb,
+  getSkillsFromDb,
+} from "./data";
 import { makeTestDb } from "./test-db";
 
 describe("consultas públicas: tabla vacía vs. sembrada", () => {
@@ -39,6 +51,149 @@ describe("consultas públicas: tabla vacía vs. sembrada", () => {
     const { db, cleanup } = await makeTestDb();
     try {
       expect(await getSkillsFromDb(db)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("consultas de administración: cursos, lecciones y plantillas", () => {
+  it("adminAllCourses: devuelve los cursos ordenados por sortOrder e id", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        slug: "curso-avanzado",
+        title: "Curso avanzado",
+        summary: "Segundo en el orden.",
+        landingMd: "# Curso avanzado",
+        priceClp: 60000,
+        sortOrder: 2,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-introductorio",
+        title: "Curso introductorio",
+        summary: "Primero en el orden.",
+        landingMd: "# Curso introductorio",
+        priceClp: 45000,
+        sortOrder: 1,
+      });
+
+      const rows = await adminAllCourses();
+      expect(rows.map((row) => row.slug)).toEqual(["curso-introductorio", "curso-avanzado"]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("adminAllCourses: empate en sortOrder se resuelve por id ascendente", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        slug: "curso-b",
+        title: "Curso B",
+        summary: "Resumen del curso B.",
+        landingMd: "# Curso B",
+        priceClp: 55000,
+        sortOrder: 5,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-a",
+        title: "Curso A",
+        summary: "Resumen del curso A.",
+        landingMd: "# Curso A",
+        priceClp: 45000,
+        sortOrder: 5,
+      });
+
+      const rows = await adminAllCourses();
+      expect(rows.map((row) => row.slug)).toEqual(["curso-b", "curso-a"]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("adminGetCourse: lee por id y devuelve undefined si no existe", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        id: 1,
+        slug: "curso-unico",
+        title: "Curso único",
+        summary: "Resumen del curso.",
+        landingMd: "# Curso único",
+        priceClp: 45000,
+      });
+
+      const course = await adminGetCourse(1);
+      expect(course?.slug).toBe("curso-unico");
+      expect(course?.updatedAt).toBeInstanceOf(Date);
+      expect(await adminGetCourse(999)).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("adminCourseLessons: filtra por courseId y ordena por sortOrder e id", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        id: 1,
+        slug: "curso-a",
+        title: "Curso A",
+        summary: "Resumen del curso A.",
+        landingMd: "# Curso A",
+        priceClp: 45000,
+      });
+      await db.insert(t.courses).values({
+        id: 2,
+        slug: "curso-b",
+        title: "Curso B",
+        summary: "Resumen del curso B.",
+        landingMd: "# Curso B",
+        priceClp: 55000,
+      });
+      await db.insert(t.lessons).values({
+        courseId: 1,
+        slug: "leccion-segunda",
+        title: "Lección segunda",
+        contentMd: "Contenido de la segunda lección.",
+        sortOrder: 2,
+      });
+      await db.insert(t.lessons).values({
+        courseId: 1,
+        slug: "leccion-primera",
+        title: "Lección primera",
+        contentMd: "Contenido de la primera lección.",
+        sortOrder: 1,
+      });
+
+      const lessons = await adminCourseLessons(1);
+      expect(lessons.map((lesson) => lesson.slug)).toEqual(["leccion-primera", "leccion-segunda"]);
+      expect(await adminCourseLessons(2)).toEqual([]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("adminAllTemplates: devuelve las plantillas registradas", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.templates).values({
+        slug: "plantilla-balance",
+        title: "Balance de masa — plantilla",
+        descriptionMd: "Planilla para calcular balances de masa.",
+        priceClp: 19900,
+        fileName: "balance-masa.xlsx",
+      });
+
+      const rows = await adminAllTemplates();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].slug).toBe("plantilla-balance");
     } finally {
       cleanup();
     }

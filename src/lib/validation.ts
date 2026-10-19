@@ -96,6 +96,47 @@ export const changePasswordSchema = z.object({
   next: z.string().min(8, "La contraseña nueva debe tener al menos 8 caracteres."),
 });
 
+// ── Esquemas para cursos, lecciones y plantillas ────────────────────────────
+
+const slugSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "El slug solo admite minúsculas, números y guiones.")
+  .max(120, "El slug es demasiado largo (máximo 120 caracteres).");
+
+const priceClp = z
+  .number()
+  .int("El precio debe ser un número entero.")
+  .min(0, "El precio no puede ser negativo.")
+  .max(100000000, "El precio es demasiado alto.");
+
+export const courseSchema = z.object({
+  slug: slugSchema,
+  title: nonEmptyString("título").max(200),
+  summary: nonEmptyString("resumen").max(2000),
+  landingMd: nonEmptyString("ficha de venta").max(20000),
+  priceClp,
+  status: z.enum(["draft", "published"]).default("draft"),
+  sortOrder: sortable,
+});
+
+export const lessonSchema = z.object({
+  slug: slugSchema,
+  title: nonEmptyString("título").max(200),
+  contentMd: nonEmptyString("contenido").max(200000),
+  sortOrder: sortable,
+});
+
+export const templateSchema = z.object({
+  slug: slugSchema,
+  title: nonEmptyString("título").max(200),
+  descriptionMd: nonEmptyString("descripción").max(5000),
+  priceClp,
+  fileName: nonEmptyString("archivo").max(200),
+  status: z.enum(["draft", "published"]).default("draft"),
+  sortOrder: sortable,
+});
+
 export type ProjectInput = z.infer<typeof projectSchema>;
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 export type EducationInput = z.infer<typeof educationSchema>;
@@ -104,3 +145,6 @@ export type LanguageInput = z.infer<typeof languageSchema>;
 export type SkillInput = z.infer<typeof skillSchema>;
 export type SettingsInput = z.infer<typeof settingsSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type CourseInput = z.infer<typeof courseSchema>;
+export type LessonInput = z.infer<typeof lessonSchema>;
+export type TemplateInput = z.infer<typeof templateSchema>;

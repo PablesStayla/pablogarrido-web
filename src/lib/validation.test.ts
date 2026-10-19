@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   certificationSchema,
   changePasswordSchema,
+  courseSchema,
   educationSchema,
   experienceSchema,
   languageSchema,
+  lessonSchema,
   projectSchema,
   settingsSchema,
   skillSchema,
+  templateSchema,
 } from "./validation";
 
 const baseProject = {
@@ -149,5 +152,85 @@ describe("changePasswordSchema", () => {
   });
   it("rechaza la contraseña actual vacía", () => {
     expect(changePasswordSchema.safeParse({ current: "", next: "nueva1234" }).success).toBe(false);
+  });
+});
+
+// ── Cursos, lecciones y plantillas ──────────────────────────────────────────
+
+const baseCourse = {
+  slug: "fundamentos-de-flotacion",
+  title: "Fundamentos de flotación",
+  summary: "Resumen del curso",
+  landingMd: "## Ficha de venta",
+  priceClp: 49990,
+};
+
+describe("courseSchema", () => {
+  it("acepta un curso válido y aplica los valores por defecto", () => {
+    const parsed = courseSchema.safeParse(baseCourse);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.status).toBe("draft");
+    expect(parsed.data?.sortOrder).toBe(0);
+  });
+  it("rechaza un slug con mayúsculas y ñ", () => {
+    const parsed = courseSchema.safeParse({ ...baseCourse, slug: "Mayúsculas y ñ" });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("slug");
+  });
+  it("rechaza un slug con espacios", () => {
+    const parsed = courseSchema.safeParse({ ...baseCourse, slug: "con espacios" });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("slug");
+  });
+  it("rechaza un precio negativo", () => {
+    const parsed = courseSchema.safeParse({ ...baseCourse, priceClp: -1 });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("priceClp");
+  });
+  it("rechaza un precio no entero", () => {
+    const parsed = courseSchema.safeParse({ ...baseCourse, priceClp: 49990.5 });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("priceClp");
+  });
+});
+
+const baseLesson = {
+  slug: "introduccion",
+  title: "Introducción",
+  contentMd: "## Contenido",
+};
+
+describe("lessonSchema", () => {
+  it("acepta una lección válida y aplica el orden por defecto", () => {
+    const parsed = lessonSchema.safeParse(baseLesson);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.sortOrder).toBe(0);
+  });
+  it("rechaza el contenido vacío", () => {
+    const parsed = lessonSchema.safeParse({ ...baseLesson, contentMd: "" });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("contentMd");
+  });
+});
+
+const baseTemplate = {
+  slug: "balance-de-masa",
+  title: "Balance de masa",
+  descriptionMd: "Plantilla de balance de masa",
+  priceClp: 9990,
+  fileName: "balance-masa.xlsx",
+};
+
+describe("templateSchema", () => {
+  it("acepta una plantilla válida y aplica los valores por defecto", () => {
+    const parsed = templateSchema.safeParse(baseTemplate);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.status).toBe("draft");
+    expect(parsed.data?.sortOrder).toBe(0);
+  });
+  it("rechaza el nombre de archivo vacío", () => {
+    const parsed = templateSchema.safeParse({ ...baseTemplate, fileName: "" });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0].path).toContain("fileName");
   });
 });

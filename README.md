@@ -37,11 +37,14 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/admin/ajustes` | Página |
 | `/admin/analitica` | Página |
 | `/admin/auditoria` | Página |
+| `/admin/cursos` | Página |
+| `/admin/cursos/[id]` | Página |
 | `/admin/educacion` | Página |
 | `/admin/experiencia` | Página |
 | `/admin/habilidades` | Página |
 | `/admin/login` | Página |
 | `/admin/mensajes` | Página |
+| `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
 | `/cv` | Página |

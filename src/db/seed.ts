@@ -6,6 +6,9 @@ import {
   languages,
   projects,
   sampleMessages,
+  seedCourses,
+  seedLessons,
+  seedTemplates,
   site,
   skills,
 } from "@/lib/content";
@@ -93,6 +96,33 @@ export async function seedIfEmpty(db: Db): Promise<void> {
     if (sampleMessages.length > 0) {
       await tx.insert(t.messages).values(sampleMessages).run();
     }
+
+    // Cursos de ejemplo: las lecciones referencian el primer curso sembrado
+    // (la semilla define uno solo) y el orden de los arreglos fija sortOrder.
+    const seededCourses = await tx
+      .insert(t.courses)
+      .values(seedCourses.map((course, index) => ({ ...course, sortOrder: index })))
+      .returning({ id: t.courses.id })
+      .all();
+
+    const seededCourse = seededCourses[0];
+    if (seededCourse && seedLessons.length > 0) {
+      await tx
+        .insert(t.lessons)
+        .values(
+          seedLessons.map((lesson, index) => ({
+            ...lesson,
+            courseId: seededCourse.id,
+            sortOrder: index,
+          })),
+        )
+        .run();
+    }
+
+    await tx
+      .insert(t.templates)
+      .values(seedTemplates.map((template, index) => ({ ...template, sortOrder: index })))
+      .run();
 
     await tx
       .insert(t.auditLog)

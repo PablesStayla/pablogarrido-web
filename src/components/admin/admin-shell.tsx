@@ -16,6 +16,8 @@ const NAV = [
   { href: "/admin/mensajes", label: "Mensajes", icon: icons.mail },
   { href: "/admin/auditoria", label: "Auditoría", icon: icons.history },
   { href: "/admin/ajustes", label: "Ajustes", icon: icons.settings },
+  { href: "/admin/cursos", label: "Cursos", icon: icons.book },
+  { href: "/admin/plantillas", label: "Plantillas", icon: icons.download },
 ];
 
 export function AdminShell({
