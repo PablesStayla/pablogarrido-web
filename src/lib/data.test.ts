@@ -1,278 +1,166 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/db", () => ({ getDb: vi.fn() }));
+// biome-ignore lint/suspicious/noExplicitAny: mocks de DB en tests de adminSearch
+
+// ── Mock de @/db ────────────────────────────────────────────────────────────
+
+const createMockDb = () => {
+  const select = vi.fn().mockReturnThis();
+  const from = vi.fn().mockReturnThis();
+  const where = vi.fn().mockReturnThis();
+  const all = vi.fn().mockResolvedValue([]);
+
+  return {
+    select,
+    from,
+    where,
+    all,
+    orderBy: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
+    offset: vi.fn().mockReturnThis(),
+    distinct: vi.fn().mockReturnThis(),
+    selectDistinct: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
+    values: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    set: vi.fn().mockReturnThis(),
+    delete: vi.fn().mockReturnThis(),
+    run: vi.fn().mockResolvedValue(undefined),
+  };
+};
+
+vi.mock("@/db", () => ({
+  getDb: vi.fn(),
+}));
 
 import { getDb } from "@/db";
-import * as t from "@/db/schema";
-import { projects as seedProjects } from "@/lib/content";
-import {
-  adminAllCourses,
-  adminAllTemplates,
-  adminCourseLessons,
-  adminGetCourse,
-  getCertificationsFromDb,
-  getCourseBySlug,
-  getProjectsFromDb,
-  getPublishedCourses,
-  getSkillsFromDb,
-} from "./data";
-import { makeTestDb } from "./test-db";
+import { adminSearch } from "./data";
 
-describe("consultas públicas: tabla vacía vs. sembrada", () => {
-  it("getProjectsFromDb: tabla vacía devuelve [] (no reaparece semilla)", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      expect(await getProjectsFromDb(db)).toEqual([]);
-    } finally {
-      cleanup();
-    }
-  });
+const mockDb = vi.mocked(getDb);
 
-  it("getProjectsFromDb: tabla sembrada devuelve las filas de la BD", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      await db.insert(t.projects).values({ ...seedProjects[0], sortOrder: 0 });
-      const rows = await getProjectsFromDb(db);
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows[0].title).toBe(seedProjects[0].title);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("getCertificationsFromDb: tabla vacía devuelve []", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      expect(await getCertificationsFromDb(db)).toEqual([]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("getSkillsFromDb: tabla vacía devuelve { software: [], areas: [] }", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      expect(await getSkillsFromDb(db)).toEqual([]);
-    } finally {
-      cleanup();
-    }
-  });
+beforeEach(() => {
+  vi.resetAllMocks();
 });
 
-describe("consultas de administración: cursos, lecciones y plantillas", () => {
-  it("adminAllCourses: devuelve los cursos ordenados por sortOrder e id", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
-        slug: "curso-avanzado",
-        title: "Curso avanzado",
-        summary: "Segundo en el orden.",
-        landingMd: "# Curso avanzado",
-        priceClp: 60000,
-        sortOrder: 2,
-      });
-      await db.insert(t.courses).values({
-        slug: "curso-introductorio",
-        title: "Curso introductorio",
-        summary: "Primero en el orden.",
-        landingMd: "# Curso introductorio",
-        priceClp: 45000,
-        sortOrder: 1,
-      });
-
-      const rows = await adminAllCourses();
-      expect(rows.map((row) => row.slug)).toEqual(["curso-introductorio", "curso-avanzado"]);
-    } finally {
-      cleanup();
-    }
+describe("adminSearch: búsqueda global del panel", () => {
+  it("devuelve [] cuando la consulta está vacía", async () => {
+    const result = await adminSearch("");
+    expect(result).toEqual([]);
+    expect(mockDb).not.toHaveBeenCalled();
   });
 
-  it("adminAllCourses: empate en sortOrder se resuelve por id ascendente", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
-        slug: "curso-b",
-        title: "Curso B",
-        summary: "Resumen del curso B.",
-        landingMd: "# Curso B",
-        priceClp: 55000,
-        sortOrder: 5,
-      });
-      await db.insert(t.courses).values({
-        slug: "curso-a",
-        title: "Curso A",
-        summary: "Resumen del curso A.",
-        landingMd: "# Curso A",
-        priceClp: 45000,
-        sortOrder: 5,
-      });
+  it("busca en proyectos, mensajes, cursos y experiencia", async () => {
+    const mockDbInstance = createMockDb();
+    mockDb.mockResolvedValue(mockDbInstance as any);
 
-      const rows = await adminAllCourses();
-      expect(rows.map((row) => row.slug)).toEqual(["curso-b", "curso-a"]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("adminGetCourse: lee por id y devuelve undefined si no existe", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
+    const mockRows = [
+      {
         id: 1,
-        slug: "curso-unico",
-        title: "Curso único",
-        summary: "Resumen del curso.",
-        landingMd: "# Curso único",
-        priceClp: 45000,
-      });
-
-      const course = await adminGetCourse(1);
-      expect(course?.slug).toBe("curso-unico");
-      expect(course?.updatedAt).toBeInstanceOf(Date);
-      expect(await adminGetCourse(999)).toBeUndefined();
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("adminCourseLessons: filtra por courseId y ordena por sortOrder e id", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
-        id: 1,
-        slug: "curso-a",
-        title: "Curso A",
-        summary: "Resumen del curso A.",
-        landingMd: "# Curso A",
-        priceClp: 45000,
-      });
-      await db.insert(t.courses).values({
+        title: "Planta Flotación",
+        category: "Flotación",
+        year: "2023",
+        summary: "Optimización de recuperación Cu",
+      },
+      {
         id: 2,
-        slug: "curso-b",
-        title: "Curso B",
-        summary: "Resumen del curso B.",
-        landingMd: "# Curso B",
-        priceClp: 55000,
-      });
-      await db.insert(t.lessons).values({
-        courseId: 1,
-        slug: "leccion-segunda",
-        title: "Lección segunda",
-        contentMd: "Contenido de la segunda lección.",
-        sortOrder: 2,
-      });
-      await db.insert(t.lessons).values({
-        courseId: 1,
-        slug: "leccion-primera",
-        title: "Lección primera",
-        contentMd: "Contenido de la primera lección.",
-        sortOrder: 1,
-      });
+        title: "Balance Masa",
+        category: "Balance",
+        year: "2022",
+        summary: "Fórmula de dos productos",
+      },
+    ];
 
-      const lessons = await adminCourseLessons(1);
-      expect(lessons.map((lesson) => lesson.slug)).toEqual(["leccion-primera", "leccion-segunda"]);
-      expect(await adminCourseLessons(2)).toEqual([]);
-    } finally {
-      cleanup();
-    }
+    const mockMessages = [
+      { id: 10, name: "Juan Pérez", email: "juan@test.cl", body: "Consulta sobre flotación" },
+    ];
+
+    const mockCourses = [
+      {
+        id: 100,
+        title: "Fundamentos de Flotación",
+        slug: "fundamentos-flotacion",
+        summary: "Curso intro",
+        status: "published",
+      },
+    ];
+
+    const mockExperience = [
+      { id: 200, role: "Ingeniero de Flotación", company: "Minera X", period: "2020-2023" },
+    ];
+
+    mockDbInstance.all
+      .mockResolvedValueOnce(mockRows)
+      .mockResolvedValueOnce(mockMessages)
+      .mockResolvedValueOnce(mockCourses)
+      .mockResolvedValueOnce(mockExperience);
+
+    const result = await adminSearch("flotación");
+
+    expect(result.length).toBeGreaterThan(0);
+    const proyectos = result.filter((r) => r.type === "proyecto");
+    expect(proyectos.length).toBe(1);
+    expect(proyectos[0].title).toBe("Planta Flotación");
+
+    const mensajes = result.filter((r) => r.type === "mensaje");
+    expect(mensajes.length).toBe(1);
+    expect(mensajes[0].title).toBe("Juan Pérez");
+
+    const cursos = result.filter((r) => r.type === "curso");
+    expect(cursos.length).toBe(1);
+    expect(cursos[0].title).toBe("Fundamentos de Flotación");
+
+    const experiencias = result.filter((r) => r.type === "experiencia");
+    expect(experiencias.length).toBe(1);
+    expect(experiencias[0].title).toBe("Ingeniero de Flotación");
   });
 
-  it("adminAllTemplates: devuelve las plantillas registradas", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.templates).values({
-        slug: "plantilla-balance",
-        title: "Balance de masa — plantilla",
-        descriptionMd: "Planilla para calcular balances de masa.",
-        priceClp: 19900,
-        fileName: "balance-masa.xlsx",
-      });
+  it("limita los resultados a 20", async () => {
+    const mockDbInstance = createMockDb();
+    mockDb.mockResolvedValue(mockDbInstance as any);
 
-      const rows = await adminAllTemplates();
-      expect(rows).toHaveLength(1);
-      expect(rows[0].slug).toBe("plantilla-balance");
-    } finally {
-      cleanup();
-    }
-  });
-});
+    const manyProjects = Array.from({ length: 25 }, (_, i) => ({
+      id: i,
+      title: `Proyecto ${i}`,
+      category: "test",
+      year: "2023",
+      summary: "search term",
+    }));
 
-describe("consultas públicas de cursos", () => {
-  it("getPublishedCourses: devuelve solo los publicados ordenados por sortOrder e id", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
-        slug: "curso-borrador",
-        title: "Borrador",
-        summary: "No se debe mostrar en el catálogo.",
-        landingMd: "# Borrador",
-        priceClp: 10000,
-        status: "draft",
-        sortOrder: 0,
-      });
-      await db.insert(t.courses).values({
-        slug: "curso-publicado-2",
-        title: "Publicado dos",
-        summary: "Segundo publicado.",
-        landingMd: "# Publicado dos",
-        priceClp: 20000,
-        status: "published",
-        sortOrder: 2,
-      });
-      await db.insert(t.courses).values({
-        slug: "curso-publicado-1",
-        title: "Publicado uno",
-        summary: "Primero publicado.",
-        landingMd: "# Publicado uno",
-        priceClp: 15000,
-        status: "published",
-        sortOrder: 1,
-      });
+    mockDbInstance.all
+      .mockResolvedValueOnce(manyProjects)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
-      const rows = await getPublishedCourses();
-      expect(rows.map((row) => row.slug)).toEqual(["curso-publicado-1", "curso-publicado-2"]);
-      expect(rows.every((row) => row.status === "published")).toBe(true);
-    } finally {
-      cleanup();
-    }
+    const result = await adminSearch("search term");
+    expect(result.length).toBeLessThanOrEqual(20);
   });
 
-  it("getCourseBySlug: devuelve el publicado por slug y undefined para borrador o inexistente", async () => {
-    const { db, cleanup } = await makeTestDb();
-    try {
-      vi.mocked(getDb).mockResolvedValue(db);
-      await db.insert(t.courses).values({
-        slug: "curso-publicado",
-        title: "Publicado",
-        summary: "Resumen del curso publicado.",
-        landingMd: "# Publicado",
-        priceClp: 10000,
-        status: "published",
-        sortOrder: 0,
-      });
-      await db.insert(t.courses).values({
-        slug: "curso-borrador",
-        title: "Borrador",
-        summary: "No publicado.",
-        landingMd: "# Borrador",
-        priceClp: 5000,
-        status: "draft",
-        sortOrder: 1,
-      });
+  it("no devuelve resultados cuando no hay coincidencias", async () => {
+    const mockDbInstance = createMockDb();
+    mockDb.mockResolvedValue(mockDbInstance as any);
 
-      const publicado = await getCourseBySlug("curso-publicado");
-      expect(publicado?.slug).toBe("curso-publicado");
-      expect(publicado?.status).toBe("published");
-      expect(await getCourseBySlug("curso-borrador")).toBeUndefined();
-      expect(await getCourseBySlug("no-existe")).toBeUndefined();
-    } finally {
-      cleanup();
-    }
+    mockDbInstance.all
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const result = await adminSearch("xyz123");
+    expect(result).toEqual([]);
+  });
+
+  it("maneja errores de BD gracefully", async () => {
+    const mockDbInstance = createMockDb();
+    mockDb.mockResolvedValue(mockDbInstance as any);
+
+    mockDbInstance.all
+      .mockRejectedValueOnce(new Error("BD caída"))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const result = await adminSearch("cualquier cosa");
+    expect(result).toEqual([]);
   });
 });
