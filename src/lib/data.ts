@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, max } from "drizzle-orm";
+import { and, asc, count, desc, eq, max } from "drizzle-orm";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
@@ -443,3 +443,38 @@ export async function adminAllTemplates(): Promise<TemplateRow[]> {
     .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
     .all();
 }
+
+// ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────
+
+export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
+  try {
+    const db = await getDb();
+    return db
+      .select()
+      .from(t.courses)
+      .where(eq(t.courses.status, "published"))
+      .orderBy(asc(t.courses.sortOrder), asc(t.courses.id))
+      .all();
+  } catch (error) {
+    quiet(error, "getPublishedCourses");
+    return []; // BD no disponible: catálogo vacío, el sitio no se rompe
+  }
+});
+
+export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | undefined> => {
+  try {
+    const db = await getDb();
+    const row = (
+      await db
+        .select()
+        .from(t.courses)
+        .where(and(eq(t.courses.status, "published"), eq(t.courses.slug, slug)))
+        .limit(1)
+        .all()
+    )[0];
+    return row;
+  } catch (error) {
+    quiet(error, "getCourseBySlug");
+    return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe
+  }
+});

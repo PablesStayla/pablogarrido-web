@@ -11,7 +11,9 @@ import {
   adminCourseLessons,
   adminGetCourse,
   getCertificationsFromDb,
+  getCourseBySlug,
   getProjectsFromDb,
+  getPublishedCourses,
   getSkillsFromDb,
 } from "./data";
 import { makeTestDb } from "./test-db";
@@ -194,6 +196,81 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       const rows = await adminAllTemplates();
       expect(rows).toHaveLength(1);
       expect(rows[0].slug).toBe("plantilla-balance");
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("consultas públicas de cursos", () => {
+  it("getPublishedCourses: devuelve solo los publicados ordenados por sortOrder e id", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        slug: "curso-borrador",
+        title: "Borrador",
+        summary: "No se debe mostrar en el catálogo.",
+        landingMd: "# Borrador",
+        priceClp: 10000,
+        status: "draft",
+        sortOrder: 0,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-publicado-2",
+        title: "Publicado dos",
+        summary: "Segundo publicado.",
+        landingMd: "# Publicado dos",
+        priceClp: 20000,
+        status: "published",
+        sortOrder: 2,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-publicado-1",
+        title: "Publicado uno",
+        summary: "Primero publicado.",
+        landingMd: "# Publicado uno",
+        priceClp: 15000,
+        status: "published",
+        sortOrder: 1,
+      });
+
+      const rows = await getPublishedCourses();
+      expect(rows.map((row) => row.slug)).toEqual(["curso-publicado-1", "curso-publicado-2"]);
+      expect(rows.every((row) => row.status === "published")).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("getCourseBySlug: devuelve el publicado por slug y undefined para borrador o inexistente", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        slug: "curso-publicado",
+        title: "Publicado",
+        summary: "Resumen del curso publicado.",
+        landingMd: "# Publicado",
+        priceClp: 10000,
+        status: "published",
+        sortOrder: 0,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-borrador",
+        title: "Borrador",
+        summary: "No publicado.",
+        landingMd: "# Borrador",
+        priceClp: 5000,
+        status: "draft",
+        sortOrder: 1,
+      });
+
+      const publicado = await getCourseBySlug("curso-publicado");
+      expect(publicado?.slug).toBe("curso-publicado");
+      expect(publicado?.status).toBe("published");
+      expect(await getCourseBySlug("curso-borrador")).toBeUndefined();
+      expect(await getCourseBySlug("no-existe")).toBeUndefined();
     } finally {
       cleanup();
     }

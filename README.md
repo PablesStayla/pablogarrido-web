@@ -47,6 +47,8 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
+| `/cursos` | Página |
+| `/cursos/[slug]` | Página |
 | `/cv` | Página |
 | `/en` | Página |
 | `/laboratorio` | Página |

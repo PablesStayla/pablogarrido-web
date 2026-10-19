@@ -16,7 +16,7 @@ describe("seedIfEmpty: curso, lecciones y plantilla de ejemplo", () => {
       await seedIfEmpty(db);
 
       const courses = await db.select().from(t.courses);
-      expect(courses).toHaveLength(1);
+      expect(courses).toHaveLength(2);
       expect(courses[0].slug).toBe("fundamentos-de-flotacion");
       expect(courses[0].status).toBe("published");
       expect(courses[0].priceClp).toBe(49990);
@@ -51,7 +51,7 @@ describe("seedIfEmpty: curso, lecciones y plantilla de ejemplo", () => {
       const courses = await db.select().from(t.courses);
       const lessons = await db.select().from(t.lessons);
       const templates = await db.select().from(t.templates);
-      expect(courses).toHaveLength(1);
+      expect(courses).toHaveLength(2);
       expect(lessons).toHaveLength(2);
       expect(templates).toHaveLength(1);
     } finally {
