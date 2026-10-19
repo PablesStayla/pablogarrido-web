@@ -15,6 +15,40 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
+function StatCard({
+  label,
+  value,
+  href,
+  note,
+  icon,
+  accent = false,
+}: {
+  label: string;
+  value: number | string;
+  href?: string;
+  note?: string;
+  icon: string;
+  accent?: boolean;
+}) {
+  return (
+    <Link
+      href={href ?? "#"}
+      className={`border border-line bg-bg p-5 transition-colors hover:border-accent ${
+        accent ? "hover:bg-accent/5" : ""
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs tracking-wider text-muted uppercase">{label}</p>
+          <p className="mt-2 font-serif text-4xl text-accent tabular-nums">{value}</p>
+          {note ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
+        </div>
+        <Icon path={icon} className="size-6 text-accent" />
+      </div>
+    </Link>
+  );
+}
+
 export default async function AdminDashboardPage() {
   const [stats, messages, auditPage] = await Promise.all([
     adminDashboardStats(),
@@ -22,27 +56,6 @@ export default async function AdminDashboardPage() {
     adminAuditLog({ page: 1 }),
   ]);
   const audit = auditPage.rows.slice(0, 8);
-
-  const cards = [
-    { label: "Proyectos", value: stats.projects, href: "/admin/proyectos" },
-    {
-      label: "Experiencia",
-      value: stats.experience,
-      href: "/admin/experiencia",
-    },
-    {
-      label: "Mensajes",
-      value: stats.messages,
-      href: "/admin/mensajes",
-      note: stats.unreadMessages > 0 ? `${stats.unreadMessages} sin leer` : undefined,
-    },
-    {
-      label: "Certificaciones",
-      value: stats.certifications,
-      href: "/admin/educacion",
-    },
-    { label: "Habilidades", value: stats.skills, href: "/admin/habilidades" },
-  ];
 
   return (
     <>
@@ -57,23 +70,66 @@ export default async function AdminDashboardPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => (
-          <Link
-            key={card.label}
-            href={card.href}
-            className="border border-line bg-bg p-5 transition-colors hover:border-accent"
-          >
-            <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
-            <p className="mt-2 font-serif text-4xl text-accent">{card.value}</p>
-            {card.note ? <p className="mt-1 text-xs text-muted">{card.note}</p> : null}
-          </Link>
-        ))}
+      {/* Métricas principales */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-10">
+        <StatCard
+          label="Proyectos"
+          value={stats.projects}
+          href="/admin/proyectos"
+          icon={icons.folder}
+        />
+        <StatCard
+          label="Experiencia"
+          value={stats.experience}
+          href="/admin/experiencia"
+          icon={icons.briefcase}
+        />
+        <StatCard
+          label="Mensajes"
+          value={stats.messages}
+          href="/admin/mensajes"
+          note={stats.unreadMessages > 0 ? `${stats.unreadMessages} sin leer` : undefined}
+          icon={icons.mail}
+        />
+        <StatCard
+          label="Certificaciones"
+          value={stats.certifications}
+          href="/admin/educacion"
+          icon={icons.graduation}
+        />
+        <StatCard
+          label="Habilidades"
+          value={stats.skills}
+          href="/admin/habilidades"
+          icon={icons.tools}
+        />
+        <StatCard
+          label="Cursos"
+          value={stats.courses}
+          href="/admin/cursos"
+          note={stats.publishedCourses > 0 ? `${stats.publishedCourses} publicados` : undefined}
+          icon={icons.book}
+          accent
+        />
+        <StatCard
+          label="Plantillas"
+          value={stats.templates}
+          href="/admin/plantillas"
+          note={stats.publishedTemplates > 0 ? `${stats.publishedTemplates} publicados` : undefined}
+          icon={icons.download}
+          accent
+        />
+        <StatCard
+          label="Educación"
+          value={stats.education}
+          href="/admin/educacion"
+          icon={icons.book}
+        />
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
         {/* Últimos mensajes */}
-        <section>
+        <section className="border border-line bg-bg p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-serif text-xl">
               <Icon path={icons.inbox} className="size-4 text-accent" />
@@ -115,7 +171,7 @@ export default async function AdminDashboardPage() {
         </section>
 
         {/* Actividad reciente */}
-        <section>
+        <section className="border border-line bg-bg p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-serif text-xl">
               <Icon path={icons.history} className="size-4 text-accent" />

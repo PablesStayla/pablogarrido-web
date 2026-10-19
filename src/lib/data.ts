@@ -282,13 +282,36 @@ export async function adminSessionEpoch(email: string): Promise<number | null> {
 
 export async function adminDashboardStats() {
   const db = await getDb();
-  const [projects, experienceRows, total, read, certifications, skills] = await Promise.all([
+  const [
+    projects,
+    experienceRows,
+    total,
+    read,
+    certifications,
+    skills,
+    courses,
+    publishedCourses,
+    templates,
+    publishedTemplates,
+    educationRows,
+    languagesRows,
+  ] = await Promise.all([
     db.select({ value: count() }).from(t.projects).all(),
     db.select({ value: count() }).from(t.experience).all(),
     db.select({ value: count() }).from(t.messages).all(),
     db.select({ value: count() }).from(t.messages).where(eq(t.messages.read, true)).all(),
     db.select({ value: count() }).from(t.certifications).all(),
     db.select({ value: count() }).from(t.skills).all(),
+    db.select({ value: count() }).from(t.courses).all(),
+    db.select({ value: count() }).from(t.courses).where(eq(t.courses.status, "published")).all(),
+    db.select({ value: count() }).from(t.templates).all(),
+    db
+      .select({ value: count() })
+      .from(t.templates)
+      .where(eq(t.templates.status, "published"))
+      .all(),
+    db.select({ value: count() }).from(t.education).all(),
+    db.select({ value: count() }).from(t.languages).all(),
   ]);
   return {
     projects: projects[0]?.value ?? 0,
@@ -297,7 +320,108 @@ export async function adminDashboardStats() {
     unreadMessages: (total[0]?.value ?? 0) - (read[0]?.value ?? 0),
     certifications: certifications[0]?.value ?? 0,
     skills: skills[0]?.value ?? 0,
+    courses: courses[0]?.value ?? 0,
+    publishedCourses: publishedCourses[0]?.value ?? 0,
+    templates: templates[0]?.value ?? 0,
+    publishedTemplates: publishedTemplates[0]?.value ?? 0,
+    education: educationRows[0]?.value ?? 0,
+    languages: languagesRows[0]?.value ?? 0,
   };
+}
+
+// ── Búsqueda global del panel ───────────────────────────────────────────────
+
+export type SearchResult = {
+  type: "proyecto" | "mensaje" | "curso" | "experiencia";
+  id: number;
+  title: string;
+  subtitle: string;
+  href: string;
+};
+
+export async function adminSearch(query: string): Promise<SearchResult[]> {
+  const term = query.toLowerCase().trim();
+  if (!term) return [];
+
+  const db = await getDb();
+  const [projects, messages, courses, experience] = await Promise.all([
+    db
+      .select()
+      .from(t.projects)
+      .all()
+      .catch(() => []),
+    db
+      .select()
+      .from(t.messages)
+      .all()
+      .catch(() => []),
+    db
+      .select()
+      .from(t.courses)
+      .all()
+      .catch(() => []),
+    db
+      .select()
+      .from(t.experience)
+      .all()
+      .catch(() => []),
+  ]);
+
+  const results: SearchResult[] = [];
+
+  for (const p of projects) {
+    const haystack = `${p.title} ${p.category} ${p.summary ?? ""}`.toLowerCase();
+    if (haystack.includes(term)) {
+      results.push({
+        type: "proyecto",
+        id: p.id,
+        title: p.title,
+        subtitle: `${p.category} · ${p.year}`,
+        href: `/admin/proyectos`,
+      });
+    }
+  }
+
+  for (const m of messages) {
+    const haystack = `${m.name} ${m.email} ${m.body}`.toLowerCase();
+    if (haystack.includes(term)) {
+      results.push({
+        type: "mensaje",
+        id: m.id,
+        title: m.name,
+        subtitle: m.email,
+        href: `/admin/mensajes`,
+      });
+    }
+  }
+
+  for (const c of courses) {
+    const haystack = `${c.title} ${c.slug} ${c.summary ?? ""}`.toLowerCase();
+    if (haystack.includes(term)) {
+      results.push({
+        type: "curso",
+        id: c.id,
+        title: c.title,
+        subtitle: `${c.slug} · ${c.status}`,
+        href: `/admin/cursos`,
+      });
+    }
+  }
+
+  for (const e of experience) {
+    const haystack = `${e.role} ${e.company} ${e.period}`.toLowerCase();
+    if (haystack.includes(term)) {
+      results.push({
+        type: "experiencia",
+        id: e.id,
+        title: e.role,
+        subtitle: `${e.company} · ${e.period}`,
+        href: `/admin/experiencia`,
+      });
+    }
+  }
+
+  return results.slice(0, 20);
 }
 
 export async function adminRecentMessages(limit = 5) {
@@ -318,6 +442,12 @@ export async function adminUnreadMessageCount() {
     .where(eq(t.messages.read, false))
     .all();
   return rows[0]?.value ?? 0;
+}
+
+export async function adminGetMessage(id: number) {
+  const db = await getDb();
+  const row = (await db.select().from(t.messages).where(eq(t.messages.id, id)).limit(1).all())[0];
+  return row ?? undefined;
 }
 
 export async function adminAuditLog({

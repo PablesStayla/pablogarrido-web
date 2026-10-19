@@ -49,7 +49,14 @@ export default async function AdminAuditPage({
       <PageHeader
         title="Auditoría"
         description={`Registro de todas las acciones realizadas en el panel (${total} entradas).`}
-      />
+      >
+        <a
+          href="/api/admin/export/auditoria"
+          className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+        >
+          Exportar CSV
+        </a>
+      </PageHeader>
 
       <div className="mb-4 flex flex-wrap gap-2">
         <Link href={buildHref({ action: "" })} className={chip(action === "")}>

@@ -107,3 +107,28 @@ export async function deleteMessage(formData: FormData) {
   revalidatePath("/admin/mensajes");
   redirect("/admin/mensajes");
 }
+
+export async function deleteMessages(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id));
+  if (ids.length === 0) redirect("/admin/mensajes");
+
+  const db = await getDb();
+  for (const id of ids) {
+    await db.delete(messages).where(eq(messages.id, id)).run();
+    await audit({
+      userEmail: user.email,
+      action: "eliminó (masivo)",
+      entity: "mensaje",
+      detail: `#${id}`,
+      event: "message.delete_bulk",
+    });
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/mensajes");
+  redirect("/admin/mensajes");
+}
