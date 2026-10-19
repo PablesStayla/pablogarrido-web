@@ -10,30 +10,71 @@ import { saveCourse } from "@/lib/actions/courses";
 
 type Course = typeof courses.$inferSelect;
 
+function courseIdInput(course?: Course) {
+  return course ? <input type="hidden" name="id" value={course.id} /> : null;
+}
+
+function courseTitleDefault(course?: Course) {
+  return course?.title ?? "";
+}
+
+function courseSlugDefault(course?: Course) {
+  return course?.slug ?? "";
+}
+
+function courseSummaryDefault(course?: Course) {
+  return course?.summary ?? "";
+}
+
+function courseLandingDefault(course?: Course) {
+  return course?.landingMd ?? "";
+}
+
+function coursePriceDefault(course?: Course) {
+  return course?.priceClp ?? 0;
+}
+
+function courseOrderDefault(course?: Course) {
+  return course?.sortOrder ?? 0;
+}
+
+function coursePublishedDefault(course?: Course) {
+  return course?.status === "published";
+}
+
+function courseSubmitLabel(course?: Course) {
+  return course ? "Guardar cambios" : "Crear curso";
+}
+
 export function CourseForm({ course }: { course?: Course }) {
   return (
     <form action={saveCourse} className="grid gap-4 sm:grid-cols-2">
-      {course ? <input type="hidden" name="id" value={course.id} /> : null}
+      {courseIdInput(course)}
       <div className="sm:col-span-2">
-        <Field label="Título" name="title" defaultValue={course?.title} required />
+        <Field label="Título" name="title" defaultValue={courseTitleDefault(course)} required />
       </div>
       <div className="sm:col-span-2">
         <Field
           label="Slug"
           name="slug"
-          defaultValue={course?.slug}
+          defaultValue={courseSlugDefault(course)}
           required
           hint="Minúsculas con guiones: fundamentos-de-flotacion."
         />
       </div>
       <div className="sm:col-span-2">
-        <TextArea label="Resumen" name="summary" defaultValue={course?.summary} rows={3} />
+        <TextArea
+          label="Resumen"
+          name="summary"
+          defaultValue={courseSummaryDefault(course)}
+          rows={3}
+        />
       </div>
       <div className="sm:col-span-2">
         <TextArea
           label="Ficha de venta (Markdown)"
           name="landingMd"
-          defaultValue={course?.landingMd}
+          defaultValue={courseLandingDefault(course)}
           rows={12}
         />
       </div>
@@ -43,16 +84,21 @@ export function CourseForm({ course }: { course?: Course }) {
         type="number"
         min="0"
         step="1"
-        defaultValue={course?.priceClp ?? 0}
+        defaultValue={coursePriceDefault(course)}
       />
-      <Field label="Orden" name="sortOrder" type="number" defaultValue={course?.sortOrder ?? 0} />
+      <Field
+        label="Orden"
+        name="sortOrder"
+        type="number"
+        defaultValue={courseOrderDefault(course)}
+      />
       <Checkbox
         label="Publicado"
         name="published"
-        defaultChecked={course?.status === "published"}
+        defaultChecked={coursePublishedDefault(course)}
       />
       <div className="sm:col-span-2">
-        <SubmitButton>{course ? "Guardar cambios" : "Crear curso"}</SubmitButton>
+        <SubmitButton>{courseSubmitLabel(course)}</SubmitButton>
       </div>
     </form>
   );

@@ -16,19 +16,43 @@ export const metadata: Metadata = {
 
 type Lesson = typeof lessons.$inferSelect;
 
+function lessonIdInput(lesson?: Lesson) {
+  return lesson ? <input type="hidden" name="id" value={lesson.id} /> : null;
+}
+
+function lessonTitleDefault(lesson?: Lesson) {
+  return lesson?.title ?? "";
+}
+
+function lessonSlugDefault(lesson?: Lesson) {
+  return lesson?.slug ?? "";
+}
+
+function lessonContentDefault(lesson?: Lesson) {
+  return lesson?.contentMd ?? "";
+}
+
+function lessonOrderDefault(lesson?: Lesson) {
+  return lesson?.sortOrder ?? 0;
+}
+
+function lessonSubmitLabel(lesson?: Lesson) {
+  return lesson ? "Guardar cambios" : "Crear lección";
+}
+
 function LessonForm({ courseId, lesson }: { courseId: number; lesson?: Lesson }) {
   return (
     <form action={saveLesson} className="grid gap-4 sm:grid-cols-2">
-      {lesson ? <input type="hidden" name="id" value={lesson.id} /> : null}
+      {lessonIdInput(lesson)}
       <input type="hidden" name="courseId" value={courseId} />
       <div className="sm:col-span-2">
-        <Field label="Título" name="title" defaultValue={lesson?.title} required />
+        <Field label="Título" name="title" defaultValue={lessonTitleDefault(lesson)} required />
       </div>
       <div className="sm:col-span-2">
         <Field
           label="Slug"
           name="slug"
-          defaultValue={lesson?.slug}
+          defaultValue={lessonSlugDefault(lesson)}
           required
           hint="Minúsculas con guiones: introduccion-a-la-flotacion."
         />
@@ -37,13 +61,18 @@ function LessonForm({ courseId, lesson }: { courseId: number; lesson?: Lesson })
         <TextArea
           label="Contenido (Markdown)"
           name="contentMd"
-          defaultValue={lesson?.contentMd}
+          defaultValue={lessonContentDefault(lesson)}
           rows={14}
         />
       </div>
-      <Field label="Orden" name="sortOrder" type="number" defaultValue={lesson?.sortOrder ?? 0} />
+      <Field
+        label="Orden"
+        name="sortOrder"
+        type="number"
+        defaultValue={lessonOrderDefault(lesson)}
+      />
       <div className="sm:col-span-2">
-        <SubmitButton>{lesson ? "Guardar cambios" : "Crear lección"}</SubmitButton>
+        <SubmitButton>{lessonSubmitLabel(lesson)}</SubmitButton>
       </div>
     </form>
   );
