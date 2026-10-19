@@ -1,0 +1,32 @@
+# CODEOWNERS — Propietarios de código del repositorio PEGM-web
+
+# Dueños globales (cualquier cambio requiere aprobación de al menos uno)
+* @PablesStayla
+
+# Documentación viva — solo el autor o mantenedor designado
+/AGENTS.md @PablesStayla
+/README.md @PablesStayla
+/DEPLOY.md @PablesStayla
+/.env.example @PablesStayla
+
+# Panel de administración — área crítica, revisión obligatoria
+/src/app/admin/ @PablesStayla
+/src/lib/actions/ @PablesStayla
+/src/lib/data.ts @PablesStayla
+
+# Base de datos y migraciones
+/src/db/ @PablesStayla
+/drizzle/ @PablesStayla
+
+# Configuración de CI/CD y automatización
+/.github/workflows/ @PablesStayla
+/.github/dependabot.yml @PablesStayla
+
+# Publico (sitio) — revisión menor pero aún requerida
+/src/app/(site)/ @PablesStayla
+
+# Componentes compartidos
+/src/components/ @PablesStayla
+
+# Librería y utilidades
+/src/lib/ @PablesStayla
