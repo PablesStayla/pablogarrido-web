@@ -135,6 +135,7 @@ export const ENV_INTERNAL = new Set([
   "E2E_BASE_URL",
   "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
   "ComSpec",
+  "npm_package_version",
 ]);
 
 // ————— Fuentes —————

@@ -46,6 +46,8 @@ export const projects = sqliteTable("projects", {
   tags: text("tags", { mode: "json" }).$type<string[]>().notNull(),
   featured: integer("featured", { mode: "boolean" }).notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -61,6 +63,8 @@ export const experience = sqliteTable("experience", {
   company: text("company").notNull(),
   highlights: text("highlights", { mode: "json" }).$type<string[]>().notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 
 export const education = sqliteTable("education", {
@@ -70,12 +74,16 @@ export const education = sqliteTable("education", {
   school: text("school").notNull(),
   note: text("note").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 
 export const certifications = sqliteTable("certifications", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 
 export const skills = sqliteTable("skills", {
@@ -83,6 +91,8 @@ export const skills = sqliteTable("skills", {
   kind: text("kind").notNull(), // "software" | "area"
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 
 export const languages = sqliteTable("languages", {
@@ -90,6 +100,8 @@ export const languages = sqliteTable("languages", {
   name: text("name").notNull(),
   level: text("level").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
 });
 
 export const messages = sqliteTable("messages", {
@@ -98,6 +110,8 @@ export const messages = sqliteTable("messages", {
   email: text("email").notNull(),
   body: text("body").notNull(),
   read: integer("read", { mode: "boolean" }).notNull().default(false),
+  /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -183,6 +197,8 @@ export const courses = sqliteTable(
     /** "draft" | "published": solo los publicados se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -204,6 +220,8 @@ export const lessons = sqliteTable(
     /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
     contentMd: text("content_md").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -230,6 +248,8 @@ export const templates = sqliteTable(
     /** "draft" | "published": solo las publicadas se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** Soft delete: cuando se establece, el registro se considera eliminado lógicamente. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),

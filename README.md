@@ -58,6 +58,7 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/api/admin/export/plantillas` | API |
 | `/api/admin/export/proyectos` | API |
 | `/api/analytics` | API |
+| `/api/health` | API |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
 | `/cv` | Página |

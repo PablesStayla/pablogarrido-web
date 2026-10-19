@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, max } from "drizzle-orm";
+import { and, asc, count, desc, eq, like, max, or } from "drizzle-orm";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
@@ -572,6 +572,326 @@ export async function adminAllTemplates(): Promise<TemplateRow[]> {
     .from(t.templates)
     .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
     .all();
+}
+
+// ── Consultas paginadas de administración ───────────────────────────────────
+
+export type PaginatedResult<T> = {
+  rows: T[];
+  total: number;
+  page: number;
+  pageCount: number;
+  perPage: number;
+};
+
+const PER_PAGE_DEFAULT = 25;
+
+export async function adminPaginatedProjects({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+} = {}): Promise<PaginatedResult<typeof t.projects.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.projects) as any;
+  if (search) {
+    query = query.where(
+      or(
+        like(t.projects.title, `%${search}%`),
+        like(t.projects.category, `%${search}%`),
+        like(t.projects.summary, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.projects);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.projects.sortOrder), asc(t.projects.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedExperience({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+} = {}): Promise<PaginatedResult<typeof t.experience.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.experience) as any;
+  if (search) {
+    query = query.where(
+      or(
+        like(t.experience.role, `%${search}%`),
+        like(t.experience.company, `%${search}%`),
+        like(t.experience.period, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.experience);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.experience.sortOrder), asc(t.experience.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedSkills({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+  kind,
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  kind?: "software" | "area";
+} = {}): Promise<PaginatedResult<typeof t.skills.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.skills) as any;
+  if (kind) {
+    query = query.where(eq(t.skills.kind, kind));
+  }
+  if (search) {
+    query = query.where(like(t.skills.name, `%${search}%`));
+  }
+
+  const totalResult = await db.select({ value: count() }).from(t.skills);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.skills.sortOrder), asc(t.skills.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedMessages({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+  filter = "all",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  filter?: "all" | "unread" | "read";
+} = {}): Promise<PaginatedResult<typeof t.messages.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.messages) as any;
+  if (filter === "unread") {
+    query = query.where(eq(t.messages.read, false));
+  } else if (filter === "read") {
+    query = query.where(eq(t.messages.read, true));
+  }
+  if (search) {
+    query = query.where(
+      or(
+        like(t.messages.name, `%${search}%`),
+        like(t.messages.email, `%${search}%`),
+        like(t.messages.body, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db.select({ value: count() }).from(t.messages);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(desc(t.messages.createdAt))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedCourses({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+} = {}): Promise<PaginatedResult<typeof t.courses.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.courses) as any;
+  if (search) {
+    query = query.where(
+      or(
+        like(t.courses.title, `%${search}%`),
+        like(t.courses.slug, `%${search}%`),
+        like(t.courses.summary, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db.select({ value: count() }).from(t.courses);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.courses.sortOrder), asc(t.courses.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedTemplates({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+} = {}): Promise<PaginatedResult<typeof t.templates.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.templates) as any;
+  if (search) {
+    query = query.where(
+      or(
+        like(t.templates.title, `%${search}%`),
+        like(t.templates.slug, `%${search}%`),
+        like(t.templates.descriptionMd, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.templates);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
+}
+
+export async function adminPaginatedEducation({
+  page = 1,
+  perPage = PER_PAGE_DEFAULT,
+  search = "",
+}: {
+  page?: number;
+  perPage?: number;
+  search?: string;
+} = {}): Promise<PaginatedResult<typeof t.education.$inferSelect>> {
+  const db = await getDb();
+  const per = Math.min(Math.max(1, perPage), 100);
+  const current = Math.max(1, page);
+
+  let query = db.select().from(t.education) as any;
+  if (search) {
+    query = query.where(
+      or(
+        like(t.education.degree, `%${search}%`),
+        like(t.education.school, `%${search}%`),
+        like(t.education.period, `%${search}%`),
+      ),
+    );
+  }
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.education);
+  const total = totalResult[0]?.value ?? 0;
+
+  const rows = await query
+    .orderBy(asc(t.education.sortOrder), asc(t.education.id))
+    .limit(per)
+    .offset((current - 1) * per)
+    .all();
+
+  return {
+    rows,
+    total,
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / per)),
+    perPage: per,
+  };
 }
 
 // ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────

@@ -28,13 +28,13 @@ test.describe("Panel: Drag & Drop (reordenar)", () => {
     const lastCard = page.locator("article").last();
 
     // Arrastrar el último proyecto al principio
-    await lastCard.drag_to(firstCard);
+    await lastCard.dragTo(firstCard);
 
     await page.waitForTimeout(1000);
 
     // Verificar que se reordenó (el último ahora es el primero)
     await expect(page.locator("article").first()).toContainText(
-      lastCard.locator("h2").textContent() ?? "",
+      await lastCard.locator("h2").textContent() ?? "",
     );
   });
 
@@ -46,7 +46,7 @@ test.describe("Panel: Drag & Drop (reordenar)", () => {
     const lastCard = page.locator("article").last();
 
     if ((await lastCard.count()) > 0 && (await firstCard.count()) > 0) {
-      await lastCard.drag_to(firstCard);
+      await lastCard.dragTo(firstCard);
       await page.waitForTimeout(1000);
     }
   });
@@ -59,7 +59,7 @@ test.describe("Panel: Drag & Drop (reordenar)", () => {
     const lastItem = page.locator("li").last();
 
     if ((await lastItem.count()) > 0 && (await firstItem.count()) > 0) {
-      await lastItem.drag_to(firstItem);
+      await lastItem.dragTo(firstItem);
       await page.waitForTimeout(1000);
     }
   });
@@ -120,7 +120,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("proyectos");
-    expect(download.suggestedFilename()).toEndWith(".csv");
+    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
   });
 
   test("exportar auditoría a CSV", async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("auditoria");
-    expect(download.suggestedFilename()).toEndWith(".csv");
+    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
   });
 
   test("exportar mensajes a CSV", async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("mensajes");
-    expect(download.suggestedFilename()).toEndWith(".csv");
+    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
   });
 });
 
@@ -174,7 +174,7 @@ test.describe("Panel: Detalle de mensaje", () => {
 
     const messageCount = await page.locator("article").count();
     if (messageCount === 0) {
-      test.skip("No hay mensajes para probar el detalle");
+      test.skip(true, "No hay mensajes para probar el detalle");
       return;
     }
 
@@ -206,7 +206,7 @@ test.describe("Panel: Edición inline", () => {
 
     const count = await page.locator("article").count();
     if (count === 0) {
-      test.skip("No hay proyectos para editar");
+      test.skip(true, "No hay proyectos para editar");
       return;
     }
 
