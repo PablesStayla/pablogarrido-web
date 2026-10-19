@@ -1,9 +1,12 @@
+import { NextResponse } from "next/server";
 import { csvResponse, verifyAdminExport } from "@/lib/admin/export-auth";
 import { adminAllEducation } from "@/lib/data";
 
 export async function GET() {
   const auth = await verifyAdminExport();
-  if ("error" in auth) return auth;
+  if (!auth) {
+    return new NextResponse("No autorizado", { status: 401 });
+  }
 
   const education = await adminAllEducation();
 

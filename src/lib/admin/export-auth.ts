@@ -8,14 +8,10 @@ export async function verifyAdminExport() {
   const token = store.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  if (!session) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
+  if (!session) return null;
 
   const epoch = await adminSessionEpoch(session.email);
-  if (epoch === null || epoch !== session.epoch) {
-    return NextResponse.json({ error: "Sesión revocada" }, { status: 401 });
-  }
+  if (epoch === null || epoch !== session.epoch) return null;
 
   return { session };
 }
