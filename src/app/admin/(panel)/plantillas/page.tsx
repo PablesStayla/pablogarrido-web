@@ -32,18 +32,59 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function templateIdInput(plantilla?: Template) {
+  return plantilla ? <input type="hidden" name="id" value={plantilla.id} /> : null;
+}
+
+function templateTitleDefault(plantilla?: Template) {
+  return plantilla?.title ?? "";
+}
+
+function templateSlugDefault(plantilla?: Template) {
+  return plantilla?.slug ?? "";
+}
+
+function templateDescriptionDefault(plantilla?: Template) {
+  return plantilla?.descriptionMd ?? "";
+}
+
+function templatePriceDefault(plantilla?: Template) {
+  return plantilla?.priceClp ?? 0;
+}
+
+function templateFileNameDefault(plantilla?: Template) {
+  return plantilla?.fileName ?? "";
+}
+
+function templateOrderDefault(plantilla?: Template) {
+  return plantilla?.sortOrder ?? 0;
+}
+
+function templatePublishedDefault(plantilla?: Template) {
+  return plantilla?.status === "published";
+}
+
+function templateSubmitLabel(plantilla?: Template) {
+  return plantilla ? "Guardar cambios" : "Crear plantilla";
+}
+
 function TemplateForm({ plantilla }: { plantilla?: Template }) {
   return (
     <form action={saveTemplate} className="grid gap-4 sm:grid-cols-2">
-      {plantilla ? <input type="hidden" name="id" value={plantilla.id} /> : null}
+      {templateIdInput(plantilla)}
       <div className="sm:col-span-2">
-        <Field label="Título" name="title" defaultValue={plantilla?.title} required />
+        <Field
+          label="Título"
+          name="title"
+          defaultValue={templateTitleDefault(plantilla)}
+          required
+        />
       </div>
       <div className="sm:col-span-2">
         <Field
           label="Slug"
           name="slug"
-          defaultValue={plantilla?.slug}
+          defaultValue={templateSlugDefault(plantilla)}
           required
           hint="Minúsculas con guiones: balance-de-masa."
         />
@@ -52,7 +93,7 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
         <TextArea
           label="Descripción (Markdown)"
           name="descriptionMd"
-          defaultValue={plantilla?.descriptionMd}
+          defaultValue={templateDescriptionDefault(plantilla)}
           rows={6}
         />
       </div>
@@ -62,28 +103,28 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
         type="number"
         min="0"
         step="1"
-        defaultValue={plantilla?.priceClp ?? 0}
+        defaultValue={templatePriceDefault(plantilla)}
       />
       <Field
         label="Archivo"
         name="fileName"
-        defaultValue={plantilla?.fileName}
+        defaultValue={templateFileNameDefault(plantilla)}
         required
         hint="Ruta relativa dentro de la carpeta privada de plantillas."
       />
       <Checkbox
         label="Publicado"
         name="published"
-        defaultChecked={plantilla?.status === "published"}
+        defaultChecked={templatePublishedDefault(plantilla)}
       />
       <Field
         label="Orden"
         name="sortOrder"
         type="number"
-        defaultValue={plantilla?.sortOrder ?? 0}
+        defaultValue={templateOrderDefault(plantilla)}
       />
       <div className="sm:col-span-2">
-        <SubmitButton>{plantilla ? "Guardar cambios" : "Crear plantilla"}</SubmitButton>
+        <SubmitButton>{templateSubmitLabel(plantilla)}</SubmitButton>
       </div>
     </form>
   );
