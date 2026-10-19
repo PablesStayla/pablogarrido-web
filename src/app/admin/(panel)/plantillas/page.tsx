@@ -143,7 +143,14 @@ export default async function AdminTemplatesPage({
       <PageHeader
         title="Plantillas"
         description="Plantillas descargables: planillas y hojas de cálculo que se venden por separado."
-      />
+      >
+        <a
+          href="/api/admin/export/plantillas"
+          className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+        >
+          Exportar CSV
+        </a>
+      </PageHeader>
       <Flash
         saved={"saved" in params}
         deleted={"deleted" in params}

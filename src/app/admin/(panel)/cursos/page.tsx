@@ -43,7 +43,14 @@ export default async function AdminCoursesPage({
       <PageHeader
         title="Cursos"
         description="Catálogo de cursos en línea: ficha de venta, precio y lecciones."
-      />
+      >
+        <a
+          href="/api/admin/export/cursos"
+          className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+        >
+          Exportar CSV
+        </a>
+      </PageHeader>
       <Flash
         saved={"saved" in params}
         deleted={"deleted" in params}

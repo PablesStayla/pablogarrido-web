@@ -81,7 +81,28 @@ export default async function AdminEducationPage({
 
   return (
     <>
-      <PageHeader title="Formación" description="Educación, certificaciones e idiomas del CV." />
+      <PageHeader title="Formación" description="Educación, certificaciones e idiomas del CV.">
+        <div className="flex gap-2">
+          <a
+            href="/api/admin/export/educacion"
+            className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+          >
+            Exportar educación
+          </a>
+          <a
+            href="/api/admin/export/certificaciones"
+            className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+          >
+            Exportar certificaciones
+          </a>
+          <a
+            href="/api/admin/export/idiomas"
+            className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+          >
+            Exportar idiomas
+          </a>
+        </div>
+      </PageHeader>
       <Flash
         saved={"saved" in params}
         deleted={"deleted" in params}

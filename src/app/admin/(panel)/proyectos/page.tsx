@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Checkbox, errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import type { projects } from "@/db/schema";
-import { deleteProject, saveProject } from "@/lib/actions/content";
+import { saveProject } from "@/lib/actions/content";
 import { adminAllProjects } from "@/lib/data";
+import { ProjectsListClient } from "./_projects-list-client";
 
 export const metadata: Metadata = {
   title: "Proyectos",
@@ -39,7 +39,6 @@ function ProjectForm({ project }: { project?: Project }) {
         name="featured"
         defaultChecked={project?.featured}
       />
-      <Field label="Orden" name="sortOrder" type="number" defaultValue={project?.sortOrder ?? 0} />
       <div className="sm:col-span-2">
         <SubmitButton>{project ? "Guardar cambios" : "Crear proyecto"}</SubmitButton>
       </div>
@@ -60,7 +59,14 @@ export default async function AdminProjectsPage({
       <PageHeader
         title="Proyectos"
         description="El portafolio que se muestra en la portada y en /proyectos."
-      />
+      >
+        <a
+          href="/api/admin/export/proyectos"
+          className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+        >
+          Exportar CSV
+        </a>
+      </PageHeader>
       <Flash
         saved={"saved" in params}
         deleted={"deleted" in params}
@@ -76,41 +82,7 @@ export default async function AdminProjectsPage({
         </div>
       </details>
 
-      <div className="space-y-4">
-        {items.map((project) => (
-          <article key={project.id} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-lg leading-snug">{project.title}</h2>
-                <p className="mt-1 text-xs tracking-wider text-accent uppercase">
-                  {project.category} · {project.year}
-                  {project.featured ? " · ★ destacado" : ""}
-                </p>
-              </div>
-              <form action={deleteProject}>
-                <input type="hidden" name="id" value={project.id} />
-                <ConfirmButton message={`¿Eliminar “${project.title}”?`} />
-              </form>
-            </div>
-
-            <p className="mt-3 text-sm text-muted">{project.summary}</p>
-
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-                Editar
-              </summary>
-              <div className="mt-4 border-t border-line pt-4">
-                <ProjectForm project={project} />
-              </div>
-            </details>
-          </article>
-        ))}
-        {items.length === 0 ? (
-          <p className="border border-line bg-bg p-5 text-sm text-muted">
-            Aún no hay proyectos. Añade el primero arriba.
-          </p>
-        ) : null}
-      </div>
+      <ProjectsListClient projects={items} />
     </>
   );
 }

@@ -195,6 +195,35 @@ export async function deleteProject(formData: FormData) {
   redirect("/admin/proyectos?deleted=1");
 }
 
+export async function deleteProjects(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id));
+  if (ids.length === 0) redirect("/admin/proyectos");
+
+  const db = await getDb();
+  for (const id of ids) {
+    const before = (
+      await db.select().from(t.projects).where(eq(t.projects.id, id)).limit(1).all()
+    )[0];
+    await db.delete(t.projects).where(eq(t.projects.id, id)).run();
+    await audit({
+      userEmail: user.email,
+      action: "eliminó (masivo)",
+      entity: "proyecto",
+      detail: `#${id}`,
+      event: "content.delete_project_bulk",
+      before,
+    });
+  }
+
+  refreshPublicPages();
+  revalidatePath("/admin/proyectos");
+  redirect("/admin/proyectos?deleted=1");
+}
+
 // ── Experiencia ─────────────────────────────────────────────────────────────
 
 export async function saveExperience(formData: FormData) {
@@ -261,6 +290,35 @@ export async function deleteExperience(formData: FormData) {
     event: "content.delete_experience",
     before,
   });
+  refreshPublicPages();
+  revalidatePath("/admin/experiencia");
+  redirect("/admin/experiencia?deleted=1");
+}
+
+export async function deleteExperiences(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id));
+  if (ids.length === 0) redirect("/admin/experiencia");
+
+  const db = await getDb();
+  for (const id of ids) {
+    const before = (
+      await db.select().from(t.experience).where(eq(t.experience.id, id)).limit(1).all()
+    )[0];
+    await db.delete(t.experience).where(eq(t.experience.id, id)).run();
+    await audit({
+      userEmail: user.email,
+      action: "eliminó (masivo)",
+      entity: "experiencia",
+      detail: `#${id}`,
+      event: "content.delete_experience_bulk",
+      before,
+    });
+  }
+
   refreshPublicPages();
   revalidatePath("/admin/experiencia");
   redirect("/admin/experiencia?deleted=1");
@@ -541,4 +599,131 @@ export async function deleteSkill(formData: FormData) {
   refreshPublicPages();
   revalidatePath("/admin/habilidades");
   redirect("/admin/habilidades?deleted=1");
+}
+
+export async function deleteSkills(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter((id) => Number.isInteger(id));
+  if (ids.length === 0) redirect("/admin/habilidades");
+
+  const db = await getDb();
+  for (const id of ids) {
+    const before = (await db.select().from(t.skills).where(eq(t.skills.id, id)).limit(1).all())[0];
+    await db.delete(t.skills).where(eq(t.skills.id, id)).run();
+    await audit({
+      userEmail: user.email,
+      action: "eliminó (masivo)",
+      entity: "habilidad",
+      detail: `#${id}`,
+      event: "content.delete_skill_bulk",
+      before,
+    });
+  }
+
+  refreshPublicPages();
+  revalidatePath("/admin/habilidades");
+  redirect("/admin/habilidades?deleted=1");
+}
+
+// ── Reordenar (drag & drop) ─────────────────────────────────────────────────
+
+export async function reorderProjects(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter(Boolean);
+  const orders = formData
+    .getAll("order")
+    .map((o) => Number(o))
+    .filter(Boolean);
+  if (ids.length !== orders.length || ids.length === 0) {
+    redirect("/admin/proyectos");
+  }
+
+  const db = await getDb();
+  for (let i = 0; i < ids.length; i++) {
+    await db
+      .update(t.projects)
+      .set({ sortOrder: orders[i] })
+      .where(eq(t.projects.id, ids[i]))
+      .run();
+  }
+  await audit({
+    userEmail: user.email,
+    action: "reordenó",
+    entity: "proyectos",
+    detail: `${ids.length} elementos`,
+    event: "content.reorder_projects",
+  });
+  refreshPublicPages();
+  revalidatePath("/admin/proyectos");
+  redirect("/admin/proyectos?saved=1");
+}
+
+export async function reorderExperience(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter(Boolean);
+  const orders = formData
+    .getAll("order")
+    .map((o) => Number(o))
+    .filter(Boolean);
+  if (ids.length !== orders.length || ids.length === 0) {
+    redirect("/admin/experiencia");
+  }
+
+  const db = await getDb();
+  for (let i = 0; i < ids.length; i++) {
+    await db
+      .update(t.experience)
+      .set({ sortOrder: orders[i] })
+      .where(eq(t.experience.id, ids[i]))
+      .run();
+  }
+  await audit({
+    userEmail: user.email,
+    action: "reordenó",
+    entity: "experiencia",
+    detail: `${ids.length} elementos`,
+    event: "content.reorder_experience",
+  });
+  refreshPublicPages();
+  revalidatePath("/admin/experiencia");
+  redirect("/admin/experiencia?saved=1");
+}
+
+export async function reorderSkills(formData: FormData) {
+  const user = await requireAdminSession();
+  const ids = formData
+    .getAll("id")
+    .map((id) => Number(id))
+    .filter(Boolean);
+  const orders = formData
+    .getAll("order")
+    .map((o) => Number(o))
+    .filter(Boolean);
+  if (ids.length !== orders.length || ids.length === 0) {
+    redirect("/admin/habilidades");
+  }
+
+  const db = await getDb();
+  for (let i = 0; i < ids.length; i++) {
+    await db.update(t.skills).set({ sortOrder: orders[i] }).where(eq(t.skills.id, ids[i])).run();
+  }
+  await audit({
+    userEmail: user.email,
+    action: "reordenó",
+    entity: "habilidades",
+    detail: `${ids.length} elementos`,
+    event: "content.reorder_skills",
+  });
+  refreshPublicPages();
+  revalidatePath("/admin/habilidades");
+  redirect("/admin/habilidades?saved=1");
 }

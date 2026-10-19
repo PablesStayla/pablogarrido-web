@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ConfirmButton } from "@/components/admin/confirm-button";
 import { PageHeader } from "@/components/admin/ui";
-import { Icon, icons } from "@/components/icons";
-import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
 import { adminAllMessages } from "@/lib/data";
 import { MessagesListClient } from "./_messages-list-client";
 

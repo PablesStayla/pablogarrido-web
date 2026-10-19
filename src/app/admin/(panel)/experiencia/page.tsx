@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import type { experience } from "@/db/schema";
-import { deleteExperience, saveExperience } from "@/lib/actions/content";
+import { saveExperience } from "@/lib/actions/content";
 import { adminAllExperience } from "@/lib/data";
+import { ExperienceListClient } from "./_experience-list-client";
 
 export const metadata: Metadata = {
   title: "Experiencia",
@@ -52,7 +52,14 @@ export default async function AdminExperiencePage({
 
   return (
     <>
-      <PageHeader title="Experiencia" description="La línea de tiempo que se muestra en el CV." />
+      <PageHeader title="Experiencia" description="La línea de tiempo que se muestra en el CV.">
+        <a
+          href="/api/admin/export/experiencia"
+          className="border px-3 py-1.5 border-line text-xs text-muted hover:border-accent hover:text-accent"
+        >
+          Exportar CSV
+        </a>
+      </PageHeader>
       <Flash
         saved={"saved" in params}
         deleted={"deleted" in params}
@@ -68,44 +75,7 @@ export default async function AdminExperiencePage({
         </div>
       </details>
 
-      <div className="space-y-4">
-        {items.map((item) => (
-          <article key={item.id} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-lg leading-snug">{item.role}</h2>
-                <p className="mt-1 text-xs tracking-wider text-accent uppercase">
-                  {item.company} · {item.period}
-                </p>
-              </div>
-              <form action={deleteExperience}>
-                <input type="hidden" name="id" value={item.id} />
-                <ConfirmButton message={`¿Eliminar “${item.role}”?`} />
-              </form>
-            </div>
-
-            <ul className="mt-3 space-y-1 text-sm text-muted">
-              {item.highlights.map((highlight) => (
-                <li key={highlight}>— {highlight}</li>
-              ))}
-            </ul>
-
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-                Editar
-              </summary>
-              <div className="mt-4 border-t border-line pt-4">
-                <ExperienceForm item={item} />
-              </div>
-            </details>
-          </article>
-        ))}
-        {items.length === 0 ? (
-          <p className="border border-line bg-bg p-5 text-sm text-muted">
-            Aún no hay entradas de experiencia.
-          </p>
-        ) : null}
-      </div>
+      <ExperienceListClient experience={items} />
     </>
   );
 }

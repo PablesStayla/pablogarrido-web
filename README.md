@@ -48,7 +48,15 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/admin/export/auditoria` | API |
+| `/api/admin/export/certificaciones` | API |
+| `/api/admin/export/cursos` | API |
+| `/api/admin/export/educacion` | API |
+| `/api/admin/export/experiencia` | API |
+| `/api/admin/export/habilidades` | API |
+| `/api/admin/export/idiomas` | API |
 | `/api/admin/export/messages` | API |
+| `/api/admin/export/plantillas` | API |
+| `/api/admin/export/proyectos` | API |
 | `/api/analytics` | API |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
