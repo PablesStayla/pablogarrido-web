@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { contentLastModified } from "@/lib/data";
+import { contentLastModified, getPublishedCourses } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { home, cv, projects } = await contentLastModified();
+  const courses = await getPublishedCourses();
   const languages = { "es-CL": SITE_URL, en: `${SITE_URL}/en` };
 
   return [
@@ -12,5 +13,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/cv`, lastModified: cv },
     { url: `${SITE_URL}/proyectos`, lastModified: projects },
     { url: `${SITE_URL}/laboratorio` },
+    { url: `${SITE_URL}/cursos`, changeFrequency: "weekly", priority: 0.5 },
+    ...courses.map((course) => ({
+      url: `${SITE_URL}/cursos/${course.slug}`,
+      lastModified: course.updatedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 }
