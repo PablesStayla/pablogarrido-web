@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, like, max, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, like, max, or } from "drizzle-orm";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
@@ -586,6 +586,14 @@ export type PaginatedResult<T> = {
 
 const PER_PAGE_DEFAULT = 25;
 
+/**
+ * Filtra registros no eliminados lógicamente (deletedAt IS NULL).
+ * Cuando ya existen condiciones previas, se combinan con AND.
+ */
+function notDeleted(table: any) {
+  return isNotNull(table.deletedAt);
+}
+
 export async function adminPaginatedProjects({
   page = 1,
   perPage = PER_PAGE_DEFAULT,
@@ -599,9 +607,9 @@ export async function adminPaginatedProjects({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.projects) as any;
+  const conditions: any[] = [notDeleted(t.projects)];
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.projects.title, `%${search}%`),
         like(t.projects.category, `%${search}%`),
@@ -610,9 +618,13 @@ export async function adminPaginatedProjects({
     );
   }
 
+  let query = db.select().from(t.projects) as any;
+  query = query.where(and(...conditions) as any);
+
   const totalResult = await db
     .select({ value: count() })
-    .from(t.projects);
+    .from(t.projects)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -643,9 +655,9 @@ export async function adminPaginatedExperience({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.experience) as any;
+  const conditions: any[] = [notDeleted(t.experience)];
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.experience.role, `%${search}%`),
         like(t.experience.company, `%${search}%`),
@@ -654,9 +666,13 @@ export async function adminPaginatedExperience({
     );
   }
 
+  let query = db.select().from(t.experience) as any;
+  query = query.where(and(...conditions) as any);
+
   const totalResult = await db
     .select({ value: count() })
-    .from(t.experience);
+    .from(t.experience)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -689,15 +705,21 @@ export async function adminPaginatedSkills({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.skills) as any;
+  const conditions: any[] = [notDeleted(t.skills)];
   if (kind) {
-    query = query.where(eq(t.skills.kind, kind));
+    conditions.push(eq(t.skills.kind, kind));
   }
   if (search) {
-    query = query.where(like(t.skills.name, `%${search}%`));
+    conditions.push(like(t.skills.name, `%${search}%`));
   }
 
-  const totalResult = await db.select({ value: count() }).from(t.skills);
+  let query = db.select().from(t.skills) as any;
+  query = query.where(and(...conditions) as any);
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.skills)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -730,14 +752,14 @@ export async function adminPaginatedMessages({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.messages) as any;
+  const conditions: any[] = [notDeleted(t.messages)];
   if (filter === "unread") {
-    query = query.where(eq(t.messages.read, false));
+    conditions.push(eq(t.messages.read, false));
   } else if (filter === "read") {
-    query = query.where(eq(t.messages.read, true));
+    conditions.push(eq(t.messages.read, true));
   }
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.messages.name, `%${search}%`),
         like(t.messages.email, `%${search}%`),
@@ -746,7 +768,13 @@ export async function adminPaginatedMessages({
     );
   }
 
-  const totalResult = await db.select({ value: count() }).from(t.messages);
+  let query = db.select().from(t.messages) as any;
+  query = query.where(and(...conditions) as any);
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.messages)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -777,9 +805,9 @@ export async function adminPaginatedCourses({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.courses) as any;
+  const conditions: any[] = [notDeleted(t.courses)];
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.courses.title, `%${search}%`),
         like(t.courses.slug, `%${search}%`),
@@ -788,7 +816,13 @@ export async function adminPaginatedCourses({
     );
   }
 
-  const totalResult = await db.select({ value: count() }).from(t.courses);
+  let query = db.select().from(t.courses) as any;
+  query = query.where(and(...conditions) as any);
+
+  const totalResult = await db
+    .select({ value: count() })
+    .from(t.courses)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -819,9 +853,9 @@ export async function adminPaginatedTemplates({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.templates) as any;
+  const conditions: any[] = [notDeleted(t.templates)];
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.templates.title, `%${search}%`),
         like(t.templates.slug, `%${search}%`),
@@ -830,9 +864,13 @@ export async function adminPaginatedTemplates({
     );
   }
 
+  let query = db.select().from(t.templates) as any;
+  query = query.where(and(...conditions) as any);
+
   const totalResult = await db
     .select({ value: count() })
-    .from(t.templates);
+    .from(t.templates)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -863,9 +901,9 @@ export async function adminPaginatedEducation({
   const per = Math.min(Math.max(1, perPage), 100);
   const current = Math.max(1, page);
 
-  let query = db.select().from(t.education) as any;
+  const conditions: any[] = [notDeleted(t.education)];
   if (search) {
-    query = query.where(
+    conditions.push(
       or(
         like(t.education.degree, `%${search}%`),
         like(t.education.school, `%${search}%`),
@@ -874,9 +912,13 @@ export async function adminPaginatedEducation({
     );
   }
 
+  let query = db.select().from(t.education) as any;
+  query = query.where(and(...conditions) as any);
+
   const totalResult = await db
     .select({ value: count() })
-    .from(t.education);
+    .from(t.education)
+    .where(and(...conditions) as any);
   const total = totalResult[0]?.value ?? 0;
 
   const rows = await query
@@ -928,3 +970,35 @@ export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | u
     return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe
   }
 });
+
+// ── Soft delete y restore ────────────────────────────────────────────────────
+
+/**
+ * Marca un registro como eliminado lógicamente (establece deletedAt).
+ * No borra físicamente la fila: se conserva para auditoría y posible restore.
+ */
+export async function adminSoftDelete(table: any, id: number): Promise<boolean> {
+  const db = await getDb();
+  const now = new Date();
+  await db.update(table).set({ deletedAt: now }).where(eq(table.id, id));
+  return true;
+}
+
+/**
+ * Restaura un registro previamente eliminado lógicamente (borra deletedAt).
+ */
+export async function adminRestore(table: any, id: number): Promise<boolean> {
+  const db = await getDb();
+  await db.update(table).set({ deletedAt: null }).where(eq(table.id, id));
+  return true;
+}
+
+/**
+ * Elimina físicamente un registro (hard delete). Usar solo en operaciones de
+ * mantenimiento o privacidad (derecho al olvido).
+ */
+export async function adminHardDelete(table: any, id: number): Promise<boolean> {
+  const db = await getDb();
+  await db.delete(table).where(eq(table.id, id));
+  return true;
+}
