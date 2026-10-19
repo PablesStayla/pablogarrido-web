@@ -86,6 +86,34 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
     }
   });
 
+  it("adminAllCourses: empate en sortOrder se resuelve por id ascendente", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      vi.mocked(getDb).mockResolvedValue(db);
+      await db.insert(t.courses).values({
+        slug: "curso-b",
+        title: "Curso B",
+        summary: "Resumen del curso B.",
+        landingMd: "# Curso B",
+        priceClp: 55000,
+        sortOrder: 5,
+      });
+      await db.insert(t.courses).values({
+        slug: "curso-a",
+        title: "Curso A",
+        summary: "Resumen del curso A.",
+        landingMd: "# Curso A",
+        priceClp: 45000,
+        sortOrder: 5,
+      });
+
+      const rows = await adminAllCourses();
+      expect(rows.map((row) => row.slug)).toEqual(["curso-b", "curso-a"]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("adminGetCourse: lee por id y devuelve undefined si no existe", async () => {
     const { db, cleanup } = await makeTestDb();
     try {

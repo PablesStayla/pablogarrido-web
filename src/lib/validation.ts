@@ -102,7 +102,7 @@ const slugSchema = z
   .string()
   .trim()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "El slug solo admite minúsculas, números y guiones.")
-  .max(120);
+  .max(120, "El slug es demasiado largo (máximo 120 caracteres).");
 
 const priceClp = z
   .number()

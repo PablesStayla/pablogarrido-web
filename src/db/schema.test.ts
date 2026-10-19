@@ -88,4 +88,52 @@ describe("esquema de cursos: inserción y lectura", () => {
       cleanup();
     }
   });
+
+  it("courses: rechaza un slug duplicado (índice único)", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      await db.insert(t.courses).values({
+        slug: "fundamentos-de-flotacion",
+        title: "Fundamentos de flotación",
+        summary: "Resumen.",
+        landingMd: "# Contenido",
+        priceClp: 49000,
+      });
+      await expect(
+        db.insert(t.courses).values({
+          slug: "fundamentos-de-flotacion",
+          title: "Duplicado",
+          summary: "Resumen duplicado.",
+          landingMd: "# Duplicado",
+          priceClp: 1000,
+        }),
+      ).rejects.toThrow();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("templates: rechaza un slug duplicado (índice único)", async () => {
+    const { db, cleanup } = await makeTestDb();
+    try {
+      await db.insert(t.templates).values({
+        slug: "balance-de-masa",
+        title: "Balance de masa — plantilla",
+        descriptionMd: "Planilla.",
+        priceClp: 19900,
+        fileName: "balance-masa.xlsx",
+      });
+      await expect(
+        db.insert(t.templates).values({
+          slug: "balance-de-masa",
+          title: "Duplicada",
+          descriptionMd: "Duplicada.",
+          priceClp: 100,
+          fileName: "duplicada.xlsx",
+        }),
+      ).rejects.toThrow();
+    } finally {
+      cleanup();
+    }
+  });
 });

@@ -154,6 +154,10 @@ export function errorText(code?: string): string | undefined {
       return "La nueva contraseña debe tener al menos 8 caracteres.";
     case "password-wrong":
       return "La contraseña actual no coincide.";
+    case "invalid":
+      return "Datos inválidos. Revisa el formulario.";
+    case "missing-id":
+      return "Identificador no encontrado.";
     default:
       return undefined;
   }
