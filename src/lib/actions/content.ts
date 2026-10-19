@@ -32,6 +32,7 @@ function refreshPublicPages() {
   revalidatePath("/");
   revalidatePath("/cv");
   revalidatePath("/proyectos");
+  revalidatePath("/cursos");
 }
 
 // ── Ajustes del sitio ───────────────────────────────────────────────────────
