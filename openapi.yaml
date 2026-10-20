@@ -1,0 +1,496 @@
+openapi: 3.0.3
+info:
+  title: PEGM Web API
+  description: |
+    API del sitio personal de Pablo — Ingeniero Civil Metalúrgico.
+    Proporciona endpoints para el panel de administración, exportación de datos,
+    analítica, cursos y plantillas.
+  version: 2.1.0
+  contact:
+    name: Pablo
+    email: pablo@example.cl
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://pablo-ejemplo.vercel.app
+    description: Producción
+  - url: http://localhost:3000
+    description: Desarrollo local
+
+tags:
+  - name: admin
+    description: Panel de administración (requiere autenticación)
+  - name: public
+    description: Endpoints públicos (cursos, plantillas, analítica)
+  - name: health
+    description: Health checks y monitoreo
+  - name: webhooks
+    description: Gestión de webhooks
+
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      summary: Health check del sistema
+      description: Retorna el estado de la base de datos, memoria, latencia y versión.
+      operationId: getHealth
+      responses:
+        200:
+          description: Sistema saludable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded]
+                  timestamp:
+                    type: string
+                    format: date-time
+                  latencyMs:
+                    type: integer
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                          latencyMs:
+                            type: integer
+                  version:
+                    type: string
+                  memory:
+                    type: object
+        503:
+          description: Sistema degradado
+
+  /api/admin/projects:
+    get:
+      tags: [admin]
+      summary: Listar proyectos paginados
+      description: |
+        Obtiene una lista paginada de proyectos con búsqueda y filtros.
+        Requiere autenticación de administrador.
+      operationId: adminListProjects
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: perPage
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: search
+          in: query
+          schema: { type: string }
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Lista de proyectos paginada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageCount:
+                    type: integer
+                  perPage:
+                    type: integer
+        401:
+          description: No autorizado
+        429:
+          description: Rate limit excedido
+
+    post:
+      tags: [admin]
+      summary: Crear un proyecto
+      operationId: adminCreateProject
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        201:
+          description: Proyecto creado
+        400:
+          description: Datos inválidos
+        401:
+          description: No autorizado
+
+  /api/admin/projects/{id}:
+    put:
+      tags: [admin]
+      summary: Actualizar un proyecto
+      operationId: adminUpdateProject
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        200:
+          description: Proyecto actualizado
+        404:
+          description: Proyecto no encontrado
+        401:
+          description: No autorizado
+
+    delete:
+      tags: [admin]
+      summary: Soft delete de un proyecto
+      operationId: adminSoftDeleteProject
+      description: Marca el proyecto como eliminado lógicamente (deletedAt). No borra físicamente.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        200:
+          description: Proyecto marcado como eliminado
+        404:
+          description: Proyecto no encontrado
+        401:
+          description: No autorizado
+
+  /api/admin/experience:
+    get:
+      tags: [admin]
+      summary: Listar experiencia paginada
+      operationId: adminListExperience
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: perPage
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        200:
+          description: Lista de experiencia paginada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Experience'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageCount:
+                    type: integer
+                  perPage:
+                    type: integer
+        401:
+          description: No autorizado
+
+  /api/admin/messages:
+    get:
+      tags: [admin]
+      summary: Listar mensajes paginados
+      operationId: adminListMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: perPage
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum: [all, unread, read]
+            default: all
+      responses:
+        200:
+          description: Lista de mensajes paginada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageCount:
+                    type: integer
+                  perPage:
+                    type: integer
+        401:
+          description: No autorizado
+
+  /api/admin/metrics:
+    get:
+      tags: [admin]
+      summary: Todas las métricas de negocio
+      operationId: adminGetMetrics
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Métricas de negocio agrupadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  courseConversion:
+                    type: object
+                  messageActivity:
+                    type: object
+                  content:
+                    type: object
+                  audit:
+                    type: object
+                  rateLimit:
+                    type: object
+        401:
+          description: No autorizado
+
+  /api/admin/export/{module}:
+    get:
+      tags: [admin]
+      summary: Exportar módulo a CSV
+      operationId: adminExportCSV
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: module
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [proyectos, experiencia, habilidades, mensajes, cursos, plantillas, educacion, idiomas, certificaciones, auditoria]
+      responses:
+        200:
+          description: Archivo CSV para descarga
+          content:
+            text/csv: {}
+        401:
+          description: No autorizado
+        403:
+          description: No autorizado para exportar
+
+  /api/public/courses:
+    get:
+      tags: [public]
+      summary: Listar cursos publicados
+      operationId: listPublishedCourses
+      responses:
+        200:
+          description: Lista de cursos publicados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+
+  /api/public/templates:
+    get:
+      tags: [public]
+      summary: Listar plantillas publicadas
+      operationId: listPublishedTemplates
+      responses:
+        200:
+          description: Lista de plantillas publicadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Template'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de sesión de administrador
+
+  schemas:
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+        year:
+          type: string
+        summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        sortOrder:
+          type: integer
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectInput:
+      type: object
+      required: [title, category, year, summary]
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        year:
+          type: string
+        summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    Experience:
+      type: object
+      properties:
+        id:
+          type: integer
+        period:
+          type: string
+        role:
+          type: string
+        company:
+          type: string
+        highlights:
+          type: array
+          items:
+            type: string
+        sortOrder:
+          type: integer
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        body:
+          type: string
+        read:
+          type: boolean
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        priceClp:
+          type: integer
+        status:
+          type: string
+          enum: [draft, published]
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    Template:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        descriptionMd:
+          type: string
+        priceClp:
+          type: integer
+        status:
+          type: string
+          enum: [draft, published]
+        deletedAt:
+          type: string
+          format: date-time
+          nullable: true
