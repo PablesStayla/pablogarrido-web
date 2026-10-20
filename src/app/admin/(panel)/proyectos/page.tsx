@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { Checkbox, errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import type { projects } from "@/db/schema";
 import { deleteProject, saveProject } from "@/lib/actions/content";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllProjects } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -52,6 +53,7 @@ export default async function AdminProjectsPage({
 }: {
   searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const items = await adminAllProjects();
 

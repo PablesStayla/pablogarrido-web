@@ -4,6 +4,8 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
+import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAllMessages } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -11,18 +13,12 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("es-CL", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
 export default async function AdminMessagesPage({
   searchParams,
 }: {
   searchParams: Promise<{ filter?: string }>;
 }) {
+  await requireAdminPage();
   const { filter } = await searchParams;
   const all = await adminAllMessages();
   const messages = filter === "unread" ? all.filter((m) => !m.read) : all;
@@ -86,7 +82,7 @@ export default async function AdminMessagesPage({
                     {message.email}
                   </a>
                 </div>
-                <p className="text-xs text-muted">{formatDate(message.createdAt)}</p>
+                <p className="text-xs text-muted">{formatChileDateTime(message.createdAt)}</p>
               </div>
 
               <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-muted">

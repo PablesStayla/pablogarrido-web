@@ -3,6 +3,7 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { errorText, Field, Flash, PageHeader } from "@/components/admin/ui";
 import { deleteSkill, saveSkill } from "@/lib/actions/content";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllSkills } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default async function AdminSkillsPage({
 }: {
   searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const items = await adminAllSkills();
   const software = items.filter((item) => item.kind === "software");

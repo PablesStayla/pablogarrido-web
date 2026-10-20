@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/ui";
+import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAuditLog, adminDistinctAuditActions } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -8,18 +10,12 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("es-CL", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
 export default async function AdminAuditPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string; action?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const action = typeof params.action === "string" ? params.action : "";
   const requestedPage = Number(params.page ?? "1") || 1;
@@ -80,7 +76,7 @@ export default async function AdminAuditPage({
               {rows.map((entry) => (
                 <tr key={entry.id}>
                   <td className="px-4 py-3 whitespace-nowrap text-muted">
-                    {formatDate(entry.createdAt)}
+                    {formatChileDateTime(entry.createdAt)}
                   </td>
                   <td className="px-4 py-3">{entry.userEmail}</td>
                   <td className="px-4 py-3">{entry.action}</td>

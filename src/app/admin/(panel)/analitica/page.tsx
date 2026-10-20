@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/admin-session";
 import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
 import { getProjects } from "@/lib/data";
 
@@ -88,6 +89,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
+  await requireAdminPage();
   const requested = Number((await searchParams).days ?? 30);
   const days = [7, 30, 90].includes(requested) ? requested : 30;
   const [report, projects] = await Promise.all([getAnalyticsReport(days), getProjects()]);

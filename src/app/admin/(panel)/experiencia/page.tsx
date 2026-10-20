@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import type { experience } from "@/db/schema";
 import { deleteExperience, saveExperience } from "@/lib/actions/content";
+import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllExperience } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ export default async function AdminExperiencePage({
 }: {
   searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
   const items = await adminAllExperience();
 
