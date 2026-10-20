@@ -10,7 +10,7 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, basename } from "node:path";
+import { basename, join } from "node:path";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "../src/db/schema.js";
@@ -46,10 +46,21 @@ async function runBackup() {
 
   try {
     const tables = [
-      "users", "settings", "projects", "experience", "education",
-      "certifications", "skills", "languages", "messages",
-      "rate_limits", "audit_log", "analytics_events",
-      "courses", "lessons", "templates",
+      "users",
+      "settings",
+      "projects",
+      "experience",
+      "education",
+      "certifications",
+      "skills",
+      "languages",
+      "messages",
+      "rate_limits",
+      "audit_log",
+      "analytics_events",
+      "courses",
+      "lessons",
+      "templates",
     ];
 
     const sqlLines = [
@@ -99,9 +110,7 @@ async function runBackup() {
 
     console.log(`[backup] Completado: ${backupFile}`);
     console.log(`[backup] Manifiesto: ${manifestFile}`);
-    console.log(
-      `[backup] Tablas exportadas: ${Object.keys(tableStats).join(", ")}`,
-    );
+    console.log(`[backup] Tablas exportadas: ${Object.keys(tableStats).join(", ")}`);
   } finally {
     client.close();
   }
@@ -121,16 +130,11 @@ function runList() {
 
   console.log("[backup] Backups disponibles:\n");
   for (const manifestFile of files) {
-    const manifest = JSON.parse(
-      readFileSync(join(BACKUP_DIR, manifestFile), "utf8"),
-    );
+    const manifest = JSON.parse(readFileSync(join(BACKUP_DIR, manifestFile), "utf8"));
     console.log(`  📦 ${manifest.backupFile}`);
     console.log(`     Fecha: ${manifest.timestamp}`);
     console.log(`     Tablas: ${manifest.totalTables}`);
-    const totalRows = Object.values(manifest.tables).reduce(
-      (a, b) => a + b.rows,
-      0,
-    );
+    const totalRows = Object.values(manifest.tables).reduce((a, b) => a + b.rows, 0);
     console.log(`     Filas: ${totalRows}`);
     console.log("");
   }
@@ -177,9 +181,7 @@ async function runRestore(backupFile) {
       await db.execute(stmt);
     }
 
-    console.log(
-      `[backup] Restauración completada: ${statements.length} sentencias ejecutadas.`,
-    );
+    console.log(`[backup] Restauración completada: ${statements.length} sentencias ejecutadas.`);
   } finally {
     client.close();
   }
@@ -204,8 +206,6 @@ switch (command) {
     runList();
     break;
   default:
-    console.log(
-      "Uso: node scripts/backup-restore.mjs <backup|restore|list> [archivo.sql]",
-    );
+    console.log("Uso: node scripts/backup-restore.mjs <backup|restore|list> [archivo.sql]");
     process.exit(1);
 }

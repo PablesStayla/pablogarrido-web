@@ -8,9 +8,9 @@
  * Referencia: https://sre.google/sre-book/service-level-objectives/
  */
 
+import { count, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { analyticsEvents, auditLog } from "@/db/schema";
-import { count, gte } from "drizzle-orm";
 
 /**
  * Un SLI es una métrica cuantitativa del nivel de servicio.
@@ -166,7 +166,10 @@ export async function measureSLIs(): Promise<SLI[]> {
  * Para disponibilidad: errorBudget = 1 - target; restante = errorBudget - (1 - currentValue)
  * Para latencia/tasa de error: errorBudget = target; restante = target - currentValue
  */
-export function calculateErrorBudget(slo: SLO, currentValue: number): {
+export function calculateErrorBudget(
+  slo: SLO,
+  currentValue: number,
+): {
   budgetUsed: number;
   budgetRemaining: number;
   budgetPercent: number;
@@ -204,9 +207,7 @@ export async function checkSLOs(): Promise<{
     const sli = slis.find((s) => s.name === slo.sli);
     const currentValue = sli?.currentValue ?? 0;
     const meeting =
-      slo.comparison === "gte"
-        ? currentValue >= slo.target
-        : currentValue <= slo.target;
+      slo.comparison === "gte" ? currentValue >= slo.target : currentValue <= slo.target;
     const budget = calculateErrorBudget(slo, currentValue);
 
     return {

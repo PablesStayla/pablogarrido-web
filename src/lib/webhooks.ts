@@ -45,10 +45,7 @@ export function verifyWebhookSignature(
 ): boolean {
   const expected = signWebhookPayload(secret, payload);
   if (signature.length !== expected.length) return false;
-  return timingSafeEqual(
-    Buffer.from(signature, "utf8"),
-    Buffer.from(expected, "utf8"),
-  );
+  return timingSafeEqual(Buffer.from(signature, "utf8"), Buffer.from(expected, "utf8"));
 }
 
 /**

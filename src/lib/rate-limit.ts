@@ -17,7 +17,7 @@
  */
 
 import { createHmac } from "node:crypto";
-import { eq, isNull, isNotNull, sql } from "drizzle-orm";
+import { eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { rateLimits } from "@/db/schema";
 
@@ -75,11 +75,7 @@ export async function rateLimit({
   const resetAt = windowStart + windowMs;
 
   // Buscar registro existente para esta clave
-  const existing = await db
-    .select()
-    .from(rateLimits)
-    .where(eq(rateLimits.key, key))
-    .limit(1);
+  const existing = await db.select().from(rateLimits).where(eq(rateLimits.key, key)).limit(1);
 
   const record = existing[0];
 
@@ -150,4 +146,4 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitOptions> = {
 };
 
 // Exportar isNull y isNotNull para uso en otros módulos que las necesiten
-export { isNull, isNotNull };
+export { isNotNull, isNull };

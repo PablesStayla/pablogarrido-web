@@ -8,7 +8,7 @@
  * elegante (retornan valores por defecto si la BD no está disponible).
  */
 
-import { and, count, desc, eq, gte, isNull, isNotNull, lt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as t from "@/db/schema";
 import {
@@ -42,9 +42,7 @@ export async function getCourseConversionMetrics(): Promise<{
     const [publishedCourses] = await db
       .select({ value: count() })
       .from(courses)
-      .where(
-        and(eq(courses.status, "published"), isNull(courses.deletedAt)),
-      );
+      .where(and(eq(courses.status, "published"), isNull(courses.deletedAt)));
 
     const [revenueRow] = await db
       .select({ value: sql`COALESCE(SUM(${courses.priceClp}), 0)` })
@@ -53,10 +51,7 @@ export async function getCourseConversionMetrics(): Promise<{
 
     const totalCoursesVal = totalCourses?.value ?? 0;
     const publishedCoursesVal = publishedCourses?.value ?? 0;
-    const conversionRate =
-      totalCoursesVal > 0
-        ? (publishedCoursesVal / totalCoursesVal) * 100
-        : 0;
+    const conversionRate = totalCoursesVal > 0 ? (publishedCoursesVal / totalCoursesVal) * 100 : 0;
 
     return {
       totalCourses: totalCoursesVal,
@@ -162,9 +157,7 @@ export async function getContentMetrics(): Promise<{
     const [publishedTemplates] = await db
       .select({ value: count() })
       .from(templates)
-      .where(
-        and(eq(templates.status, "published"), isNull(templates.deletedAt)),
-      );
+      .where(and(eq(templates.status, "published"), isNull(templates.deletedAt)));
 
     return {
       totalProjects: totalProjects?.value ?? 0,
@@ -251,9 +244,7 @@ export async function getRateLimitMetrics(): Promise<{
   try {
     const db = await getDb();
 
-    const [activeKeys] = await db
-      .select({ value: count() })
-      .from(rateLimits);
+    const [activeKeys] = await db.select({ value: count() }).from(rateLimits);
 
     const [totalRequests] = await db
       .select({ value: sql`COALESCE(SUM(${rateLimits.count}), 0)` })
@@ -283,14 +274,13 @@ export async function getAllBusinessMetrics(): Promise<{
   audit: Awaited<ReturnType<typeof getAuditMetrics>>;
   rateLimit: Awaited<ReturnType<typeof getRateLimitMetrics>>;
 }> {
-  const [courseConversion, messageActivity, content, audit, rateLimit] =
-    await Promise.all([
-      getCourseConversionMetrics(),
-      getMessageActivityMetrics(),
-      getContentMetrics(),
-      getAuditMetrics(),
-      getRateLimitMetrics(),
-    ]);
+  const [courseConversion, messageActivity, content, audit, rateLimit] = await Promise.all([
+    getCourseConversionMetrics(),
+    getMessageActivityMetrics(),
+    getContentMetrics(),
+    getAuditMetrics(),
+    getRateLimitMetrics(),
+  ]);
 
   return { courseConversion, messageActivity, content, audit, rateLimit };
 }

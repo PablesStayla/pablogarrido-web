@@ -34,7 +34,7 @@ test.describe("Panel: Drag & Drop (reordenar)", () => {
 
     // Verificar que se reordenó (el último ahora es el primero)
     await expect(page.locator("article").first()).toContainText(
-      await lastCard.locator("h2").textContent() ?? "",
+      (await lastCard.locator("h2").textContent()) ?? "",
     );
   });
 
@@ -68,9 +68,7 @@ test.describe("Panel: Drag & Drop (reordenar)", () => {
 test.describe("Panel: Selección masiva y eliminación en lote", () => {
   const suffix = Date.now();
 
-  test("seleccionar múltiples proyectos y eliminarlos en lote", async ({
-    page,
-  }) => {
+  test("seleccionar múltiples proyectos y eliminarlos en lote", async ({ page }) => {
     await login(page);
     await appReady(page, "/admin/proyectos");
 
@@ -120,7 +118,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("proyectos");
-    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
+    expect(download.suggestedFilename()).toMatch(/.csv$/);
   });
 
   test("exportar auditoría a CSV", async ({ page }) => {
@@ -132,7 +130,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("auditoria");
-    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
+    expect(download.suggestedFilename()).toMatch(/.csv$/);
   });
 
   test("exportar mensajes a CSV", async ({ page }) => {
@@ -144,7 +142,7 @@ test.describe("Panel: Exportar CSV", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toContain("mensajes");
-    expect(download.suggestedFilename()).toMatch(/.csv$/) ;
+    expect(download.suggestedFilename()).toMatch(/.csv$/);
   });
 });
 
@@ -161,9 +159,7 @@ test.describe("Panel: Búsqueda global", () => {
 
     // Verificar que aparece el resultado en el dropdown
     await page.waitForTimeout(500);
-    await expect(
-      page.locator("text=Proyecto").first(),
-    ).toBeVisible();
+    await expect(page.locator("text=Proyecto").first()).toBeVisible();
   });
 });
 
@@ -188,7 +184,10 @@ test.describe("Panel: Detalle de mensaje", () => {
     await expect(page.getByRole("button", { name: /Marcar como/ })).toBeVisible();
 
     // Marcar como leído
-    await page.getByRole("button", { name: /Marcar como/ }).first().click();
+    await page
+      .getByRole("button", { name: /Marcar como/ })
+      .first()
+      .click();
     await page.waitForTimeout(500);
 
     // Volver al listado
