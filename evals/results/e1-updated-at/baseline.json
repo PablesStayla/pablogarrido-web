@@ -1,0 +1,65 @@
+{
+  "experimento": "e1-updated-at",
+  "base_commit": "623d517163e01400f029002cd565201cd9da4b3a",
+  "inicio": "2026-10-17T23:29:33.833Z",
+  "fin": "2026-10-17T23:30:47.183Z",
+  "gates": [
+    {
+      "comando": "pnpm lint",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 0.887,
+      "motivo": "exit",
+      "detalle": "Checked 98 files in 141ms. No fixes applied.\nFound 1 warning.\nFound 1 info."
+    },
+    {
+      "comando": "pnpm type-check",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 1.741,
+      "motivo": "exit",
+      "detalle": ""
+    },
+    {
+      "comando": "pnpm test",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 2.715,
+      "motivo": "exit",
+      "detalle": "…tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 51\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/lib/rate-limit.db.test.ts \u001b[2m(\u001b[22m\u001b[2m4 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 210\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m13 passed\u001b[39m\u001b[22m\u001b[90m (13)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m95 passed\u001b[39m\u001b[22m\u001b[90m (95)\u001b[39m\n\u001b[2m   Start at \u001b[22m 20:29:56\n\u001b[2m   Duration \u001b[22m 1.44s\u001b[2m (import 62%, transform 21%, tests 16%, worker 2%)\u001b[22m"
+    },
+    {
+      "comando": "pnpm docs:check",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 0.621,
+      "motivo": "exit",
+      "detalle": "docs-sync: documentación en orden"
+    },
+    {
+      "comando": "pnpm check:agents",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 0.56,
+      "motivo": "exit",
+      "detalle": "✓ AGENTS.md presente (fuente de verdad).\n✓ packageManager = pnpm@11.7.0.\n✓ AGENTS.md es coherente con el gestor pnpm.\n✓ Skill feature-workflow: frontmatter válido.\n✓ Skill modern-web-guidance: frontmatter válido.\n✓ Skill security-review: frontmatter válido.\n✓ Skill task-handoff: frontmatter válido.\n\nConfiguración multiagente consistente."
+    },
+    {
+      "comando": "pnpm build",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 12.405,
+      "motivo": "exit",
+      "detalle": "…es\n├ ƒ /admin/proyectos\n├ ƒ /api/analytics\n├ ○ /cv                         2m      1y\n├ ○ /en                         2m      1y\n├ ○ /icon.svg\n├ ○ /laboratorio\n├ ○ /llms.txt\n├ ○ /opengraph-image            1h      1y\n├ ○ /proyectos                  2m      1y\n├ ○ /robots.txt\n└ ○ /sitemap.xml\n\n\nƒ Proxy (Middleware)\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+    },
+    {
+      "comando": "pnpm test:e2e",
+      "resultado": "pass",
+      "exit_code": 0,
+      "duracion_s": 35.911,
+      "motivo": "exit",
+      "detalle": "…s válidas (1.2s)\n[WebServer]  GET /laboratorio 200 in 122ms (next.js: 5ms, application-code: 117ms)\n  ok 23 [chromium] › tests\\e2e\\public.spec.ts:99:7 › Laboratorio interactivo › pourbaix: región dominante y líneas de estabilidad del agua (1.3s)\n  ok 24 [chromium] › tests\\e2e\\public.spec.ts:110:7 › Laboratorio interactivo › planta en vivo: pausa y reanuda la transmisión (1.6s)\n\n  24 passed (34.7s)"
+    }
+  ],
+  "notas": ""
+}
