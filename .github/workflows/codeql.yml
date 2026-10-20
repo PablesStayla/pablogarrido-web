@@ -34,14 +34,15 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Build
         run: pnpm build
+        env:
+          AUTH_SECRET: ci-secret-only-for-build
+          NEXT_PUBLIC_SITE_URL: https://pablo-ejemplo.vercel.app
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
