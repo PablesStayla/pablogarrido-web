@@ -70,7 +70,7 @@ Programado **desde cero** (SVG puro, sin librerías de gráficos):
 
 ### Panel de administración (`/admin`)
 - Autenticación propia: **scrypt** (hash) + **JWT HS256** en cookie `HttpOnly`
-  + middleware Edge que protege todas las rutas
+  + proxy Edge de Next 16 (`src/proxy.ts`) que protege todas las rutas de `/admin`
 - **Dashboard** con estadísticas, últimos mensajes y actividad
 - CRUD completo: proyectos, experiencia, educación, certificaciones,
   idiomas, habilidades y ajustes del sitio (identidad, contacto, "sobre mí")
@@ -123,7 +123,7 @@ Fuentes: **Fraunces** (serif) + **Inter** — autoalojadas con `@fontsource`.
 │   │   ├── actions/           # Server Actions (auth, contenido, mensajes)
 │   │   ├── auth.ts            # JWT (compatible Edge) · password.ts (scrypt)
 │   │   └── slug.ts
-│   └── middleware.ts          # Protección de /admin
+│   └── proxy.ts               # Protección de /admin (proxy Edge)
 ├── drizzle/                   # Migraciones SQL
 ├── data/site.db               # Base de datos (gitignored, se auto-crea)
 └── scripts/                   # Utilidades Node (DB, E2E, CV, deploy, docs-sync)
@@ -207,6 +207,15 @@ Más comandos del proyecto:
 
 ## CI
 
-`.github/workflows/ci.yml` ejecuta en cada push y pull request: lint (Biome),
-tests unitarios (Vitest), verificación de tipos, build de producción y la suite
-E2E completa de Playwright (con Chromium y reporte HTML como artefacto).
+`.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
+Ubuntu (Node 22, lockfile congelado de pnpm):
+
+- **build**: lint (Biome), documentación viva (`docs:check`), tests unitarios
+  (Vitest), verificación de tipos y build de producción (Next.js + Turbopack).
+- **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto).
+- **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
+  (`check:scripts`) y auditoría de dependencias de producción (nivel alto).
+
+Endurecimiento: token de solo lectura (`permissions: contents: read`),
+cancelación de corridas obsoletas en PRs (`concurrency`), timeouts por job y
+actions fijadas por SHA (Dependabot las actualiza semanalmente).
