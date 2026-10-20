@@ -2,15 +2,7 @@ import { and, asc, count, desc, eq, max } from "drizzle-orm";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
-import {
-  about,
-  education as seedEducation,
-  experience as seedExperience,
-  languages as seedLanguages,
-  projects as seedProjects,
-  skills as seedSkills,
-  site,
-} from "@/lib/content";
+import { about, skills as seedSkills, site } from "@/lib/content";
 import { quiet } from "@/lib/log";
 
 // Contenido estático (no administrado desde el panel)
