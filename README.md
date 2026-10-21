@@ -1,7 +1,7 @@
 # Pablo Garrido — Procesos, CFD y analítica de datos
 
-Portafolio profesional con un recorrido visual al hacer scroll, perfil en español
-y portada en inglés (`/en`). El contenido en `src/lib/content.ts` procede del CV
+Portafolio profesional con un recorrido visual al hacer scroll, perfil en español,
+una biografía narrativa en `/mi-historia` y portada en inglés (`/en`). El contenido en `src/lib/content.ts` procede del CV
 maestro: CODELCO, investigación CFD, formación y desarrollo de software.
 METSIM se presenta como formación básica y JKSimMet como próximo aprendizaje.
 
@@ -53,6 +53,7 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/en` | Página |
 | `/laboratorio` | Página |
 | `/llms.txt` | API |
+| `/mi-historia` | Página |
 | `/proyectos` | Página |
 <!-- END:docs-sync:routes -->
 
@@ -108,6 +109,7 @@ Fuentes: **Fraunces** (serif) + **Inter** — autoalojadas con `@fontsource`.
 │   │   ├── (site)/            # Sitio público (layout con header/footer/paleta)
 │   │   │   ├── page.tsx       # Portada
 │   │   │   ├── cv/            # CV
+│   │   │   ├── mi-historia/    # Biografía narrativa
 │   │   │   ├── proyectos/     # Portafolio
 │   │   │   └── laboratorio/   # Herramientas interactivas
 │   │   ├── admin/
@@ -183,8 +185,12 @@ Más comandos del proyecto:
 
 ## ✏️ Cómo editar el contenido
 
-- **Desde el panel** (`/admin`): todo el contenido se guarda en la base de
+- **Desde el panel** (`/admin`): el contenido editable se guarda en la base de
   datos y se refleja en el sitio público de inmediato (revalidación on-demand).
+- **Biografía narrativa**: `/mi-historia` es una página editorial en código.
+  La portada muestra el nuevo resumen solo si los campos «Sobre mí» todavía
+  coinciden exactamente con la semilla anterior o actual; cualquier texto
+  personalizado desde Ajustes conserva prioridad.
 - **Contenido inicial** (usado para sembrar la DB y como respaldo si la DB no
   está disponible): `src/lib/content.ts`.
 - **Colores/tema**: bloque `@theme` y `.dark` en `src/app/globals.css`.
