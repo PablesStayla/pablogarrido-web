@@ -99,9 +99,7 @@ export default function MiHistoriaPage() {
 
       <div className="grid gap-12 pt-14 md:grid-cols-[190px_minmax(0,1fr)] md:gap-20">
         <aside className="self-start md:sticky md:top-28" aria-label="Capítulos de mi historia">
-          <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">
-            El recorrido
-          </p>
+          <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">El recorrido</p>
           <nav aria-label="Ir a un capítulo" className="mt-5 flex flex-wrap gap-3 md:flex-col">
             {chapters.map((chapter) => (
               <a
