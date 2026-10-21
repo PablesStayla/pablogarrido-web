@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Portfolio } from "@/components/portfolio";
-import { about as seededAbout, previousAboutSeed } from "@/lib/content";
+import { previousAboutSeed, about as seededAbout } from "@/lib/content";
 import { getExperience, getProjects, getSettings } from "@/lib/data";
 import { es } from "@/lib/i18n/es";
 
