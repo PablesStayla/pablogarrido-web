@@ -152,14 +152,14 @@ export const es: Dictionary = {
     portraitNote: { lines: ["Procesos.", "Simulación."], accent: "Datos." },
   },
   about: {
-    eyebrow: "01 / El enfoque",
+    eyebrow: "01 / Mi historia",
     anchor: "sobre-mi",
-    cta: "Conocer mi trayectoria completa",
+    cta: "Leer mi historia",
     heading: { lines: ["La ingeniería empieza", "con una buena"], accent: "pregunta." },
     paragraphs: [
-      "¿Qué ocurre dentro de un mineral, un flujo o un conjunto de datos? Mi trabajo empieza por entenderlo.",
-      "Soy Ingeniero Civil Metalúrgico, titulado con Distinción Máxima y estudiante de Magíster en la Universidad de Concepción. Mi recorrido une investigación en CODELCO, modelamiento CFD y desarrollo de soluciones digitales.",
-      "Busco aportar en ingeniería de procesos y proyectos, simulación y analítica aplicada a minería. Con rigor experimental, curiosidad y herramientas para convertir evidencia en criterio técnico.",
+      "Mi curiosidad por entender cómo funcionan las cosas se convirtió en una forma de aprender y trabajar. Todo tomó un nuevo rumbo cuando descubrí MATLAB en la universidad.",
+      "Lo que comenzó ayudando a mis compañeros me llevó a mi primera ayudantía. Después vinieron la investigación experimental en CODELCO, la simulación CFD y el desarrollo de herramientas digitales para analizar problemas complejos.",
+      "Hoy conecto ingeniería metalúrgica, programación, datos e inteligencia artificial para automatizar tareas repetitivas y dedicar más tiempo a lo esencial: comprender procesos, evaluar alternativas y tomar mejores decisiones técnicas. La pregunta sigue siendo la misma: ¿cómo podemos hacerlo mejor?",
     ],
   },
   stats: [
