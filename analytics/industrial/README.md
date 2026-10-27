@@ -29,9 +29,15 @@ Para ejecutar localmente desde la raíz del repositorio:
 ```bash
 python3 analytics/industrial/pipeline.py --check
 python3 -m unittest discover -s analytics/industrial -p "test_*.py"
+# Sin instalar dependencias extra: cargar el CSV descargable
+python3 analytics/industrial/pipeline.py --csv analytics/industrial/datos_sinteticos.csv
 # Solo al cambiar la fuente o el pipeline:
 python3 analytics/industrial/pipeline.py --write
 ```
+
+El archivo `pipeline.py` también se ofrece públicamente en
+`/demos/analitica-industrial/pipeline.py` junto al CSV, para ejecutar
+`python3 pipeline.py --csv datos_sinteticos.csv` desde una misma carpeta.
 
 El comando `--write` actualiza
 `analytics/industrial/datos_sinteticos.csv` y
