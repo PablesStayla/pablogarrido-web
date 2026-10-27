@@ -54,3 +54,31 @@ Se puede medir interacción con enlaces a los casos, visitas a CV, uso de menú
 móvil y clics de contacto, respetando las preferencias de privacidad y sin
 registrar datos personales innecesarios. Evitar interpretar visitas como
 postulaciones o contrataciones.
+
+## Iteración siguiente: casos de estudio completos
+
+Se añadieron dos páginas con arquitectura uniforme de cinco secciones, índice
+contextual y una explicación que se puede recorrer en tres niveles:
+
+1. **Lectura rápida:** encabezado, procedencia del dato y alcance profesional.
+2. **Exploración:** método, visualizaciones y observaciones que se pueden comprobar.
+3. **Auditoría:** CSV + Python descargables para el caso sintético, fuente oficial
+   y Power Query M de ejemplo para el caso de datos abiertos.
+
+El código en `public/demos/` es exclusivamente material publicable; CI debe
+comparar cada archivo expuesto con su origen revisado mediante `cmp`.
+El script Python soporta `--csv` para reproducir el análisis descargado sin
+instalar dependencias de terceros.
+
+### Comprobaciones adicionales antes de desplegar
+
+- [ ] En `/casos/analitica-industrial`, el índice navega por las cinco secciones.
+- [ ] CSV y Python descargan y `python3 pipeline.py --csv datos_sinteticos.csv`
+      produce el resumen de 62 registros válidos con un rechazo.
+- [ ] Tablas accesibles de valores visibles al expandir el control del dashboard.
+- [ ] En `/indicadores-mineros`, el dashboard informa correctamente cuando falla la API.
+- [ ] Fuente oficial y Power Query descargable están identificados correctamente.
+- [ ] A 320, 390, 768 y 1280 px no hay desbordamiento de títulos ni controles.
+- [ ] La navegación por teclado funciona en índice lateral, tablas, descargas y gráficos.
+- [ ] CI ejecuta pruebas reales. Si los trabajos fallan antes de iniciarse,
+      **no** tratar un fallo vacío como validación satisfactoria.
