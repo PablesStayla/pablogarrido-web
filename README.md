@@ -47,6 +47,7 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
+| `/casos/analitica-industrial` | Página |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
 | `/cv` | Página |
@@ -72,6 +73,11 @@ Cinco herramientas, con SVG puro en los gráficos y sin librerías de visualizac
 4. **Diagrama Eh-pH (Pourbaix) del cobre** — fronteras de Nernst, retícula
    interactiva y detección de especie dominante (punto-en-polígono)
 5. **Planta en vivo** — instrumentación virtual con 6 métricas y sparklines
+
+### Caso de estudio industrial (`/casos/analitica-industrial`)
+Ficha editorial con problema, validaciones, fórmulas, demo integrada, límites y
+archivos públicos sintéticos en `/demos/analitica-industrial/`. Estos archivos
+permiten inspeccionar datos y código, sin publicar información confidencial.
 
 ### Datos públicos de minería (`/indicadores-mineros`)
 Indicador verificable de exportaciones de menas y metales en Chile (Banco Mundial,
