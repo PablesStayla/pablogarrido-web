@@ -8,7 +8,7 @@ const showcased = [
     description:
       "De los registros por turno a indicadores interpretables: Python, controles de calidad, SQL y un tablero reproducible.",
     skills: ["Python", "SQL / SQLite", "Validación", "React"],
-    href: "/laboratorio#analitica",
+    href: "/casos/analitica-industrial",
     action: "Explorar el observatorio",
     notes: "Dataset ficticio, fórmulas y tests auditables",
     mode: "pipeline" as const,
