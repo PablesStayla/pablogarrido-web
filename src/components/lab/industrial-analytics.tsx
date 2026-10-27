@@ -201,6 +201,36 @@ export function IndustrialAnalytics() {
           agua específicas divididas por tonelaje. Los promedios por turno no representan
           estimaciones de producción real.
         </p>
+        <details className="mt-6 border border-line">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium hover:text-accent">
+            Ver tabla accesible de valores por fecha
+          </summary>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full min-w-[530px] text-sm">
+              <caption className="sr-only">
+                Valores de recuperación, energía y agua específicas por fecha y filtro de turno
+              </caption>
+              <thead className="bg-surface text-xs text-muted">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-left">Fecha</th>
+                  <th scope="col" className="px-4 py-3 text-right">Recuperación (%)</th>
+                  <th scope="col" className="px-4 py-3 text-right">Energía (kWh/t)</th>
+                  <th scope="col" className="px-4 py-3 text-right">Agua (m³/t)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {series.map((row) => (
+                  <tr key={row.fecha} className="border-t border-line">
+                    <th scope="row" className="px-4 py-3 text-left font-medium">{row.fecha}</th>
+                    <td className="px-4 py-3 text-right tabular-nums">{number(row.recovery_pct, 2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{number(row.energy_kwh_t, 2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{number(row.water_m3_t, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <div className="grid gap-px border-t border-line bg-line md:grid-cols-2">
