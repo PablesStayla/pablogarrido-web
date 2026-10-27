@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { ContactForm } from "@/components/contact-form";
 import { ProcessStory } from "@/components/process-story";
+import { RecruiterShowcase } from "@/components/recruiter-showcase";
 import { Reveal } from "@/components/reveal";
 import type { SiteSettings } from "@/lib/data";
 import type { AboutSection, Dictionary, FeaturedProject, Headline } from "@/lib/i18n/es";
@@ -124,6 +125,8 @@ export function Portfolio({
           <span>{hero.tag}</span>
         </div>
       </section>
+
+      {lang !== "en" ? <RecruiterShowcase /> : null}
 
       <section id={about.anchor} className="portfolio-about">
         <div className="portfolio-container">

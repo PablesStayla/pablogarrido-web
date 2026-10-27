@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { openCommandPalette } from "@/components/command-palette";
 import { Icon, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -10,6 +11,7 @@ import { es } from "@/lib/i18n/es";
 
 export function SiteHeader({ name }: { name: string }) {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const english = pathname === "/en";
   const dict = english ? en : es;
   const links = [
@@ -17,6 +19,7 @@ export function SiteHeader({ name }: { name: string }) {
     { href: "/cv", label: dict.nav.cv },
     { href: "/proyectos", label: dict.nav.projects },
     { href: "/laboratorio", label: dict.nav.laboratory },
+    ...(!english ? [{ href: "/indicadores-mineros", label: "Datos abiertos" }] : []),
   ];
 
   return (
@@ -39,6 +42,7 @@ export function SiteHeader({ name }: { name: string }) {
                 <Link
                   key={link.href}
                   href={href}
+                  aria-current={active ? "page" : undefined}
                   className={`transition-colors hover:text-accent ${
                     active ? "text-accent" : "text-muted"
                   }`}
@@ -79,14 +83,46 @@ export function SiteHeader({ name }: { name: string }) {
           {/* En móvil, el menú es la paleta de comandos */}
           <button
             type="button"
-            onClick={openCommandPalette}
-            aria-label="Abrir menú"
-            className="flex size-9 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent md:hidden"
+            onClick={() => setMobileMenuOpen((value) => !value)}
+            aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-controls="site-mobile-navigation"
+            aria-expanded={mobileMenuOpen}
+            className="flex size-10 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent md:hidden"
           >
             <Icon path={icons.menu} />
           </button>
         </div>
       </div>
+      <nav
+        id="site-mobile-navigation"
+        aria-label="Navegación principal móvil"
+        className={mobileMenuOpen ? "mobile-nav-panel md:hidden" : "hidden"}
+      >
+        <div className="mx-auto max-w-7xl px-5 py-3">
+          {links.map((link) => {
+            const href = english && link.href === "/" ? "/en" : link.href;
+            const active = link.href === "/" ? pathname === href : pathname.startsWith(href);
+            return (
+              <Link
+                key={link.href}
+                href={href}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={active ? "mobile-nav-link mobile-nav-link-active" : "mobile-nav-link"}
+              >
+                {link.label} <span aria-hidden="true">↗</span>
+              </Link>
+            );
+          })}
+          <a
+            className="mobile-nav-link mobile-nav-contact"
+            href={english ? "/en#contacto" : "/#contacto"}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            {dict.nav.contact} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </nav>
     </header>
   );
 }
