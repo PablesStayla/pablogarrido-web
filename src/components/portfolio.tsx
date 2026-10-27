@@ -78,7 +78,7 @@ export function Portfolio({
               </a>
             </div>
             <p className="mt-5 text-sm">
-              <Link href="/laboratorio#analitica" className="text-link">
+              <Link href="/casos/analitica-industrial" className="text-link">
                 Ver caso demostrable de Ingeniería y Datos ↗
               </Link>
               <span className="mx-2 text-muted">·</span>
