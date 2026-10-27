@@ -25,9 +25,8 @@ function number(value: number, digits: number): string {
   });
 }
 function shortDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  void year;
-  return day + "/" + month;
+  const [, month, day] = iso.split("-");
+  return `${day}/${month}`;
 }
 
 export function IndustrialAnalytics() {
@@ -48,7 +47,7 @@ export function IndustrialAnalytics() {
   const high = max + span * 0.18;
   const x = (i: number) => 55 + (i / Math.max(series.length - 1, 1)) * 670;
   const y = (v: number) => 236 - ((v - low) / (high - low)) * 196;
-  const path = series.map((row, i) => x(i).toFixed(1) + "," + y(row[metric]).toFixed(1)).join(" ");
+  const path = series.map((row, i) => `${x(i).toFixed(1)},${y(row[metric]).toFixed(1)}`).join(" ");
   const headline = KEYS.map((key) => ({
     key,
     value:
@@ -84,7 +83,7 @@ export function IndustrialAnalytics() {
         <span className="text-xs font-medium tracking-wider text-muted uppercase">
           Filtrar por turno
         </span>
-        <div aria-label="Filtro de turno" className="flex flex-wrap gap-1" role="group">
+        <fieldset aria-label="Filtro de turno" className="flex flex-wrap gap-1">
           {SHIFTS.map((option) => (
             <button
               key={option}
@@ -100,7 +99,7 @@ export function IndustrialAnalytics() {
               {option}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
 
       <div className="grid gap-px border-b border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
@@ -125,10 +124,10 @@ export function IndustrialAnalytics() {
           <div>
             <h4 className="font-serif text-xl">Evolución por día</h4>
             <p className="mt-1 text-xs text-muted">
-              {shift === "Todos" ? "Promedio diario calculado con SQL" : "Lecturas del turno " + shift}
+              {shift === "Todos" ? "Promedio diario calculado con SQL" : `Lecturas del turno ${shift}`}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Indicador del gráfico">
+          <fieldset className="flex flex-wrap gap-1" aria-label="Indicador del gráfico">
             {KEYS.map((key) => (
               <button
                 type="button"
@@ -144,12 +143,12 @@ export function IndustrialAnalytics() {
                 {METRICS[key].label}
               </button>
             ))}
-          </div>
+          </fieldset>
         </div>
         <svg
           viewBox="0 0 760 284"
           role="img"
-          aria-label={"Serie diaria de " + config.label + " para turno " + shift}
+          aria-label={`Serie diaria de ${config.label} para turno ${shift}`}
           className="mt-6 w-full"
         >
           {[0, 1, 2, 3, 4].map((step) => {
@@ -181,7 +180,7 @@ export function IndustrialAnalytics() {
               fill="var(--color-accent)"
             >
               <title>
-                {row.fecha + ": " + number(row[metric], config.digits) + " " + config.unit}
+                {`${row.fecha}: ${number(row[metric], config.digits)} ${config.unit}`}
               </title>
             </circle>
           ))}
