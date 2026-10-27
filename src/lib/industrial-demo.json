@@ -162,7 +162,7 @@
       "fecha": "2026-09-20",
       "muestras": 3,
       "recovery_pct": 86.28,
-      "energy_kwh_t": 17.92,
+      "energy_kwh_t": 17.93,
       "water_m3_t": 0.667
     },
     {
@@ -701,7 +701,7 @@
       "turno": "C",
       "tonelaje_t_h": 400,
       "recovery_pct": 89.53,
-      "energy_kwh_t": 18.42,
+      "energy_kwh_t": 18.43,
       "water_m3_t": 0.645,
       "alerta": 0
     },
