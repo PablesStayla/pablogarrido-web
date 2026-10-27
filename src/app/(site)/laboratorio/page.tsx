@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FlotationKinetics } from "@/components/lab/flotation-kinetics";
 import { IndustrialAnalytics } from "@/components/lab/industrial-analytics";
 import { LiveDashboard } from "@/components/lab/live-dashboard";
@@ -107,6 +108,16 @@ export default function LabPage() {
                 </p>
               </div>
 
+              {tool.id === "analitica" ? (
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border border-line bg-surface px-5 py-4">
+                  <p className="text-sm text-muted">
+                    Explora el problema, la metodología y los archivos reproducibles.
+                  </p>
+                  <Link className="text-link" href="/casos/analitica-industrial">
+                    Abrir caso de estudio completo ↗
+                  </Link>
+                </div>
+              ) : null}
               {tool.id === "analitica" ? <IndustrialAnalytics /> : null}
               {tool.id === "flotacion" ? <FlotationKinetics /> : null}
               {tool.id === "balance" ? <MassBalance /> : null}
