@@ -44,7 +44,7 @@ export default async function MiningIndicatorsPage() {
         title="De una API pública a un análisis verificable"
         lead="Una demostración de extracción, limpieza y análisis de series históricas: trabajar con datos reales también significa conservar su procedencia, reconocer vacíos y evitar conclusiones injustificadas."
         sourceType="Banco Mundial / WDI · CC BY 4.0"
-        horizon="Chile · serie 2000–2025 disponible"
+        horizon="Chile · consulta 2000–2025"
         technologies={["API HTTP", "TypeScript", "React", "Power Query"]}
         primaryHref="#datos"
         primaryText="Explorar los datos"
