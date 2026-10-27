@@ -17,6 +17,8 @@ export default async function SiteLayout({
     { group: "Páginas", label: "CV", href: "/cv" },
     { group: "Páginas", label: "Proyectos", href: "/proyectos" },
     { group: "Páginas", label: "Laboratorio", href: "/laboratorio" },
+    { group: "Páginas", label: "Minería y datos abiertos", href: "/indicadores-mineros" },
+    { group: "Laboratorio", label: "Analítica de procesos industriales", href: "/laboratorio#analitica" },
     {
       group: "Laboratorio",
       label: "Simulador de cinética de flotación",

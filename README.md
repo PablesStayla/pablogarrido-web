@@ -51,6 +51,7 @@ administración completo** para editar todo el contenido sin tocar código.
 | `/cursos/[slug]` | Página |
 | `/cv` | Página |
 | `/en` | Página |
+| `/indicadores-mineros` | Página |
 | `/laboratorio` | Página |
 | `/llms.txt` | API |
 | `/proyectos` | Página |
@@ -71,6 +72,13 @@ Cinco herramientas, con SVG puro en los gráficos y sin librerías de visualizac
 4. **Diagrama Eh-pH (Pourbaix) del cobre** — fronteras de Nernst, retícula
    interactiva y detección de especie dominante (punto-en-polígono)
 5. **Planta en vivo** — instrumentación virtual con 6 métricas y sparklines
+
+### Datos públicos de minería (`/indicadores-mineros`)
+Indicador verificable de exportaciones de menas y metales en Chile (Banco Mundial,
+WDI `TX.VAL.MMTL.ZS.UN`, **CC BY 4.0**). Consulta HTTP desde el servidor con
+caché diaria, validación de valores, evolución histórica y evaluación retrospectiva
+de modelo estadístico simple. La API es externa y el sitio informa cuando no está
+disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 
 ### Panel de administración (`/admin`)
 - Autenticación propia: **scrypt** (hash) + **JWT HS256** en cookie `HttpOnly`

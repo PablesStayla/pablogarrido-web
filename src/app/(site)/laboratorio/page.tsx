@@ -79,6 +79,17 @@ export default function LabPage() {
         Explorar el caso de Ingeniería y Datos ↓
       </a>
 
+      <div className="mt-7 max-w-3xl border-l-2 border-accent bg-surface px-5 py-4">
+        <p className="text-sm leading-7 text-muted">
+          <strong className="text-ink">Caso 02 · Datos públicos reales:</strong> analiza la
+          participación de menas y metales en las exportaciones chilenas, directamente
+          desde la API del Banco Mundial. Datos con atribución y metodología reproducible.
+        </p>
+        <a className="mt-2 inline-block text-link" href="/indicadores-mineros">
+          Explorar datos abiertos de minería ↗
+        </a>
+      </div>
+
       <div className="mt-16 space-y-20 border-t border-line pt-16">
         {TOOLS.map((tool) => (
           <Reveal key={tool.id}>

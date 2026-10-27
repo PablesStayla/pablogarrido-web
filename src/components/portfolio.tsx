@@ -80,6 +80,10 @@ export function Portfolio({
               <Link href="/laboratorio#analitica" className="text-link">
                 Ver caso demostrable de Ingeniería y Datos ↗
               </Link>
+              <span className="mx-2 text-muted">·</span>
+              <Link href="/indicadores-mineros" className="text-link">
+                Explorar datos públicos de minería ↗
+              </Link>
             </p>
             <p className="hero-location">{hero.location}</p>
           </div>
