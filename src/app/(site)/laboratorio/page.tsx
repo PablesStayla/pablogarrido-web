@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { IndustrialAnalytics } from "@/components/lab/industrial-analytics";
 import { FlotationKinetics } from "@/components/lab/flotation-kinetics";
+import { IndustrialAnalytics } from "@/components/lab/industrial-analytics";
 import { LiveDashboard } from "@/components/lab/live-dashboard";
 import { MassBalance } from "@/components/lab/mass-balance";
 import { Pourbaix } from "@/components/lab/pourbaix";
@@ -67,9 +67,9 @@ export default function LabPage() {
       </h1>
       <p className="mt-6 max-w-2xl leading-relaxed text-muted">
         Cinco herramientas de ingeniería y metalurgia desarrolladas para este sitio,{" "}
-        <strong className="text-ink">con código y metodología documentados</strong>.
-        Combinan modelación metalúrgica, visualización y analítica; el caso industrial
-        utiliza exclusivamente datos sintéticos para no atribuir resultados a plantas reales.
+        <strong className="text-ink">con código y metodología documentados</strong>. Combinan
+        modelación metalúrgica, visualización y analítica; el caso industrial utiliza exclusivamente
+        datos sintéticos para no atribuir resultados a plantas reales.
       </p>
 
       <a
