@@ -136,10 +136,17 @@ GROUP BY fecha
 ORDER BY fecha;`}</code></pre>
             <p>Extracto ilustrativo de la consulta SQLite; el script descargable contiene también la variable de agua específica.</p>
           </div>
+          <div className="case-code-panel">
+            <div className="case-code-heading">
+              <span>Ejecutar con los dos archivos descargados en una misma carpeta</span>
+              <span>Python 3</span>
+            </div>
+            <pre><code>python3 pipeline.py --csv datos_sinteticos.csv</code></pre>
+            <p>El programa imprime el reporte de calidad y los indicadores en JSON. No requiere paquetes adicionales.</p>
+          </div>
           <p className="case-prose">
-            El script espera la estructura del proyecto descrita en su código y se
-            ejecuta con Python 3 estándar; no requiere servicios de pago.
             El repositorio principal permanece privado mientras se revisa su publicación.
+            El script disponible en esta página es ejecutable con los datos de ejemplo descargados.
           </p>
         </CaseStudySection>
 
