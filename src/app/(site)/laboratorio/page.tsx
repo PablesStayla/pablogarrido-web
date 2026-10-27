@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IndustrialAnalytics } from "@/components/lab/industrial-analytics";
 import { FlotationKinetics } from "@/components/lab/flotation-kinetics";
 import { LiveDashboard } from "@/components/lab/live-dashboard";
 import { MassBalance } from "@/components/lab/mass-balance";
@@ -9,10 +10,18 @@ export const metadata: Metadata = {
   title: "Laboratorio",
   alternates: { canonical: "/laboratorio" },
   description:
-    "Herramientas metalúrgicas interactivas: cinética de flotación, balance de masa, diagrama Eh-pH del cobre e instrumentación virtual de planta. Programadas desde cero.",
+    "Cinco herramientas de ingeniería aplicada: analítica industrial reproducible con Python y SQLite, cinética de flotación, balance de masa, Eh-pH e instrumentación virtual.",
 };
 
 const TOOLS = [
+  {
+    id: "analitica",
+    label: "Caso destacado · Analítica industrial",
+    title: "Analítica de procesos industriales",
+    description:
+      "Caso íntegro y reproducible: datos sintéticos, validación de calidad, transformación con Python, consultas SQL y gráficos interactivos. Incluye reglas de alerta, trazabilidad y límites de interpretación.",
+    stack: "Python · SQLite · SQL · React · SVG",
+  },
   {
     id: "flotacion",
     label: "01 · Flotación",
@@ -57,14 +66,21 @@ export default function LabPage() {
         Laboratorio<span className="text-accent">.</span>
       </h1>
       <p className="mt-6 max-w-2xl leading-relaxed text-muted">
-        Cuatro herramientas metalúrgicas interactivas que programé para este sitio{" "}
-        <strong className="text-ink">desde cero</strong>: sin librerías de gráficos, sin plantillas.
-        Cada componente demuestra que la programación es parte de mi caja de herramientas
-        profesional.
+        Cinco herramientas de ingeniería y metalurgia desarrolladas para este sitio,{" "}
+        <strong className="text-ink">con código y metodología documentados</strong>.
+        Combinan modelación metalúrgica, visualización y analítica; el caso industrial
+        utiliza exclusivamente datos sintéticos para no atribuir resultados a plantas reales.
       </p>
 
+      <a
+        href="#analitica"
+        className="mt-7 inline-flex border border-accent px-5 py-3 text-sm font-medium text-accent transition-colors hover:bg-surface"
+      >
+        Explorar el caso de Ingeniería y Datos ↓
+      </a>
+
       <div className="mt-16 space-y-20 border-t border-line pt-16">
-        {TOOLS.map((tool, index) => (
+        {TOOLS.map((tool) => (
           <Reveal key={tool.id}>
             <section id={tool.id} className="scroll-mt-24">
               <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -80,10 +96,11 @@ export default function LabPage() {
                 </p>
               </div>
 
-              {index === 0 ? <FlotationKinetics /> : null}
-              {index === 1 ? <MassBalance /> : null}
-              {index === 2 ? <Pourbaix /> : null}
-              {index === 3 ? <LiveDashboard /> : null}
+              {tool.id === "analitica" ? <IndustrialAnalytics /> : null}
+              {tool.id === "flotacion" ? <FlotationKinetics /> : null}
+              {tool.id === "balance" ? <MassBalance /> : null}
+              {tool.id === "pourbaix" ? <Pourbaix /> : null}
+              {tool.id === "planta" ? <LiveDashboard /> : null}
             </section>
           </Reveal>
         ))}
