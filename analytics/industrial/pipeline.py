@@ -159,8 +159,26 @@ def main() -> int:
     rows = synthetic_source()
     report = process(rows)
     if args.check:
-        if not DESTINATION.exists() or json.loads(DESTINATION.read_text(encoding="utf-8")) != report:
+        if not DESTINATION.exists():
+            print("ERROR: falta src/lib/industrial-demo.json.")
+            return 1
+        published = json.loads(DESTINATION.read_text(encoding="utf-8"))
+        if published != report:
             print("ERROR: el JSON versionado no coincide con la ejecución reproducible.")
+            for section in ("metadata", "quality", "summary", "daily", "records"):
+                if published.get(section) == report.get(section):
+                    continue
+                if isinstance(report[section], list):
+                    for index, (actual, expected) in enumerate(
+                        zip(published.get(section, []), report[section])
+                    ):
+                        if actual != expected:
+                            print("Diferencia en %s[%s]: publicado=%s | calculado=%s" %
+                                  (section, index, actual, expected))
+                            break
+                else:
+                    print("Diferencia en %s: publicado=%s | calculado=%s" %
+                          (section, published.get(section), report[section]))
             return 1
         print("OK: JSON reproducible, %d registros válidos." % report["quality"]["validos"])
     elif args.write:
