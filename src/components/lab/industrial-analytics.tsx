@@ -70,7 +70,8 @@ export function IndustrialAnalytics() {
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-muted">
               Datos de 21 días y tres turnos de una concentradora ficticia. El pipeline valida
-              registros, calcula indicadores metalúrgicos y agrega series temporales mediante SQLite.
+              registros, calcula indicadores metalúrgicos y agrega series temporales mediante
+              SQLite.
             </p>
           </div>
           <span className="border border-accent px-3 py-1.5 text-xs font-semibold tracking-wide text-accent">
@@ -115,7 +116,9 @@ export function IndustrialAnalytics() {
         <div className="bg-bg px-5 py-6 md:px-7">
           <p className="text-xs text-muted">Registros válidos</p>
           <p className="mt-2 font-serif text-3xl tabular-nums">{filtered.length}</p>
-          <p className="mt-1 text-xs text-muted">de {report.quality.recibidos} entradas originales</p>
+          <p className="mt-1 text-xs text-muted">
+            de {report.quality.recibidos} entradas originales
+          </p>
         </div>
       </div>
 
@@ -124,7 +127,9 @@ export function IndustrialAnalytics() {
           <div>
             <h4 className="font-serif text-xl">Evolución por día</h4>
             <p className="mt-1 text-xs text-muted">
-              {shift === "Todos" ? "Promedio diario calculado con SQL" : `Lecturas del turno ${shift}`}
+              {shift === "Todos"
+                ? "Promedio diario calculado con SQL"
+                : `Lecturas del turno ${shift}`}
             </p>
           </div>
           <fieldset className="flex flex-wrap gap-1" aria-label="Indicador del gráfico">
@@ -172,13 +177,7 @@ export function IndustrialAnalytics() {
             fill="none"
           />
           {series.map((row, i) => (
-            <circle
-              key={row.fecha}
-              cx={x(i)}
-              cy={y(row[metric])}
-              r="3"
-              fill="var(--color-accent)"
-            >
+            <circle key={row.fecha} cx={x(i)} cy={y(row[metric])} r="3" fill="var(--color-accent)">
               <title>
                 {`${row.fecha}: ${number(row[metric], config.digits)} ${config.unit}`}
               </title>
@@ -200,9 +199,9 @@ export function IndustrialAnalytics() {
           )}
         </svg>
         <p className="mt-1 text-xs leading-relaxed text-muted">
-          Indicadores ilustrativos: recuperación calculada con fórmula de dos productos;
-          energía y agua específicas divididas por tonelaje. Los promedios por turno no
-          representan estimaciones de producción real.
+          Indicadores ilustrativos: recuperación calculada con fórmula de dos productos; energía y
+          agua específicas divididas por tonelaje. Los promedios por turno no representan
+          estimaciones de producción real.
         </p>
       </div>
 
@@ -211,12 +210,12 @@ export function IndustrialAnalytics() {
           <h4 className="font-serif text-xl">Control de calidad</h4>
           <p className="mt-3 text-sm leading-7 text-muted">
             {report.quality.recibidos} registros recibidos · {report.quality.validos} válidos ·{" "}
-            {report.quality.rechazados.length} excluido por campo vacío.
-            El dato faltante no se reemplaza con un valor inventado.
+            {report.quality.rechazados.length} excluido por campo vacío. El dato faltante no se
+            reemplaza con un valor inventado.
           </p>
           <p className="mt-3 text-sm leading-7 text-muted">
-            {flags.length} alerta(s) en el filtro actual. Regla demostrativa: potencia superior
-            a 9.000 kW; se conserva el dato para inspección.
+            {flags.length} alerta(s) en el filtro actual. Regla demostrativa: potencia superior a
+            9.000 kW; se conserva el dato para inspección.
           </p>
           <p className="mt-3 text-xs text-muted">
             Caso rechazado: {report.quality.rechazados[0].fecha}, turno{" "}
@@ -226,9 +225,9 @@ export function IndustrialAnalytics() {
         <div className="bg-surface p-5 md:p-8">
           <h4 className="font-serif text-xl">Del dato a la decisión</h4>
           <p className="mt-3 text-sm leading-7 text-muted">
-            Este caso permite identificar variaciones entre turnos, revisar observaciones
-            inusuales y comprobar el efecto de datos incompletos sobre indicadores de proceso.
-            No permite inferir causalidad ni afirmar mejoras operacionales.
+            Este caso permite identificar variaciones entre turnos, revisar observaciones inusuales
+            y comprobar el efecto de datos incompletos sobre indicadores de proceso. No permite
+            inferir causalidad ni afirmar mejoras operacionales.
           </p>
           <p className="mt-4 font-mono text-[11px] leading-6 text-muted">
             ETL: analytics/industrial/pipeline.py
