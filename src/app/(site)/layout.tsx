@@ -18,6 +18,8 @@ export default async function SiteLayout({
     { group: "Páginas", label: "Proyectos", href: "/proyectos" },
     { group: "Páginas", label: "Laboratorio", href: "/laboratorio" },
     { group: "Páginas", label: "Minería y datos abiertos", href: "/indicadores-mineros" },
+    { group: "Proyectos demostrables", label: "Caso 01 · Analítica industrial", href: "/casos/analitica-industrial" },
+    { group: "Proyectos demostrables", label: "Caso 02 · Datos públicos", href: "/indicadores-mineros" },
     { group: "Laboratorio", label: "Analítica de procesos industriales", href: "/laboratorio#analitica" },
     {
       group: "Laboratorio",
