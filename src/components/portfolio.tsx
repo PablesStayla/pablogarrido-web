@@ -76,6 +76,11 @@ export function Portfolio({
                 {hero.downloadCta} <span aria-hidden="true">↓</span>
               </a>
             </div>
+            <p className="mt-5 text-sm">
+              <Link href="/laboratorio#analitica" className="text-link">
+                Ver caso demostrable de Ingeniería y Datos ↗
+              </Link>
+            </p>
             <p className="hero-location">{hero.location}</p>
           </div>
           <div className="portrait-composition">
