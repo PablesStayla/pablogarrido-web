@@ -86,7 +86,7 @@ export function ChileMiningIndicators({ observations }: { observations: MiningOb
       <div className="px-5 py-8 md:px-8">
         <div className="flex flex-wrap justify-between gap-5">
           <div>
-            <h2 className="font-serif text-2xl">Evolución histórica</h2>
+            <h3 className="font-serif text-2xl">Evolución histórica</h3>
             <p className="mt-2 text-sm text-muted">{base}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +169,7 @@ export function ChileMiningIndicators({ observations }: { observations: MiningOb
       <div className="grid gap-px border-t border-line bg-line md:grid-cols-2">
         <section className="bg-surface p-6 md:p-8">
           <p className="text-xs font-medium tracking-wider text-accent uppercase">Estadística reproducible</p>
-          <h2 className="mt-2 font-serif text-2xl">Modelo base de tres años</h2>
+          <h3 className="mt-2 font-serif text-2xl">Modelo base de tres años</h3>
           {backtest ? (
             <>
               <p className="mt-4 text-sm leading-7 text-muted">
@@ -208,7 +208,7 @@ export function ChileMiningIndicators({ observations }: { observations: MiningOb
         </section>
         <section className="bg-bg p-6 md:p-8">
           <p className="text-xs font-medium tracking-wider text-accent uppercase">Trazabilidad</p>
-          <h2 className="mt-2 font-serif text-2xl">Últimas observaciones</h2>
+          <h3 className="mt-2 font-serif text-2xl">Últimas observaciones</h3>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">Participación de menas y metales por año</caption>
