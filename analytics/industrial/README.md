@@ -15,27 +15,27 @@ de captura antes de construir un tablero de decisiones?
 2. **Validación:** campos obligatorios, leyes compatibles, caudales y potencias
    físicamente razonables; rechazo explícito de registros inválidos.
 3. **Cálculo:** recuperación de Cu con fórmula de dos productos
-   \`R = 100 c(f-t) / [f(c-t)]\`, energía \`kWh/t = kW / (t/h)\`, y agua
-   específica \`m³/t = (m³/h)/(t/h)\`.
+   `R = 100 c(f-t) / [f(c-t)]`, energía `kWh/t = kW / (t/h)`, y agua
+   específica `m³/t = (m³/h)/(t/h)`.
 4. **SQL:** almacenamiento temporal SQLite con clave primaria (fecha, turno),
-   conteos y agregaciones diarias mediante \`GROUP BY\` y \`AVG\`.
+   conteos y agregaciones diarias mediante `GROUP BY` y `AVG`.
 5. **Salida:** JSON versionado consumido por React en
-   \`/laboratorio#analitica\`, filtros de turno y métricas, alertas y notas de
+   `/laboratorio#analitica`, filtros de turno y métricas, alertas y notas de
    calidad. La visualización no simula datos adicionales.
 6. **Pruebas:** reproducibilidad, límites físicos, duplicados y casos inválidos.
 
 Para ejecutar localmente desde la raíz del repositorio:
 
-\`\`\`bash
+```bash
 python3 analytics/industrial/pipeline.py --check
 python3 -m unittest discover -s analytics/industrial -p "test_*.py"
 # Solo al cambiar la fuente o el pipeline:
 python3 analytics/industrial/pipeline.py --write
-\`\`\`
+```
 
-El comando \`--write\` actualiza
-\`analytics/industrial/datos_sinteticos.csv\` y
-\`src/lib/industrial-demo.json\`. \`--check\` verifica que el JSON publicado
+El comando `--write` actualiza
+`analytics/industrial/datos_sinteticos.csv` y
+`src/lib/industrial-demo.json`. `--check` verifica que el JSON publicado
 coincide con el cálculo. No utiliza paquetes Python externos.
 
 ## Control de calidad intencional
