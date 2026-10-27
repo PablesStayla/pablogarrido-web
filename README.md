@@ -61,12 +61,16 @@ comandos** (`Ctrl/⌘ + K`), animaciones al hacer scroll, SEO (sitemap, robots,
 JSON-LD), fuentes autoalojadas.
 
 ### Laboratorio (`/laboratorio`)
-Programado **desde cero** (SVG puro, sin librerías de gráficos):
-1. **Cinética de flotación** — modelo de primer orden con controles en vivo
-2. **Balance de masa** — fórmula de dos productos con mini-diagrama Sankey
-3. **Diagrama Eh-pH (Pourbaix) del cobre** — fronteras de Nernst, retícula
+Cinco herramientas, con SVG puro en los gráficos y sin librerías de visualización:
+1. **Analítica de procesos industriales** — caso de estudio con datos sintéticos,
+   Python, validación, SQLite, SQL, dashboard React y pruebas reproducibles.
+   Metodología y comandos: [analytics/industrial/README.md](analytics/industrial/README.md).
+   **No representa experiencia industrial ni resultados de una planta real.**
+2. **Cinética de flotación** — modelo de primer orden con controles en vivo
+3. **Balance de masa** — fórmula de dos productos con mini-diagrama Sankey
+4. **Diagrama Eh-pH (Pourbaix) del cobre** — fronteras de Nernst, retícula
    interactiva y detección de especie dominante (punto-en-polígono)
-4. **Planta en vivo** — instrumentación virtual con 6 métricas y sparklines
+5. **Planta en vivo** — instrumentación virtual con 6 métricas y sparklines
 
 ### Panel de administración (`/admin`)
 - Autenticación propia: **scrypt** (hash) + **JWT HS256** en cookie `HttpOnly`
