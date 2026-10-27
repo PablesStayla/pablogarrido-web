@@ -178,9 +178,7 @@ export function IndustrialAnalytics() {
           />
           {series.map((row, i) => (
             <circle key={row.fecha} cx={x(i)} cy={y(row[metric])} r="3" fill="var(--color-accent)">
-              <title>
-                {`${row.fecha}: ${number(row[metric], config.digits)} ${config.unit}`}
-              </title>
+              <title>{`${row.fecha}: ${number(row[metric], config.digits)} ${config.unit}`}</title>
             </circle>
           ))}
           {series.map((row, i) =>
