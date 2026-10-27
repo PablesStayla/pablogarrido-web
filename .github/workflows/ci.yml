@@ -118,5 +118,11 @@ jobs:
           python3 analytics/industrial/pipeline.py --check
           python3 -m unittest discover -s analytics/industrial -p "test_*.py"
 
+      - name: Verificar archivos descargables de demostración
+        run: |
+          cmp analytics/industrial/pipeline.py public/demos/analitica-industrial/pipeline.py
+          cmp analytics/industrial/datos_sinteticos.csv public/demos/analitica-industrial/datos_sinteticos.csv
+          cmp analytics/world-bank-chile/power-query.m public/demos/datos-mineros/power-query.m
+
       - name: Auditoría de dependencias de producción
         run: pnpm audit --prod --audit-level=high
