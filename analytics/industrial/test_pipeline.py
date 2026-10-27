@@ -13,6 +13,11 @@ class IndustrialPipelineTests(unittest.TestCase):
         self.assertEqual(len(list(csv.DictReader(io.StringIO(source_csv(synthetic_source()))))), 63)
         self.assertEqual(tuple(next(csv.reader(io.StringIO(source_csv(synthetic_source()))))), FIELDS)
 
+    def test_reloading_public_csv_preserves_results(self):
+        rows = synthetic_source()
+        csv_rows = list(csv.DictReader(io.StringIO(source_csv(rows))))
+        self.assertEqual(process(csv_rows), process(rows))
+
     def test_quality_and_outlier(self):
         report = process(synthetic_source())
         self.assertEqual(report["quality"]["recibidos"], 63)
