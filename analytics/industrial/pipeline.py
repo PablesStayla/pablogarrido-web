@@ -155,8 +155,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Verifica que el JSON versionado es reproducible")
     parser.add_argument("--write", action="store_true", help="Regenera JSON y CSV de ejemplo")
+    parser.add_argument("--csv", type=Path, help="Analiza un CSV de entrada (sin escribir archivos)")
     args = parser.parse_args()
-    rows = synthetic_source()
+    if args.csv and (args.check or args.write):
+        parser.error("--csv no puede usarse junto con --check o --write")
+    if args.csv:
+        try:
+            with args.csv.open("r", encoding="utf-8-sig", newline="") as handle:
+                reader = csv.DictReader(handle)
+                if reader.fieldnames is None or not set(FIELDS).issubset(reader.fieldnames):
+                    parser.error("el CSV no contiene todas las columnas necesarias")
+                rows = list(reader)
+        except OSError as exc:
+            parser.error("no se pudo abrir CSV: %s" % exc)
+    else:
+        rows = synthetic_source()
     report = process(rows)
     if args.check:
         if not DESTINATION.exists():
