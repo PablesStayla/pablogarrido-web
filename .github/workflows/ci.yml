@@ -113,5 +113,10 @@ jobs:
       - name: Scripts (sintaxis e importación)
         run: pnpm run check:scripts
 
+      - name: Verificar pipeline de analítica (Python y SQLite)
+        run: |
+          python3 analytics/industrial/pipeline.py --check
+          python3 -m unittest discover -s analytics/industrial -p "test_*.py"
+
       - name: Auditoría de dependencias de producción
         run: pnpm audit --prod --audit-level=high
