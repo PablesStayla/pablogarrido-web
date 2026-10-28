@@ -11,8 +11,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function AdminRootLayout({children}: Readonly<{children: React.ReactNode}>) {
-  // The admin app owns first-time migrations and initial admin seeding.
+export default async function AdminRootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  // Solo el panel inicia usuarios y contenido semilla, antes del primer login.
   await getDb();
   return (
     <html lang="es-CL" suppressHydrationWarning>

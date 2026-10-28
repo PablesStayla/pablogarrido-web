@@ -3,7 +3,9 @@ import { Portfolio } from "@/components/portfolio";
 import { getExperience, getProjects, getSettings } from "@/lib/data";
 import { es } from "@/lib/i18n/es";
 
-export const revalidate = 120;
+// Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
+// de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
+export const revalidate = 0;
 export const metadata: Metadata = {
   alternates: { canonical: "/", languages: { "es-CL": "/", en: "/en" } },
 };

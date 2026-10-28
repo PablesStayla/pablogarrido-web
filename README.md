@@ -220,7 +220,7 @@ Más comandos del proyecto:
 ## ✏️ Cómo editar el contenido
 
 - **Desde el panel** (`/admin`): todo el contenido se guarda en la base de
-  datos y se refleja en el frontend cuando vence su revalidación temporal; no existe invalidación inmediata entre apps.
+  datos y se refleja en las rutas públicas dinámicas sin esperar la caché ISR de otro despliegue.
 - **Contenido inicial** (usado para sembrar la DB y como respaldo si la DB no
   está disponible): `src/lib/content.ts`.
 - **Colores/tema**: bloque `@theme` y `.dark` en `src/styles/globals.css`.

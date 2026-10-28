@@ -4,7 +4,9 @@ import { getCourseBySlug } from "@/lib/data";
 import { renderCourseMarkdown } from "@/lib/markdown";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 120;
+// Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
+// de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
+export const revalidate = 0;
 
 const clp = new Intl.NumberFormat("es-CL", {
   style: "currency",

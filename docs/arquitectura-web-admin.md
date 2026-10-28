@@ -44,10 +44,10 @@ pnpm test:e2e              # web :3100 y admin :3101, SQLite de pruebas comparti
 
 **Pendiente antes de publicar:** CI y build verificables, entorno Turso de
 preview con backups, pruebas de login y flujos cruzados, revisión manual de
-front y panel. Los cambios de contenido en la aplicación admin no invalidan
-automáticamente la caché ISR de otra app: las páginas públicas con revalidación
-temporal pueden mostrar cambios al siguiente intervalo; la invalidación
-segura entre despliegues se abordará antes de prometer cambios inmediatos.
+front y panel. Las rutas públicas editables usan `revalidate = 0` para leer datos actuales del
+CMS, evitando servir caché obsoleta de otro despliegue. La invalidación
+firmada entre servicios podría permitir cachear de nuevo en el futuro; hoy
+priorizamos la consistencia, evaluando el costo de consultas por solicitud.
 
 Esta arquitectura permite desplegar cada frontend de forma autónoma; no
 implica que los dos procesos tengan redes o DB independientes.

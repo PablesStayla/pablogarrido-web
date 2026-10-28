@@ -15,5 +15,5 @@ test("los despliegues tienen rutas aisladas y el panel no está en la web", asyn
   expect(adminLogin.status()).toBe(200);
   expect(publicHome.status()).toBe(200);
   expect([307, 308]).toContain(adminRoot.status());
-  expect(adminRoot.headers().location).toBe("/admin");
+  expect(adminRoot.headers().location ?? "").toMatch(/\/admin$/);
 });

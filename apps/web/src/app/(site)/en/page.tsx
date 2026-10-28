@@ -3,7 +3,9 @@ import { Portfolio } from "@/components/portfolio";
 import { getSettings } from "@/lib/data";
 import { en } from "@/lib/i18n/en";
 
-export const revalidate = 120;
+// Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
+// de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
+export const revalidate = 0;
 export const metadata: Metadata = {
   title: { absolute: "Pablo Garrido — Metallurgical Engineer | CFD & Data Analytics" },
   description:

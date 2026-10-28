@@ -12,7 +12,6 @@ const config: NextConfig = {
   turbopack: { root: monorepoRoot },
   outputFileTracingRoot: monorepoRoot,
   outputFileTracingIncludes: { "/*": ["../../drizzle/**/*"] },
-  
 };
 
 export default config;

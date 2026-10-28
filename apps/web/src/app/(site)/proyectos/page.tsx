@@ -4,7 +4,9 @@ import { Reveal } from "@/components/reveal";
 import { getProjects } from "@/lib/data";
 import { slugify } from "@/lib/slug";
 
-export const revalidate = 120;
+// Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
+// de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Proyectos",
