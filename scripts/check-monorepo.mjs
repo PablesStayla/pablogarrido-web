@@ -2,8 +2,6 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const web = path.join(root, "apps/web/src/app");
-const admin = path.join(root, "apps/admin/src/app");
 
 const fail = (msg) => { throw new Error(`[split] ${msg}`); };
 const mustExist = (p) => { if (!existsSync(path.join(root, p))) fail(`falta ${p}`); };
