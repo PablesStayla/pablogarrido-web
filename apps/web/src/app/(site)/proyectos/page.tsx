@@ -2,17 +2,21 @@ import type { Metadata } from "next";
 import { ProjectCard } from "@/components/project-card";
 import { Reveal } from "@/components/reveal";
 import { getProjects } from "@/lib/data";
+import { pageOpenGraph } from "@/lib/site";
 import { slugify } from "@/lib/slug";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
 export const revalidate = 0;
 
+const description =
+  "Portafolio de proyectos de ingeniería metalúrgica: optimización de procesos, analítica de datos, hidrometalurgia y gestión de proyectos.";
+
 export const metadata: Metadata = {
   title: "Proyectos",
   alternates: { canonical: "/proyectos" },
-  description:
-    "Portafolio de proyectos de ingeniería metalúrgica: optimización de procesos, analítica de datos, hidrometalurgia y gestión de proyectos.",
+  description,
+  openGraph: pageOpenGraph("/proyectos", "Proyectos", description),
 };
 
 export default async function ProjectsPage() {

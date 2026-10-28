@@ -8,16 +8,20 @@ import {
   getSettings,
   getSkills,
 } from "@/lib/data";
+import { pageOpenGraph } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
 export const revalidate = 0;
 
+const description =
+  "Experiencia profesional, formación, certificaciones y habilidades de Pablo, Ingeniero Civil Metalúrgico.";
+
 export const metadata: Metadata = {
   title: "CV",
   alternates: { canonical: "/cv" },
-  description:
-    "Experiencia profesional, formación, certificaciones y habilidades de Pablo, Ingeniero Civil Metalúrgico.",
+  description,
+  openGraph: pageOpenGraph("/cv", "CV", description),
 };
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {

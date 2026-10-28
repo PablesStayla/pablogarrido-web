@@ -6,12 +6,16 @@ import { LiveDashboard } from "@/components/lab/live-dashboard";
 import { MassBalance } from "@/components/lab/mass-balance";
 import { Pourbaix } from "@/components/lab/pourbaix";
 import { Reveal } from "@/components/reveal";
+import { pageOpenGraph } from "@/lib/site";
+
+const description =
+  "Cinco herramientas de ingeniería aplicada: analítica industrial reproducible con Python y SQLite, cinética de flotación, balance de masa, Eh-pH e instrumentación virtual.";
 
 export const metadata: Metadata = {
   title: "Laboratorio",
   alternates: { canonical: "/laboratorio" },
-  description:
-    "Cinco herramientas de ingeniería aplicada: analítica industrial reproducible con Python y SQLite, cinética de flotación, balance de masa, Eh-pH e instrumentación virtual.",
+  description,
+  openGraph: pageOpenGraph("/laboratorio", "Laboratorio", description),
 };
 
 const TOOLS = [

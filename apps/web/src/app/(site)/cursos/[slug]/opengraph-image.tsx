@@ -4,7 +4,9 @@ import { FRAUNCES_600 } from "../../../og-font";
 
 /**
  * Imagen Open Graph dinámica para la ficha pública de un curso
- * (`/cursos/[slug]/og-image`). Misma identidad visual del sitio: papel
+ * (`/cursos/[slug]/opengraph-image-<hash>`). Next.js genera la URL y la
+ * enlaza en `og:image` solo: la página no debe fijar `openGraph.images`
+ * a mano (una URL inventada da 404). Misma identidad visual del sitio: papel
  * cálido, serif Fraunces embebida (satori no soporta woff2) y acento cobre.
  *
  * - `revalidate`: se regenera cada hora (ISR).
