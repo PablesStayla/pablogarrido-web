@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Los PR apilados también deben ejecutar checks (no solo los dirigidos a main).
+  # La protección de main sigue controlándose desde las reglas del repositorio.
   pull_request:
-    branches: [main]
 
 # Mínimo privilegio: el token del workflow solo necesita leer el repositorio.
 permissions:
