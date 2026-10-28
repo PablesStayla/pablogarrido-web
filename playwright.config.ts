@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Pruebas E2E con Playwright.
  *
  * El servidor de pruebas corre en el puerto 3100 con una base de datos
- * SQLite aislada (data/e2e.db) que se siembra sola en el primer arranque.
+ * PostgreSQL local (pegm_e2e) aislada, restaurada antes de iniciar ambas apps.
  *
  * Nota para entornos sin acceso al CDN de Playwright (p. ej. sandboxes):
  * definir PLAYWRIGHT_CHROMIUM_EXECUTABLE con la ruta de un Chromium
@@ -69,10 +69,7 @@ export default defineConfig({
   globalSetup: "./tests/e2e/global-setup.ts",
 
   webServer: {
-    // se limpia la base de pruebas ANTES de arrancar el servidor: si se borra
-    // después (p. ej. en globalSetup), el health-check de Playwright puede ganar
-    // la carrera e inicializar la BD con una conexión abierta que quedaría
-    // apuntando a un archivo eliminado (inode fantasma)
+    // reinicia únicamente la base PostgreSQL local de pruebas (pegm_e2e)
     command: "node scripts/start-e2e.mjs",
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,

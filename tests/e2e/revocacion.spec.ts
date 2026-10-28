@@ -1,6 +1,6 @@
 import { randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
-import { createClient } from "@libsql/client";
+import { Pool } from "pg";
 import { expect, type Page, test } from "@playwright/test";
 import { appReady, login } from "./helpers";
 
@@ -24,21 +24,20 @@ async function hashPassword(password: string): Promise<string> {
 }
 
 async function crearUsuarioTemporal(email: string) {
-  const db = createClient({ url: "file:./data/e2e.db" });
-  await db.execute("PRAGMA busy_timeout = 5000");
-  await db.execute({ sql: "DELETE FROM users WHERE email = ?", args: [email] });
-  await db.execute({
-    sql: "INSERT INTO users (email, name, password_hash, role, session_epoch, created_at) VALUES (?, ?, ?, 'ADMIN', 0, ?)",
-    args: [email, "Sesión de prueba", await hashPassword(PASSWORD), Date.now()],
-  });
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname))
+    throw new Error("Las pruebas E2E requieren TEST_DATABASE_URL local");
+  const db = new Pool({ connectionString: url, max: 1 });
+  await db.query("DELETE FROM users WHERE email = $1", [email]);
+  await db.query(
+    "INSERT INTO users (email, name, password_hash, role, session_epoch, created_at) VALUES ($1, $2, $3, 'ADMIN', 0, now())",
+    [email, "Sesión de prueba", await hashPassword(PASSWORD)],
+  );
   return db;
 }
 
-async function revocarSesion(db: ReturnType<typeof createClient>, email: string) {
-  await db.execute({
-    sql: "UPDATE users SET session_epoch = session_epoch + 1 WHERE email = ?",
-    args: [email],
-  });
+async function revocarSesion(db: Pool, email: string) {
+  await db.query("UPDATE users SET session_epoch = session_epoch + 1 WHERE email = $1", [email]);
 }
 
 async function iniciarSesionTemporal(page: Page, email: string) {
@@ -69,8 +68,8 @@ test.describe("Revocación de sesión (epoch)", () => {
       await page.waitForURL("**/admin/login**");
       await expect(page.locator('input[name="email"]')).toBeVisible();
     } finally {
-      await db.execute({ sql: "DELETE FROM users WHERE email = ?", args: [email] });
-      db.close();
+      await db.query("DELETE FROM users WHERE email = $1", [email]);
+      await db.end();
     }
   });
 
@@ -86,8 +85,8 @@ test.describe("Revocación de sesión (epoch)", () => {
       await page.waitForURL("**/admin/login**");
       await expect(page.locator('input[name="email"]')).toBeVisible();
     } finally {
-      await db.execute({ sql: "DELETE FROM users WHERE email = ?", args: [email] });
-      db.close();
+      await db.query("DELETE FROM users WHERE email = $1", [email]);
+      await db.end();
     }
   });
 
