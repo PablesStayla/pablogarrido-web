@@ -33,6 +33,13 @@ function resolveUrl(): { url: string; authToken?: string } {
     return { url: configured, authToken: process.env.TURSO_AUTH_TOKEN };
   }
   if (configured?.startsWith("file:")) {
+    // Vercel no ofrece persistencia SQLite local: un archivo de producción
+    // podría desaparecer entre instancias o despliegues.
+    if (process.env.VERCEL === "1") {
+      throw new Error(
+        "No se permite TURSO_DATABASE_URL=file: en Vercel. Configura Turso remoto.",
+      );
+    }
     // ruta explícita (p. ej. base de pruebas E2E) — asegura el directorio
     const file = configured.slice("file:".length);
     fs.mkdirSync(path.dirname(file), { recursive: true });
