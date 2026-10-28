@@ -72,7 +72,7 @@ export const SCRIPT_DOCS = {
   "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
-  "db:reset": "Regenerar la DB local con datos semilla",
+  "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",
   "test:e2e": "Suite E2E (web :3100, admin :3101 y BD aislada)",
   "evals:run": "Motor de evals de agentes (run/validate/baseline)",
   "evals:report": "Generar informes de evals (evals/reports/)",
@@ -83,14 +83,14 @@ export const SCRIPT_DOCS = {
 };
 
 export const ENV_DOCS = {
-  AUTH_SECRET:
-    "Secreto para firmar sesiones del panel (`openssl rand -hex 32`); **obligatoria en producción**",
-  ADMIN_EMAIL: "Correo del administrador; solo al sembrar la DB por primera vez",
-  ADMIN_PASSWORD: "Contraseña del administrador; solo al sembrar la DB por primera vez",
-  TURSO_DATABASE_URL: "URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`)",
-  TURSO_AUTH_TOKEN: "Token de Turso (acompaña a `TURSO_DATABASE_URL`)",
-  NEXT_PUBLIC_SITE_URL: "URL pública (sitemap, canonical, JSON-LD); solo producción",
-  NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública utilizada por el panel para enlazar al portafolio",
+  DATABASE_URL: "URL privada PostgreSQL de Supabase (solo servidor Node.js)",
+  DATABASE_MIGRATION_URL: "Conexión privilegiada exclusiva para migraciones DDL",
+  AUTH_SECRET: "Secreto para firmar sesiones del admin; obligatorio en producción",
+  ADMIN_EMAIL: "Correo administrador inicial; solo el proyecto admin",
+  ADMIN_PASSWORD: "Contraseña administrador inicial; solo el proyecto admin",
+  RATE_LIMIT_SECRET: "Clave HMAC para rate-limit público; nunca publicar",
+  NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
+  NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
 };
 
 export const STACK = [
@@ -109,12 +109,12 @@ export const STACK = [
   {
     pkg: "drizzle-orm",
     name: "Drizzle ORM",
-    role: "libSQL tipado + migraciones + semilla automática",
+    role: "PostgreSQL tipado, migraciones controladas y semilla admin",
   },
   {
-    pkg: "@libsql/client",
-    name: "Turso / libSQL",
-    role: "SQLite en la nube (producción) o archivo local (desarrollo)",
+    pkg: "pg",
+    name: "node-postgres",
+    role: "Driver PostgreSQL para Supabase (solo servidor)",
   },
   { pkg: "@biomejs/biome", name: "Biome", role: "Linter + formatter (un solo binario, sin Babel)" },
   { pkg: "lefthook", name: "lefthook", role: "Hook de pre-commit (docs:check)" },
@@ -139,6 +139,8 @@ export const ENV_INTERNAL = new Set([
   "E2E_WEB_URL",
   "E2E_ADMIN_URL",
   "PEGM_APP",
+  "TEST_DATABASE_URL",
+  "MIGRATION_TARGET_URL",
   "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
   "ComSpec",
 ]);

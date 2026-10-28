@@ -28,7 +28,7 @@ la web pública es la única que distribuye imágenes, CV y demos.
 - `apps/admin` **no incluye** rutas públicas, ni el formulario de contacto;
   requiere sesiones válidas, comprobadas en proxy y en páginas/acciones.
 - Solo la aplicación admin realiza la **semilla de usuarios y contenido**
-  inicial (`PEGM_APP=admin`). La web consulta la misma BD Turso con
+  inicial (`PEGM_APP=admin`). La web consulta la misma BD Supabase PostgreSQL con
   una identidad de acceso de mínimos privilegios si el proveedor lo permite.
 - El root `/` del dominio administrativo redirige a `/admin`.
 - La sesión del panel usa cookie de host específico: no se comparte con la web.
@@ -46,10 +46,10 @@ pnpm dev:admin             # panel en localhost:3001 (otro terminal)
 pnpm check:split
 pnpm run type-check
 pnpm run build
-pnpm test:e2e              # web :3100 y admin :3101, SQLite de pruebas compartido
+pnpm test:e2e              # web :3100 y admin :3101, PostgreSQL local de pruebas compartido
 ```
 
-**Pendiente antes de publicar:** CI y build verificables, entorno Turso de
+**Pendiente antes de publicar:** CI y build verificables, entorno Supabase PostgreSQL de
 preview con backups, pruebas de login y flujos cruzados, revisión manual de
 front y panel. Las rutas públicas editables usan `revalidate = 0` para leer datos actuales del
 CMS, evitando servir caché obsoleta de otro despliegue. La invalidación

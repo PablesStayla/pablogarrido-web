@@ -25,6 +25,14 @@ Sitio web personal, portafolio y **laboratorio metalúrgico interactivo** de
 **Pablo**, Ingeniero Civil Metalúrgico (Concepción, Chile) — con **panel de
 administración completo** para editar todo el contenido sin tocar código.
 
+## Migración a Supabase PostgreSQL (PR pendiente)
+
+La capa de datos se encuentra en la rama `feature/supabase-postgres-20261028`.
+Las tablas antiguas de SQLite se conservan en `legacy/sqlite/drizzle/`.
+Para respaldar e importar datos con validaciones, ver
+[docs/migracion-supabase.md](docs/migracion-supabase.md).
+**No fusionar sin regenerar el lockfile y pasar los tests PostgreSQL.**
+
 ## Arquitectura web y administración
 
 Las rutas públicas están en `apps/web` y el administrador en `apps/admin`.
@@ -130,18 +138,18 @@ disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 <!-- BEGIN:docs-sync:stack -->
 | Herramienta | Versión | Rol |
 |---|---|---|
-| Next.js | 16.3.8 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
-| React | 19.3.0 | UI |
+| Next.js | 16.4.2 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
+| React | 19.3.1 | UI |
 | TypeScript | 7.0.2 | Tipado estricto (compilador nativo) |
 | Tailwind CSS | 4.3.3 | Estilos con tema claro/oscuro (variables CSS) |
-| Drizzle ORM | 0.45.3 | libSQL tipado + migraciones + semilla automática |
-| Turso / libSQL | 0.18.0 | SQLite en la nube (producción) o archivo local (desarrollo) |
-| Biome | 2.5.15 | Linter + formatter (un solo binario, sin Babel) |
+| Drizzle ORM | 0.45.4 | PostgreSQL tipado, migraciones controladas y semilla admin |
+| node-postgres | 8.13.1 | Driver PostgreSQL para Supabase (solo servidor) |
+| Biome | 2.6.2 | Linter + formatter (un solo binario, sin Babel) |
 | lefthook | 2.2.2 | Hook de pre-commit (docs:check) |
-| Vitest | 5.0.3 | Tests unitarios |
-| Playwright | 1.63.0 | Tests E2E |
-| Zod | 4.6.5 | Validación de entradas en server actions |
-| jose | 6.2.12 | JWT HS256 de sesiones (compatible con proxy runtime) |
+| Vitest | 5.0.5 | Tests unitarios |
+| Playwright | 1.64.1 | Tests E2E |
+| Zod | 4.6.7 | Validación de entradas en server actions |
+| jose | 6.2.13 | JWT HS256 de sesiones (compatible con proxy runtime) |
 | scrypt | — | Hash de contraseñas sin dependencias (Node crypto) |
 <!-- END:docs-sync:stack -->
 
@@ -156,7 +164,7 @@ apps/
   admin/src/proxy.ts    # Protección de sesión
 src/
   components/          # React, UI y laboratorio compartidos
-  db/                  # Drizzle/Turso y semilla del administrador
+  db/                  # Drizzle/PostgreSQL y semilla del administrador
   lib/                 # Consultas, acciones y validaciones compartidas
   styles/              # CSS compartido
 drizzle/               # Migraciones originales; copias verificadas en cada app
@@ -166,15 +174,12 @@ scripts/               # Checks, E2E y despliegue
 ## 🚀 Desarrollo
 
 ```bash
-pnpm install           # dependencias (libSQL trae binarios precompilados)
-cp .env.example .env.local   # y editar AUTH_SECRET
+pnpm install           # dependencias de Node.js + driver PostgreSQL
+cp .env.example .env.local   # configurar DATABASE_URL, claves y entorno
 pnpm dev               # → http://localhost:3000
 ```
 
-Sin variables de Turso, la base de datos es **SQLite local** (`data/site.db`) y se
-**crea y siembra sola** en el primer arranque (migraciones + contenido inicial de
-`src/lib/content.ts` + usuario admin). Con `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`
-definidos, la misma lógica corre contra **Turso** (persistente en serverless).
+Para datos administrables necesitas PostgreSQL: en desarrollo puede ser una instancia local; en Vercel, Supabase. No hay degradación a SQLite en esta rama.
 
 **Acceso al panel:** `/admin` → `admin@pablo.cl` / `admin1234`
 *(credenciales por defecto: cámbialas en Ajustes → Contraseña)*
@@ -199,7 +204,7 @@ Más comandos del proyecto:
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
-| `pnpm db:reset` | Regenerar la DB local con datos semilla |
+| `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |
 | `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
@@ -232,7 +237,7 @@ Más comandos del proyecto:
 - Server Actions de administración validan la sesión en cada llamada y dejan
   registro en la auditoría. Next.js valida el origen de las acciones (anti-CSRF).
 - Formulario de contacto: validación server-side + honeypot anti-bots.
-- **Despliegue (Vercel + Turso)**: guía completa paso a paso en
+- **Despliegue (Vercel + Supabase)**: guía completa paso a paso en
   **[DEPLOY.md](./DEPLOY.md)** (~15 min, costo $0 con free tiers). Incluye:
   - `AUTH_SECRET` es **obligatoria** en producción (el sitio falla a propósito si falta).
   - `NEXT_PUBLIC_SITE_URL` alimenta sitemap, canonical y JSON-LD.
