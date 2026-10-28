@@ -13,6 +13,13 @@ Cada aplicación compila con su propio `package.json`, `next.config.ts`,
 se reflejan en ambos directorios con control de igualdad (`pnpm check:split`);
 la web pública es la única que distribuye imágenes, CV y demos.
 
+> **Dominio solicitado:** `admin.pablogarrido.vercel.app`.
+> Vercel no permite normalmente subdominios multinivel sobre `*.vercel.app`,
+> salvo excepciones ligadas al nombre del equipo. `admin-pablogarrido.vercel.app`
+> es una alternativa **propuesta**, aún no registrada ni verificada. Si se dispone
+> de dominio propio, puede utilizarse `admin.pablogarrido.cl` (previa compra
+> y configuración del dominio).
+
 ## Límites de seguridad
 
 - `apps/web` **no incluye** rutas ni proxy del administrador, ni sus acciones
