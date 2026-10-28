@@ -39,10 +39,9 @@ y mantener RLS activa en todas las tablas. Jamás exponer password de PG,
 
 1. Crear bases de preview y producción independientes en Supabase (autorizar
    la conexión de la integración cuando esté disponible).
-2. **Aplicar el esquema PostgreSQL primero**: SQL inicial de
-   `drizzle/0000_supabase_postgres.sql`, usando una sesión privilegiada
-   controlada. Para migraciones posteriores, hay que normalizar metadatos
-   de Drizzle Kit y regenerar snapshots ANTES de producción.
+2. **Aplicar el esquema PostgreSQL primero** con `pnpm exec drizzle-kit migrate`
+   bajo una conexión DDL controlada; antes de migraciones futuras validar el
+   snapshot inicial de Drizzle Kit. No ejecutar migraciones desde páginas.
 3. Si ya existen datos SQLite, ejecutar el exportador read-only y el
    importador con validaciones del documento de migración.
 4. Regenerar `pnpm-lock.yaml` mediante `pnpm install --lockfile-only`.
