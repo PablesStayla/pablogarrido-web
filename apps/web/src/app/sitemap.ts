@@ -1,4 +1,8 @@
 import type { MetadataRoute } from "next";
+
+// El contenido editorial proviene de PostgreSQL y no debe consultarse durante
+// el build de Vercel antes de aplicar migraciones y configurar el entorno.
+export const dynamic = "force-dynamic";
 import { contentLastModified, getPublishedCourses } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 

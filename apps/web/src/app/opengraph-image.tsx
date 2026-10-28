@@ -7,12 +7,12 @@ import { FRAUNCES_600 } from "./og-font";
  * ajustes de la base de datos con la misma identidad visual del sitio:
  * papel cálido, serif Fraunces y acento cobre.
  *
- * - `revalidate`: se regenera cada hora (ISR), así los cambios del panel
- *   (nombre, título, etc.) terminan reflejándose.
+ * - Se genera bajo demanda: la web y el panel son despliegues separados.
+ * - Evita conexiones a PostgreSQL durante el build de Vercel.
  * - La fuente va embebida (ver ./og-font.ts) porque satori no soporta woff2.
  */
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 export const alt = "Presentación del sitio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
