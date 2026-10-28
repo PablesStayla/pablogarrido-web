@@ -5,10 +5,10 @@
   "packageManager": "pnpm@11.7.0",
   "description": "Sitio web personal de Pablo — Ingeniero Civil Metalúrgico (panel admin, laboratorio interactivo, DB Turso/libSQL, stack SOTA)",
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "next build",
-    "start": "next start -p 3000",
-    "type-check": "tsc --noEmit",
+    "dev": "pnpm --filter @pegm/web dev",
+    "build": "pnpm --filter @pegm/web build && pnpm --filter @pegm/admin build",
+    "start": "pnpm --filter @pegm/web start",
+    "type-check": "pnpm --filter @pegm/web type-check && pnpm --filter @pegm/admin type-check",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check src scripts tests",
@@ -25,7 +25,8 @@
     "evals:run": "node scripts/evals/run.mjs",
     "evals:report": "node scripts/evals/run.mjs report",
     "cv:pdf": "node scripts/generate-public-cv.mjs",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "dev:admin": "pnpm --filter @pegm/admin dev"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",
