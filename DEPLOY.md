@@ -1,11 +1,15 @@
 # 🚀 Guía de despliegue (Vercel + Turso)
 
-El sitio está listo para producción: migraciones y semilla se aplican solas en
-el primer arranque, el panel persiste en la base de datos remota y CI ya valida
-en cada push lint, tipos, tests unitarios, documentación viva, guardas
-multiagente y de scripts, build y la suite E2E completa.
+**Estado de esta iteración: despliegue pendiente de validación.** El sitio
+implementa migraciones y semilla, persistencia remota con Turso y pruebas
+automatizadas, pero las últimas corridas de GitHub Actions fallaron **antes de
+ejecutar pasos**, por lo que no existe una verificación reciente completa.
+Revisar [la matriz de calidad](docs/calidad-integral.md) y los PR apilados
+antes de fusionar o publicar.
 
-Tiempo estimado total: **~15 minutos**.
+En Vercel es obligatorio configurar la base Turso remota: no se permite
+almacenamiento `file:` efímero. El tiempo de configuración y revisión depende
+del estado de las cuentas, credenciales, migraciones y verificaciones.
 
 ---
 
@@ -60,8 +64,8 @@ Desde el repositorio, contra tu URL de Vercel (o dominio propio):
 node scripts/verify-deploy.mjs https://tu-dominio.cl
 ```
 
-Comprueba: páginas públicas, imagen OG, JSON-LD, sitemap, robots.txt, panel
-protegido y headers de seguridad. Debería terminar en
+Comprueba: portada, CV, casos de ingeniería y datos, archivos de demostración,
+imagen OG, JSON-LD, sitemap, robots.txt, panel protegido y headers de seguridad. Debería terminar en
 `Todo en orden — deploy verificado.`
 
 También manualmente:
