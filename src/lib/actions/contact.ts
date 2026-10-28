@@ -49,4 +49,3 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
 
   return { ok: true };
 }
-

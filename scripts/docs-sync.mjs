@@ -84,6 +84,7 @@ export const SCRIPT_DOCS = {
 
 export const ENV_DOCS = {
   DATABASE_URL: "URL privada PostgreSQL de Supabase (solo servidor Node.js)",
+  DATABASE_SSL_CA: "Certificado CA PEM para verificar TLS de Supabase (público, solo servidor)",
   DATABASE_MIGRATION_URL: "Conexión privilegiada exclusiva para migraciones DDL",
   AUTH_SECRET: "Secreto para firmar sesiones del admin; obligatorio en producción",
   ADMIN_EMAIL: "Correo administrador inicial; solo el proyecto admin",

@@ -21,8 +21,7 @@ export async function toggleMessageRead(formData: FormData) {
     await db
       .update(messages)
       .set({ read: not(messages.read) })
-      .where(eq(messages.id, id))
-      ;
+      .where(eq(messages.id, id));
     await audit({
       userEmail: user.email,
       action: row.read ? "marcó como no leído" : "marcó como leído",

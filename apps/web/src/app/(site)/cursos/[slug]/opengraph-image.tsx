@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
-import { FRAUNCES_600 } from "@/app/og-font";
 import { getCourseBySlug } from "@/lib/data";
+import { FRAUNCES_600 } from "../../../og-font";
 
 /**
  * Imagen Open Graph dinámica para la ficha pública de un curso

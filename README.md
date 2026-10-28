@@ -5,7 +5,7 @@ y portada en inglés (`/en`). El contenido en `src/lib/content.ts` procede del C
 maestro: CODELCO, investigación CFD, formación y desarrollo de software.
 METSIM se presenta como formación básica y JKSimMet como próximo aprendizaje.
 
-La foto pública vive en `public/pablo-garrido-sin-reflejo.png`. El CV descargable es una versión
+La foto pública vive en `apps/web/public/pablo-garrido-sin-reflejo.png`. El CV descargable es una versión
 profesional sin los datos de contacto de las referencias; el maestro permanece privado
 fuera de `public/`. Para regenerarlo desde `/cv`, con el servidor de desarrollo activo:
 
@@ -25,19 +25,21 @@ Sitio web personal, portafolio y **laboratorio metalúrgico interactivo** de
 **Pablo**, Ingeniero Civil Metalúrgico (Concepción, Chile) — con **panel de
 administración completo** para editar todo el contenido sin tocar código.
 
-## Migración a Supabase PostgreSQL (PR pendiente)
+## Supabase PostgreSQL y lanzamiento dual
 
-La capa de datos se encuentra en la rama `feature/supabase-postgres-20261028`.
+La capa de datos utiliza PostgreSQL con proyectos separados de preview y producción.
 Las tablas antiguas de SQLite se conservan en `legacy/sqlite/drizzle/`.
 Para respaldar e importar datos con validaciones, ver
 [docs/migracion-supabase.md](docs/migracion-supabase.md).
-**No fusionar sin regenerar el lockfile y pasar los tests PostgreSQL.**
+El lockfile y los snapshots PostgreSQL están generados. Cada aplicación tiene
+un rol de acceso propio, con RLS y TLS verificado mediante el CA del proveedor.
 
 ## Arquitectura web y administración
 
 Las rutas públicas están en `apps/web` y el administrador en `apps/admin`.
 Consulta [docs/arquitectura-web-admin.md](docs/arquitectura-web-admin.md).
-Los cambios están en un PR borrador; las verificaciones CI siguen pendientes.
+La integración de lanzamiento está en `codex/release-web-admin`; el estado de CI
+y publicación se comprueba para el commit exacto antes de promoverlo.
 
 ## Calidad integral y estado de validación
 
@@ -45,10 +47,10 @@ El estándar para aprobar cambios de frontend, backend, privacidad, seguridad,
 rendimiento, analítica, documentación y despliegue está en
 [docs/calidad-integral.md](docs/calidad-integral.md).
 
-**Importante:** los cambios de los casos y del rediseño siguen en Pull Requests
-en borrador. Las últimas corridas de GitHub Actions no ejecutaron pasos, por lo
-que no deben describirse como pruebas aprobadas. Antes de publicar, revisar
-CI, dependencias, experiencia móvil y smoke test de producción.
+Validación local del 28 de octubre de 2026: pruebas unitarias, 46 E2E con dos
+apps y PostgreSQL local, builds independientes, 7 pruebas Python, lint, tipos,
+guardas, documentación y auditoría de producción. Esto no atribuye un resultado
+a CI remoto ni una puntuación de Lighthouse sin ejecutarlos.
 
 ```bash
 # Comprobaciones locales; no equivalen a pruebas ya ejecutadas

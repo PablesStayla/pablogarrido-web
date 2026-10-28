@@ -212,19 +212,35 @@ export function IndustrialAnalytics() {
               </caption>
               <thead className="bg-surface text-xs text-muted">
                 <tr>
-                  <th scope="col" className="px-4 py-3 text-left">Fecha</th>
-                  <th scope="col" className="px-4 py-3 text-right">Recuperación (%)</th>
-                  <th scope="col" className="px-4 py-3 text-right">Energía (kWh/t)</th>
-                  <th scope="col" className="px-4 py-3 text-right">Agua (m³/t)</th>
+                  <th scope="col" className="px-4 py-3 text-left">
+                    Fecha
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Recuperación (%)
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Energía (kWh/t)
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Agua (m³/t)
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {series.map((row) => (
                   <tr key={row.fecha} className="border-t border-line">
-                    <th scope="row" className="px-4 py-3 text-left font-medium">{row.fecha}</th>
-                    <td className="px-4 py-3 text-right tabular-nums">{number(row.recovery_pct, 2)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{number(row.energy_kwh_t, 2)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{number(row.water_m3_t, 3)}</td>
+                    <th scope="row" className="px-4 py-3 text-left font-medium">
+                      {row.fecha}
+                    </th>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {number(row.recovery_pct, 2)}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {number(row.energy_kwh_t, 2)}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {number(row.water_m3_t, 3)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

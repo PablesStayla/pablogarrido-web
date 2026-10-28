@@ -14,7 +14,7 @@ beforeEach(async () => {
   queryMock = vi.fn(async () => ({ rows: [] }));
   endMock = vi.fn(async () => undefined);
   seedMock = vi.fn(async () => undefined);
-  poolConstructor = vi.fn(function () {
+  poolConstructor = vi.fn(function poolMock() {
     return { query: queryMock, end: endMock };
   });
   vi.doMock("pg", () => ({ Pool: poolConstructor }));
@@ -30,6 +30,22 @@ afterEach(() => {
 });
 
 describe("getDb: PostgreSQL connection safety", () => {
+  it("rechaza desactivar TLS en una base remota", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://test:test@db.example.com/postgres?sslmode=disable");
+    await expect(getDb()).rejects.toThrow("TLS");
+  });
+  it("verifica CA y hostname para la conexión remota", async () => {
+    vi.stubEnv(
+      "DATABASE_URL",
+      "postgresql://test:test@db.example.com/postgres?sslmode=verify-full",
+    );
+    vi.stubEnv("DATABASE_SSL_CA", "test-ca");
+    await getDb();
+    expect(poolConstructor.mock.calls[0][0]).toMatchObject({
+      ssl: { rejectUnauthorized: true, ca: "test-ca" },
+    });
+    expect(poolConstructor.mock.calls[0][0].connectionString).not.toContain("sslmode");
+  });
   it("rechaza el arranque sin DATABASE_URL", async () => {
     vi.stubEnv("DATABASE_URL", "");
     await expect(getDb()).rejects.toThrow("DATABASE_URL");

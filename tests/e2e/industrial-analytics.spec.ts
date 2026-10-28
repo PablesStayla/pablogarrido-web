@@ -18,7 +18,9 @@ test("caso de analítica: datos sintéticos, filtros y métricas", async ({ page
   await expect(
     page.getByRole("img", { name: "Serie diaria de Recuperación para turno B" }),
   ).toBeVisible();
-  await expect(page.getByText("Registros válidos").locator("..").getByText("20", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Registros válidos").locator("..").getByText("20", { exact: true }),
+  ).toBeVisible();
 
   await page
     .getByRole("group", { name: "Indicador del gráfico" })

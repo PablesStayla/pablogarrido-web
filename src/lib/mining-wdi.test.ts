@@ -41,11 +41,13 @@ describe("World Bank: parseo y calidad de la fuente externa", () => {
   });
 
   it("calcula cambio interanual solo si existe el año consecutivo", () => {
-    expect(annualChanges([
-      { year: 2021, percentage: 50 },
-      { year: 2023, percentage: 52 },
-      { year: 2024, percentage: 51 },
-    ])).toEqual([
+    expect(
+      annualChanges([
+        { year: 2021, percentage: 50 },
+        { year: 2023, percentage: 52 },
+        { year: 2024, percentage: 51 },
+      ]),
+    ).toEqual([
       { year: 2021, percentage: 50, changePp: null },
       { year: 2023, percentage: 52, changePp: null },
       { year: 2024, percentage: 51, changePp: -1 },
@@ -53,11 +55,16 @@ describe("World Bank: parseo y calidad de la fuente externa", () => {
   });
 
   it("no calcula promedio móvil de años discontinuos", () => {
-    expect(trailingAverage([
-      { year: 2020, percentage: 40 },
-      { year: 2022, percentage: 45 },
-      { year: 2023, percentage: 50 },
-    ], 2)).toBeNull();
+    expect(
+      trailingAverage(
+        [
+          { year: 2020, percentage: 40 },
+          { year: 2022, percentage: 45 },
+          { year: 2023, percentage: 50 },
+        ],
+        2,
+      ),
+    ).toBeNull();
   });
 
   it("evaluación temporal: no utiliza el valor del año evaluado", () => {

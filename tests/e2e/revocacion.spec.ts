@@ -1,7 +1,7 @@
 import { randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
-import { Pool } from "pg";
 import { expect, type Page, test } from "@playwright/test";
+import { Pool } from "pg";
 import { appReady, login } from "./helpers";
 
 /**

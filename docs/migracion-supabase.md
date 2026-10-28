@@ -1,8 +1,8 @@
 # Migración PEGM: SQLite/libSQL → Supabase PostgreSQL
 
-**Estado:** rama `feature/supabase-postgres-20261028`. Migración de código
-propuesta; **NO** aplicada a ninguna base real. El PR padre de separación
-web/admin todavía está en borrador.
+**Estado al 28 de octubre de 2026:** integrada en `codex/release-web-admin`.
+El esquema y permisos se aplicaron a `pegm-preview` y `pegm-production`.
+La SQLite original se conserva intacta y no se reutilizó ninguna base de PranaKaia.
 
 ## 1. Qué se conserva y qué cambia
 
@@ -39,9 +39,8 @@ mínimos para cada app antes de producción.
 
 ## 3. Antes de cualquier instalación
 
-La sesión en que se escribió esta rama no pudo descargar dependencias,
-de modo que **el `pnpm-lock.yaml` aún no refleja `pg` ni `@types/pg`**.
-No fusionar ni desplegar hasta regenerarlo y revisar los cambios:
+El lanzamiento regeneró y comprobó el lockfile con `pg` y `@types/pg`.
+Para instalaciones reproducibles:
 
 ```bash
 corepack enable
@@ -49,12 +48,10 @@ pnpm install --lockfile-only
 pnpm install --frozen-lockfile
 ```
 
-La migración SQL inicial `drizzle/0000_supabase_postgres.sql` y su
-`meta/_journal.json` fueron preparados manualmente, pero **aún falta
-generar/validar el snapshot Drizzle Kit PostgreSQL**. Antes de añadir
-migraciones futuras, reconstruir la línea base con la versión fijada
-`drizzle-kit@0.31.11`, revisar SQL/diffs y no aplicar migraciones
-duplicadas. No usar `drizzle-kit push` sobre producción.
+La línea base y snapshots fueron generados con Drizzle Kit.
+`0001_runtime_roles.sql` configura permisos y RLS por aplicación.
+Los historiales conservan los hashes exactos: no duplicar migraciones ni usar
+`drizzle-kit push` sobre producción.
 
 ## 4. Inicializar una BD PostgreSQL nueva (vacía)
 
@@ -133,6 +130,6 @@ API `anon`, logs sin secretos y acceso a datos desde ambos orígenes.
 Promover únicamente versiones verificadas, con backup, recuperación y
 política de rollback definida.
 
-**Bloqueos conocidos:** lockfile sin resolver, snapshots de migración
-pendientes, CI/compilación E2E no verificadas, Supabase aún sin conexión
-autorizada y sin credenciales de base configuradas.
+La validación local incluye PostgreSQL desechable, pruebas entre las dos apps
+y arranque contra Supabase preview con roles limitados y TLS verificado.
+CI remoto y URLs reales se comprueban para cada release.

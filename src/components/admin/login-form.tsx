@@ -54,7 +54,10 @@ export function LoginForm({ from }: { from: string }) {
         </form>
 
         <p className="mt-6 text-xs text-muted">
-          <a href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"} className="underline underline-offset-4 hover:text-accent">
+          <a
+            href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"}
+            className="underline underline-offset-4 hover:text-accent"
+          >
             ← Volver al sitio público
           </a>
         </p>

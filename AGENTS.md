@@ -32,7 +32,7 @@ Versiones vigentes (generadas desde `package.json`):
 <!-- END:docs-sync:stack -->
 
 - El tema vive en `src/styles/globals.css` (`@theme` + `.dark`, variables CSS).
-- **pnpm** — nunca npm/yarn (gestor fijado en `packageManager`). Sin monorepo ni turbo.
+- **pnpm** — nunca npm/yarn (gestor fijado en `packageManager`). Workspace con dos apps independientes y código compartido; sin turbo.
 
 ## Comandos
 
@@ -85,6 +85,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 | Variable | Detalle |
 |---|---|
 | `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
 | `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
 | `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
 | `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
@@ -128,7 +129,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 
 ## Producción
 
-- Guía completa de despliegue: **[DEPLOY.md](./DEPLOY.md)** (Vercel + Turso, ~15 min, $0).
+- Guía de despliegue: **[DEPLOY.md](./DEPLOY.md)** (Vercel + Supabase PostgreSQL, web y admin separados).
 - `AUTH_SECRET` es **obligatoria** en producción: `src/lib/auth.ts` lanza a propósito si falta. No suavizar ese guard.
 - `NEXT_PUBLIC_SITE_URL` alimenta sitemap, robots, canonical, OG y JSON-LD (`src/lib/site.ts`). En local tiene default; en Vercel debe definirse.
 - Imagen OG (`apps/web/src/app/opengraph-image.tsx`): satori **no soporta woff2** — Fraunces va embebida en base64 (`apps/web/src/app/og-font.ts`). Regla de satori: todo `<div>` con más de un hijo necesita `display` explícito.

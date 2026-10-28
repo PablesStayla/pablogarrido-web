@@ -26,7 +26,9 @@ test("caso industrial: navegación, metodología, demo y archivos públicos", as
   expect(await script.text()).toContain("sqlite3");
 });
 
-test("caso industrial en móvil: mantiene acceso al índice y a la demostración", async ({ page }) => {
+test("caso industrial en móvil: mantiene acceso al índice y a la demostración", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await appReady(page, "/casos/analitica-industrial");
   const index = page.getByRole("navigation", { name: "Índice del caso" });

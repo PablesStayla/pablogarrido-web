@@ -18,6 +18,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
   allowedDevOrigins: ["*.e2b.app"],

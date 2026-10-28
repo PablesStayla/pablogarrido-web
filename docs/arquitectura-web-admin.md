@@ -5,9 +5,10 @@ Se mantienen **dos aplicaciones Next.js independientes** sobre datos compartidos
 | Proyecto Vercel | Root Directory | Rutas |
 | --- | --- | --- |
 | `pablogarrido-web` | `apps/web` | `/`, `/cv`, `/proyectos`, `/laboratorio`, `/cursos`, casos y `/api/analytics` |
-| `pegm-admin` (previsto, no creado) | `apps/admin` | `/admin`, `/admin/login`, editores, mensajes y auditoría |
+| `pegm-admin` | `apps/admin` | `/admin`, `/admin/login`, editores, mensajes y auditoría |
 
 El código compartido reside en `src/components`, `src/lib` y `src/db`.
+El dominio administrativo configurado es `pegm-admin.vercel.app`.
 Cada aplicación compila con su propio `package.json`, `next.config.ts`,
 `tsconfig.json` y directorio `src/app`. Los archivos de migración Drizzle
 se reflejan en ambos directorios con control de igualdad (`pnpm check:split`);

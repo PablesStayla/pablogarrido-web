@@ -37,9 +37,7 @@ export async function saveCourse(formData: FormData) {
 
   const db = await getDb();
   if (id) {
-    const before = (
-      await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1)
-    )[0];
+    const before = (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1))[0];
     await db.update(t.courses).set(values).where(eq(t.courses.id, id));
     await audit({
       userEmail: user.email,
@@ -110,9 +108,7 @@ export async function saveLesson(formData: FormData) {
 
   const db = await getDb();
   if (id) {
-    const before = (
-      await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1)
-    )[0];
+    const before = (await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1))[0];
     await db.update(t.lessons).set(values).where(eq(t.lessons.id, id));
     await audit({
       userEmail: user.email,
@@ -186,9 +182,7 @@ export async function saveTemplate(formData: FormData) {
 
   const db = await getDb();
   if (id) {
-    const before = (
-      await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1)
-    )[0];
+    const before = (await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1))[0];
     await db.update(t.templates).set(values).where(eq(t.templates.id, id));
     await audit({
       userEmail: user.email,
@@ -219,9 +213,7 @@ export async function deleteTemplate(formData: FormData) {
   const user = await requireAdminSession();
   const id = idOrThrow(formData, "/admin/plantillas");
   const db = await getDb();
-  const before = (
-    await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1)
-  )[0];
+  const before = (await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1))[0];
   await db.delete(t.templates).where(eq(t.templates.id, id));
   await audit({
     userEmail: user.email,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PUBLIC_PATHS, safeLabel, cleanCampaign, isLocalHostname } from "./shared";
+import { cleanCampaign, isLocalHostname, PUBLIC_PATHS, safeLabel } from "./shared";
 
 describe("Analítica: allowlist estricta de rutas públicas", () => {
   it("incluye los casos demostrativos y páginas profesionales", () => {

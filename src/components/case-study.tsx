@@ -42,7 +42,10 @@ export function CaseStudyHeader({
               <span className="case-kicker-line" aria-hidden="true" />
               Caso {number} / {category}
             </p>
-            <h1>{title}<span className="copper-dot">.</span></h1>
+            <h1>
+              {title}
+              <span className="copper-dot">.</span>
+            </h1>
             <p className="case-lead">{lead}</p>
             <div className="case-hero-actions">
               <a className="case-cta-primary" href={primaryHref}>
@@ -65,7 +68,9 @@ export function CaseStudyHeader({
             <div>
               <span>Tecnologías</span>
               <ul>
-                {technologies.map((technology) => <li key={technology}>{technology}</li>)}
+                {technologies.map((technology) => (
+                  <li key={technology}>{technology}</li>
+                ))}
               </ul>
             </div>
           </aside>
@@ -124,11 +129,7 @@ export function CaseStudySection({
   );
 }
 
-export function CaseStudyProcess({
-  stages,
-}: {
-  stages: { title: string; detail: string }[];
-}) {
+export function CaseStudyProcess({ stages }: { stages: { title: string; detail: string }[] }) {
   return (
     <ol className="case-process" aria-label="Proceso técnico">
       {stages.map((stage, index) => (

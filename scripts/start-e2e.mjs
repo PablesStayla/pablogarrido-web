@@ -5,7 +5,8 @@ import path from "node:path";
 import { Pool } from "pg";
 
 const root = path.resolve(import.meta.dirname, "..");
-const url = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e";
+const url =
+  process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e";
 const parsed = new URL(url);
 if (!["localhost", "127.0.0.1"].includes(parsed.hostname) || parsed.pathname !== "/pegm_e2e") {
   throw new Error("Los E2E solo pueden recrear la BD local pegm_e2e. TEST_DATABASE_URL inválida.");
@@ -17,7 +18,10 @@ try {
   await setupPool.query("DROP SCHEMA IF EXISTS public CASCADE");
   await setupPool.query("CREATE SCHEMA public");
   const sqlText = readFileSync(path.join(root, "drizzle/0000_supabase_postgres.sql"), "utf8");
-  for (const statement of sqlText.split("--> statement-breakpoint").map(s => s.trim()).filter(Boolean)) {
+  for (const statement of sqlText
+    .split("--> statement-breakpoint")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     await setupPool.query(statement);
   }
 } finally {
@@ -33,7 +37,10 @@ function closeAll(signal = "SIGTERM") {
   closing = true;
   for (const child of children) child.kill(signal);
 }
-for (const [app, port] of [["admin", "3101"], ["web", "3100"]]) {
+for (const [app, port] of [
+  ["admin", "3101"],
+  ["web", "3100"],
+]) {
   const child = spawn(process.execPath, [next, "dev", "-p", port], {
     cwd: path.join(root, "apps", app),
     stdio: "inherit",
@@ -49,12 +56,11 @@ for (const [app, port] of [["admin", "3101"], ["web", "3100"]]) {
     },
   });
   children.push(child);
-  child.on("exit", code => {
+  child.on("exit", (code) => {
     if (closing) return;
     console.error(`[e2e] ${app} terminó con código ${code}`);
     closeAll();
     process.exitCode = code || 1;
   });
 }
-for (const signal of ["SIGINT", "SIGTERM"])
-  process.on(signal, () => closeAll(signal));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => closeAll(signal));

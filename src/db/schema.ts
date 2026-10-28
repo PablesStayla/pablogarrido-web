@@ -1,4 +1,16 @@
-import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /**
  * Esquema de la base de datos (PostgreSQL/Supabase + Drizzle ORM).
@@ -13,9 +25,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("ADMIN"),
   /** Revocación de sesiones: se incrementa al cambiar la contraseña. */
   sessionEpoch: integer("session_epoch").notNull().default(0),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 export const settings = pgTable("settings", {
@@ -32,9 +42,7 @@ export const settings = pgTable("settings", {
   aboutP1: text("about_p1").notNull(),
   aboutP2: text("about_p2").notNull(),
   aboutP3: text("about_p3").notNull(),
-  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 export const projects = pgTable("projects", {
@@ -46,12 +54,8 @@ export const projects = pgTable("projects", {
   tags: jsonb("tags").$type<string[]>().notNull(),
   featured: boolean("featured").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 export const experience = pgTable("experience", {
@@ -98,9 +102,7 @@ export const messages = pgTable("messages", {
   email: text("email").notNull(),
   body: text("body").notNull(),
   read: boolean("read").notNull().default(false),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Ventanas de rate limiting compartidas entre instancias serverless. */
@@ -129,9 +131,7 @@ export const auditLog = pgTable(
     userAgent: text("user_agent").notNull().default(""),
     /** JSON {before, after} acotado; nunca contraseñas ni tokens. */
     diff: text("diff").notNull().default(""),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("audit_created_idx").on(table.createdAt),
@@ -183,12 +183,8 @@ export const courses = pgTable(
     /** "draft" | "published": solo los publicados se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
 );
@@ -204,12 +200,8 @@ export const lessons = pgTable(
     /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
     contentMd: text("content_md").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("lessons_course_idx").on(table.courseId)],
 );
@@ -230,12 +222,29 @@ export const templates = pgTable(
     /** "draft" | "published": solo las publicadas se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("templates_slug_idx").on(table.slug)],
 );
+
+// El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.
+for (const table of [
+  users,
+  settings,
+  projects,
+  experience,
+  education,
+  certifications,
+  skills,
+  languages,
+  messages,
+  rateLimits,
+  auditLog,
+  analyticsEvents,
+  courses,
+  lessons,
+  templates,
+]) {
+  table.enableRLS();
+}

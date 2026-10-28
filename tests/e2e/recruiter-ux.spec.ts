@@ -4,8 +4,12 @@ import { appReady } from "./helpers";
 test("portada: muestra evidencia verificable y enlaces a ambos casos", async ({ page }) => {
   await appReady(page, "/");
   await expect(page.getByRole("heading", { name: /Menos promesas.*Más evidencia/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Observatorio de procesos industriales" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Minería chilena en datos abiertos" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Observatorio de procesos industriales" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Minería chilena en datos abiertos" }),
+  ).toBeVisible();
   await expect(page.getByText(/datos sintéticos y el caso 02 usa datos públicos/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Examinar los datos abiertos/ })).toHaveAttribute(
     "href",
@@ -48,7 +52,9 @@ test("responsive: portada y caso industrial no desbordan horizontalmente", async
     for (const route of ["/", "/casos/analitica-industrial"]) {
       await appReady(page, route);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(overflow, `${route} a ${width}px tiene desbordamiento horizontal`).toBeLessThanOrEqual(2);
+      expect(overflow, `${route} a ${width}px tiene desbordamiento horizontal`).toBeLessThanOrEqual(
+        2,
+      );
     }
   }
 });

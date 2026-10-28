@@ -48,17 +48,13 @@ export async function consumeRateLimit(
         count: sql`case when ${rateLimits.windowStart} = excluded.window_start then ${rateLimits.count} + 1 else 1 end`,
       },
     })
-    .returning({ count: rateLimits.count })
-    ;
+    .returning({ count: rateLimits.count });
 
   const count = rows[0]?.count ?? 1;
 
   // Purga perezosa: al abrir ventana nueva, limpia las vencidas (índice por window_start).
   if (count === 1) {
-    await db
-      .delete(rateLimits)
-      .where(lt(rateLimits.windowStart, windowStart - windowMs))
-      ;
+    await db.delete(rateLimits).where(lt(rateLimits.windowStart, windowStart - windowMs));
   }
 
   return count <= limit;

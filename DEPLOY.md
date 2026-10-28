@@ -1,11 +1,12 @@
 # Despliegue PEGM — Supabase PostgreSQL + dos proyectos Vercel
 
-**Estado: migración en PR borrador. NO desplegar a producción sin CI y QA.**
+**Estado:** integración validada localmente. Las URLs reales se verifican después
+de cada despliegue; la configuración por sí sola no confirma publicación.
 
 | Proyecto | Root Directory | Dominio |
 |---|---|---|
 | `pablogarrido-web` | `apps/web` | `pablogarrido.vercel.app` |
-| `pegm-admin` (pendiente de creación) | `apps/admin` | alternativa de dominio por validar |
+| `pegm-admin` | `apps/admin` | `pegm-admin.vercel.app` |
 
 Los dos proyectos leen la misma BD **de su entorno**: Supabase preview para
 ambas vistas previas, Supabase producción para ambas versiones finales.
@@ -17,6 +18,7 @@ ambas vistas previas, Supabase producción para ambas versiones finales.
 | Variable | Detalle |
 |---|---|
 | `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
 | `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
 | `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
 | `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
@@ -26,9 +28,9 @@ ambas vistas previas, Supabase producción para ambas versiones finales.
 | `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 <!-- END:docs-sync:env -->
 
-En el frontend: `DATABASE_URL`, `RATE_LIMIT_SECRET` y
+En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
 `NEXT_PUBLIC_SITE_URL`. En admin: `DATABASE_URL`, `AUTH_SECRET`,
-`RATE_LIMIT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, y
+`DATABASE_SSL_CA`, `RATE_LIMIT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, y
 `NEXT_PUBLIC_PUBLIC_SITE_URL`.
 
 `DATABASE_URL` solo debe usarse del lado servidor; verificar accesos mínimos
@@ -53,7 +55,11 @@ y mantener RLS activa en todas las tablas. Jamás exponer password de PG,
 7. Probar la autenticación del panel, revocación, formulario, analítica,
    edición de proyectos y propagación al frontend antes de publicar.
 
-**Bloqueador actual:** no se ha podido generar un lockfile válido ni instalar
-paquetes y verificar compilación en esta sesión. La migración no está aprobada.
+El lockfile y los snapshots se regeneraron y las dos apps compilan. Los proyectos
+Supabase son `pegm-production` y `pegm-preview`; cada app utiliza un rol propio
+sin DDL. El CA público se configura en `DATABASE_SSL_CA` y se verifican certificado
+y hostname. El panel conserva Vercel Authentication además del login propio.
+Los historiales Supabase y Drizzle están sincronizados con los hashes aplicados;
+no reaplicar manualmente las migraciones iniciales.
 Ver [migración](docs/migracion-supabase.md) y
 [arquitectura web/admin](docs/arquitectura-web-admin.md).

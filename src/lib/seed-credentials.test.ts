@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { resolveInitialAdminCredentials, SeedCredentialsError } from "./seed-credentials";
 
 describe("resolveInitialAdminCredentials", () => {
+  it("normaliza el correo inicial igual que el formulario de login", () => {
+    expect(
+      resolveInitialAdminCredentials({ ADMIN_EMAIL: " Pablo@Ejemplo.cl ", ADMIN_PASSWORD: "test" })
+        .email,
+    ).toBe("pablo@ejemplo.cl");
+  });
   it("usa credenciales por defecto fuera de producción", () => {
     expect(resolveInitialAdminCredentials({ NODE_ENV: "development" })).toEqual({
       email: "admin@pablo.cl",

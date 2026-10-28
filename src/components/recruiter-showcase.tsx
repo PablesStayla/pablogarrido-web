@@ -42,7 +42,11 @@ function EvidenceDiagram({ mode }: { mode: "pipeline" | "source" }) {
         ];
 
   return (
-    <div className="evidence-diagram" role="img" aria-label={nodes.map((node) => node.label).join(" → ")}>
+    <div
+      className="evidence-diagram"
+      role="img"
+      aria-label={nodes.map((node) => node.label).join(" → ")}
+    >
       {nodes.map((node, index) => (
         <div className="evidence-diagram-segment" key={node.index}>
           <div className="evidence-node">
@@ -52,7 +56,9 @@ function EvidenceDiagram({ mode }: { mode: "pipeline" | "source" }) {
             <span>{node.label}</span>
           </div>
           {index !== nodes.length - 1 ? (
-            <span className="evidence-flow-arrow" aria-hidden="true">→</span>
+            <span className="evidence-flow-arrow" aria-hidden="true">
+              →
+            </span>
           ) : null}
         </div>
       ))}
@@ -86,8 +92,8 @@ export function RecruiterShowcase() {
           </div>
           <div className="evidence-intro">
             <p>
-              Ingeniería metalúrgica, programación y criterio analítico. Dos casos
-              que puedes abrir, examinar y contrastar con su metodología.
+              Ingeniería metalúrgica, programación y criterio analítico. Dos casos que puedes abrir,
+              examinar y contrastar con su metodología.
             </p>
             <Link className="evidence-inline-link" href="/cv">
               Revisar mi experiencia y formación <span aria-hidden="true">↗</span>
@@ -123,8 +129,8 @@ export function RecruiterShowcase() {
           ))}
         </div>
         <p className="evidence-disclosure">
-          Transparencia: el caso 01 usa datos sintéticos y el caso 02 usa datos públicos
-          del Banco Mundial. Ninguno se presenta como un resultado operacional de una empresa.
+          Transparencia: el caso 01 usa datos sintéticos y el caso 02 usa datos públicos del Banco
+          Mundial. Ninguno se presenta como un resultado operacional de una empresa.
         </p>
       </div>
     </section>

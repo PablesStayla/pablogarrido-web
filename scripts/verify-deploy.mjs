@@ -17,8 +17,14 @@ if (!url) {
 let base;
 try {
   const parsed = new URL(url);
-  if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password ||
-      parsed.search || parsed.hash || parsed.pathname !== "/") {
+  if (
+    !["https:", "http:"].includes(parsed.protocol) ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.pathname !== "/"
+  ) {
     throw new Error("se requiere una URL raíz HTTP(S), sin credenciales, ruta ni parámetros");
   }
   base = parsed.origin;
@@ -84,7 +90,8 @@ await comprobar("Caso industrial identifica datos sintéticos", async () => {
   if (r.status !== 200) return `HTTP ${r.status}`;
   const html = await r.text();
   return html.includes("100 % sintética") && html.includes("De datos operacionales")
-    ? true : "falta procedencia o título del caso";
+    ? true
+    : "falta procedencia o título del caso";
 });
 
 await comprobar("Caso de datos abiertos atribuye fuente oficial", async () => {
@@ -92,7 +99,8 @@ await comprobar("Caso de datos abiertos atribuye fuente oficial", async () => {
   if (r.status !== 200) return `HTTP ${r.status}`;
   const html = await r.text();
   return html.includes("Banco Mundial") && html.includes("TX.VAL.MMTL.ZS.UN")
-    ? true : "no se encontró la atribución del Banco Mundial";
+    ? true
+    : "no se encontró la atribución del Banco Mundial";
 });
 
 for (const ruta of [
@@ -121,8 +129,13 @@ await comprobar("JSON-LD (schema.org) presente", async () => {
 await comprobar("Sitemap lista las rutas públicas", async () => {
   const xml = await (await pedir("/sitemap.xml")).text();
   const rutas = [
-    "", "/en", "/cv", "/proyectos", "/laboratorio",
-    "/casos/analitica-industrial", "/indicadores-mineros",
+    "",
+    "/en",
+    "/cv",
+    "/proyectos",
+    "/laboratorio",
+    "/casos/analitica-industrial",
+    "/indicadores-mineros",
   ];
   const faltan = rutas.filter((r) => !xml.includes(`${base}${r}<`));
   return faltan.length === 0 ? true : `faltan: ${faltan.join(", ")}`;

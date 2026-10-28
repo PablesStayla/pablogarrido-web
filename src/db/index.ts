@@ -1,5 +1,5 @@
-import { Pool } from "pg";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "./schema";
 import { seedIfEmpty } from "./seed";
 
@@ -17,14 +17,28 @@ let dbPromise: Promise<Db> | undefined;
 function getConnectionUrl(): string {
   const url = process.env.DATABASE_URL;
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
-    throw new Error("DATABASE_URL (PostgreSQL/Supabase) es obligatoria. Configura el entorno antes de iniciar la aplicación.");
+    throw new Error(
+      "DATABASE_URL (PostgreSQL/Supabase) es obligatoria. Configura el entorno antes de iniciar la aplicación.",
+    );
   }
-  return url;
+  const parsed = new URL(url);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  const mode = parsed.searchParams.get("sslmode");
+  if (!local && mode && mode !== "verify-full") {
+    throw new Error("La base remota requiere TLS con verificación completa (sslmode=verify-full).");
+  }
+  // pg interpreta estos parámetros después de las opciones TLS; el CA se configura aquí.
+  for (const key of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey"])
+    parsed.searchParams.delete(key);
+  return parsed.toString();
 }
 
 async function initialize(): Promise<Db> {
+  const connectionString = getConnectionUrl();
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname);
   const pool = new Pool({
-    connectionString: getConnectionUrl(),
+    connectionString,
+    ssl: local ? false : { rejectUnauthorized: true, ca: process.env.DATABASE_SSL_CA || undefined },
     max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,

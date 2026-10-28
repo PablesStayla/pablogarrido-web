@@ -48,9 +48,7 @@ export function annualChanges(observations: MiningObservation[]): AnnualChange[]
     const prior = observations[index - 1];
     return {
       ...entry,
-      changePp: prior && prior.year === entry.year - 1
-        ? entry.percentage - prior.percentage
-        : null,
+      changePp: prior && prior.year === entry.year - 1 ? entry.percentage - prior.percentage : null,
     };
   });
 }
