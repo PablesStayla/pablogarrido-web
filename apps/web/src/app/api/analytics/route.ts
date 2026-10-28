@@ -121,8 +121,8 @@ export async function POST(request: NextRequest) {
           .onConflictDoUpdate({
             target: analyticsEvents.id,
             set: {
-              activeSeconds: sql`max(${analyticsEvents.activeSeconds}, ${event.activeSeconds})`,
-              scrollDepth: sql`max(${analyticsEvents.scrollDepth}, ${event.scrollDepth})`,
+              activeSeconds: sql`greatest(${analyticsEvents.activeSeconds}, ${event.activeSeconds})`,
+              scrollDepth: sql`greatest(${analyticsEvents.scrollDepth}, ${event.scrollDepth})`,
               value: event.value,
               updatedAt: now,
             },

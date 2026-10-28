@@ -23,7 +23,7 @@ import * as t from "./schema";
  */
 export async function seedIfEmpty(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
-    const existing = await tx.select({ id: t.users.id }).from(t.users).limit(1).all();
+    const existing = await tx.select({ id: t.users.id }).from(t.users).limit(1);
     if (existing.length > 0) return;
 
     const { email, password } = resolveInitialAdminCredentials();
@@ -31,7 +31,7 @@ export async function seedIfEmpty(db: Db): Promise<void> {
     await tx
       .insert(t.users)
       .values({ email, name: site.name, passwordHash: await hashPassword(password) })
-      .run();
+      ;
 
     await tx
       .insert(t.settings)
@@ -50,27 +50,27 @@ export async function seedIfEmpty(db: Db): Promise<void> {
         aboutP2: about.paragraphs[1] ?? "",
         aboutP3: about.paragraphs[2] ?? "",
       })
-      .run();
+      ;
 
     await tx
       .insert(t.projects)
       .values(projects.map((project, index) => ({ ...project, sortOrder: index })))
-      .run();
+      ;
 
     await tx
       .insert(t.experience)
       .values(experience.map((item, index) => ({ ...item, sortOrder: index })))
-      .run();
+      ;
 
     await tx
       .insert(t.education)
       .values(education.map((item, index) => ({ ...item, sortOrder: index })))
-      .run();
+      ;
 
     await tx
       .insert(t.certifications)
       .values(certifications.map((name, index) => ({ name, sortOrder: index })))
-      .run();
+      ;
 
     await tx
       .insert(t.skills)
@@ -86,15 +86,15 @@ export async function seedIfEmpty(db: Db): Promise<void> {
           sortOrder: index,
         })),
       ])
-      .run();
+      ;
 
     await tx
       .insert(t.languages)
       .values(languages.map((item, index) => ({ ...item, sortOrder: index })))
-      .run();
+      ;
 
     if (sampleMessages.length > 0) {
-      await tx.insert(t.messages).values(sampleMessages).run();
+      await tx.insert(t.messages).values(sampleMessages);
     }
 
     // Cursos de ejemplo: las lecciones referencian el primer curso sembrado
@@ -103,7 +103,7 @@ export async function seedIfEmpty(db: Db): Promise<void> {
       .insert(t.courses)
       .values(seedCourses.map((course, index) => ({ ...course, sortOrder: index })))
       .returning({ id: t.courses.id })
-      .all();
+      ;
 
     const seededCourse = seededCourses[0];
     if (seededCourse && seedLessons.length > 0) {
@@ -116,13 +116,13 @@ export async function seedIfEmpty(db: Db): Promise<void> {
             sortOrder: index,
           })),
         )
-        .run();
+        ;
     }
 
     await tx
       .insert(t.templates)
       .values(seedTemplates.map((template, index) => ({ ...template, sortOrder: index })))
-      .run();
+      ;
 
     await tx
       .insert(t.auditLog)
@@ -133,6 +133,6 @@ export async function seedIfEmpty(db: Db): Promise<void> {
         detail: "Contenido inicial sembrado desde src/lib/content.ts",
         event: "system.seed",
       })
-      .run();
+      ;
   });
 }

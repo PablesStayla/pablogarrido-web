@@ -42,7 +42,7 @@ export async function audit(entry: AuditEntry): Promise<void> {
           )
         : "",
     })
-    .run();
+    ;
 }
 
 /** Retención de 365 días (purga perezosa; se invoca en el login y al leer auditoría). */
@@ -51,5 +51,5 @@ export async function purgeOldAuditLog(): Promise<void> {
   await db
     .delete(auditLog)
     .where(lt(auditLog.createdAt, new Date(Date.now() - RETENTION_MS)))
-    .run();
+    ;
 }

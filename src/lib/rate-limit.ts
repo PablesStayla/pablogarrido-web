@@ -10,8 +10,12 @@ import { rateLimits } from "@/db/schema";
  */
 
 export function rateLimitKey(scope: string, value: string): string {
-  const secret = process.env.AUTH_SECRET ?? "secreto-de-desarrollo-cambiar-en-produccion";
-  return createHmac("sha256", secret).update(`${scope}:${value}`).digest("hex");
+  const secret = process.env.RATE_LIMIT_SECRET ?? process.env.AUTH_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("RATE_LIMIT_SECRET es obligatoria para rate-limit en producción");
+  }
+  const key = secret ?? "solo-para-pruebas-locales";
+  return createHmac("sha256", key).update(`${scope}:${value}`).digest("hex");
 }
 
 /** IP del cliente a partir de las cabeceras del proxy (Vercel). */
@@ -45,7 +49,7 @@ export async function consumeRateLimit(
       },
     })
     .returning({ count: rateLimits.count })
-    .all();
+    ;
 
   const count = rows[0]?.count ?? 1;
 
@@ -54,7 +58,7 @@ export async function consumeRateLimit(
     await db
       .delete(rateLimits)
       .where(lt(rateLimits.windowStart, windowStart - windowMs))
-      .run();
+      ;
   }
 
   return count <= limit;
@@ -63,5 +67,5 @@ export async function consumeRateLimit(
 /** Limpia el contador (p. ej. tras un login exitoso). */
 export async function resetRateLimit(key: string): Promise<void> {
   const db = await getDb();
-  await db.delete(rateLimits).where(eq(rateLimits.key, key)).run();
+  await db.delete(rateLimits).where(eq(rateLimits.key, key));
 }

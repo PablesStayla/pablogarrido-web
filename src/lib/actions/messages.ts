@@ -16,13 +16,13 @@ export async function toggleMessageRead(formData: FormData) {
   if (!id) redirect("/admin/mensajes");
 
   const db = await getDb();
-  const row = (await db.select().from(messages).where(eq(messages.id, id)).limit(1).all())[0];
+  const row = (await db.select().from(messages).where(eq(messages.id, id)).limit(1))[0];
   if (row) {
     await db
       .update(messages)
       .set({ read: not(messages.read) })
       .where(eq(messages.id, id))
-      .run();
+      ;
     await audit({
       userEmail: user.email,
       action: row.read ? "marcó como no leído" : "marcó como leído",
@@ -44,7 +44,7 @@ export async function deleteMessage(formData: FormData) {
   const id = Number(formData.get("id"));
   if (id) {
     const db = await getDb();
-    await db.delete(messages).where(eq(messages.id, id)).run();
+    await db.delete(messages).where(eq(messages.id, id));
     await audit({
       userEmail: user.email,
       action: "eliminó",

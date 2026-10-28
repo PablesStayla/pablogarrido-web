@@ -40,7 +40,7 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
 
   try {
     const db = await getDb();
-    await db.insert(messages).values({ name, email, body }).run();
+    await db.insert(messages).values({ name, email, body });
   } catch {
     return {
       error: "No se pudo enviar el mensaje en este momento. Escríbeme directo a mi correo.",

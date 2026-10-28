@@ -38,9 +38,9 @@ export async function saveCourse(formData: FormData) {
   const db = await getDb();
   if (id) {
     const before = (
-      await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1).all()
+      await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1)
     )[0];
-    await db.update(t.courses).set(values).where(eq(t.courses.id, id)).run();
+    await db.update(t.courses).set(values).where(eq(t.courses.id, id));
     await audit({
       userEmail: user.email,
       action: "actualizó",
@@ -51,7 +51,7 @@ export async function saveCourse(formData: FormData) {
       after: values,
     });
   } else {
-    await db.insert(t.courses).values(values).run();
+    await db.insert(t.courses).values(values);
     await audit({
       userEmail: user.email,
       action: "creó",
@@ -70,10 +70,10 @@ export async function deleteCourse(formData: FormData) {
   const user = await requireAdminSession();
   const id = idOrThrow(formData, "/admin/cursos");
   const db = await getDb();
-  const before = (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1).all())[0];
+  const before = (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1))[0];
   // Sin claves foráneas en la BD: las lecciones del curso se borran a mano primero.
-  await db.delete(t.lessons).where(eq(t.lessons.courseId, id)).run();
-  await db.delete(t.courses).where(eq(t.courses.id, id)).run();
+  await db.delete(t.lessons).where(eq(t.lessons.courseId, id));
+  await db.delete(t.courses).where(eq(t.courses.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -111,9 +111,9 @@ export async function saveLesson(formData: FormData) {
   const db = await getDb();
   if (id) {
     const before = (
-      await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1).all()
+      await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1)
     )[0];
-    await db.update(t.lessons).set(values).where(eq(t.lessons.id, id)).run();
+    await db.update(t.lessons).set(values).where(eq(t.lessons.id, id));
     await audit({
       userEmail: user.email,
       action: "actualizó",
@@ -124,7 +124,7 @@ export async function saveLesson(formData: FormData) {
       after: values,
     });
   } else {
-    await db.insert(t.lessons).values(values).run();
+    await db.insert(t.lessons).values(values);
     await audit({
       userEmail: user.email,
       action: "creó",
@@ -148,8 +148,8 @@ export async function deleteLesson(formData: FormData) {
     redirect("/admin/cursos?error=invalid");
   }
   const db = await getDb();
-  const before = (await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1).all())[0];
-  await db.delete(t.lessons).where(eq(t.lessons.id, id)).run();
+  const before = (await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1))[0];
+  await db.delete(t.lessons).where(eq(t.lessons.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -187,9 +187,9 @@ export async function saveTemplate(formData: FormData) {
   const db = await getDb();
   if (id) {
     const before = (
-      await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1).all()
+      await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1)
     )[0];
-    await db.update(t.templates).set(values).where(eq(t.templates.id, id)).run();
+    await db.update(t.templates).set(values).where(eq(t.templates.id, id));
     await audit({
       userEmail: user.email,
       action: "actualizó",
@@ -200,7 +200,7 @@ export async function saveTemplate(formData: FormData) {
       after: values,
     });
   } else {
-    await db.insert(t.templates).values(values).run();
+    await db.insert(t.templates).values(values);
     await audit({
       userEmail: user.email,
       action: "creó",
@@ -220,9 +220,9 @@ export async function deleteTemplate(formData: FormData) {
   const id = idOrThrow(formData, "/admin/plantillas");
   const db = await getDb();
   const before = (
-    await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1).all()
+    await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1)
   )[0];
-  await db.delete(t.templates).where(eq(t.templates.id, id)).run();
+  await db.delete(t.templates).where(eq(t.templates.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
