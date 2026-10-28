@@ -42,3 +42,9 @@ next-env.d.ts
 
 # fuente privada; se publica únicamente el CV profesional de public/
 /CV_Master_Pablo_Garrido.pdf
+
+# Backups de migración locales y privados
+/data/*.json
+/data/*.jsonl
+/data/*.sqlite
+/data/*.sqlite3
