@@ -115,7 +115,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 - Entornos sin acceso al CDN de Playwright (sandboxes): definir `PLAYWRIGHT_CHROMIUM_EXECUTABLE` con la ruta de un binario Chromium compatible (misma versión mayor) — el config lo inyecta como `executablePath`.
 - Tras `page.goto` en dev, esperar hidratación antes de interactuar: helper `appReady()` (`networkidle`).
 - Para ejercer la validación Zod del **servidor**, saltar la nativa del navegador: helper `submitBypassingNativeValidation()`.
-- Cambios en la BD que deban verse en páginas públicas: confiar en la revalidación on-demand (`revalidatePath` en las server actions) — no añadir polling.
+- Cambios en el panel y la web: son dos despliegues independientes; las rutas públicas editables son dinámicas (`revalidate = 0`) para evitar caché obsoleta. No asumir que `revalidatePath` en admin invalida la web.
 
 ## Harness multiagente
 

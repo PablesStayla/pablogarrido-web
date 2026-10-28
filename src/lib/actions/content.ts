@@ -28,13 +28,6 @@ import {
  * Todas exigen sesión válida y dejan registro en la auditoría.
  */
 
-function refreshPublicPages() {
-  revalidatePath("/");
-  revalidatePath("/cv");
-  revalidatePath("/proyectos");
-  revalidatePath("/cursos");
-}
-
 // ── Ajustes del sitio ───────────────────────────────────────────────────────
 
 export async function saveSettings(formData: FormData) {
@@ -70,7 +63,6 @@ export async function saveSettings(formData: FormData) {
     before,
     after: values,
   });
-  refreshPublicPages();
   revalidatePath("/admin/ajustes");
   redirect("/admin/ajustes?saved=1");
 }
@@ -169,7 +161,6 @@ export async function saveProject(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/proyectos");
   redirect("/admin/proyectos?saved=1");
 }
@@ -190,7 +181,6 @@ export async function deleteProject(formData: FormData) {
     event: "content.delete_project",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/proyectos");
   redirect("/admin/proyectos?deleted=1");
 }
@@ -240,7 +230,6 @@ export async function saveExperience(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/experiencia");
   redirect("/admin/experiencia?saved=1");
 }
@@ -261,7 +250,6 @@ export async function deleteExperience(formData: FormData) {
     event: "content.delete_experience",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/experiencia");
   redirect("/admin/experiencia?deleted=1");
 }
@@ -311,7 +299,6 @@ export async function saveEducation(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?saved=1");
 }
@@ -332,7 +319,6 @@ export async function deleteEducation(formData: FormData) {
     event: "content.delete_education",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?deleted=1");
 }
@@ -383,7 +369,6 @@ export async function saveCertification(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?saved=1");
 }
@@ -404,7 +389,6 @@ export async function deleteCertification(formData: FormData) {
     event: "content.delete_certification",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?deleted=1");
 }
@@ -452,7 +436,6 @@ export async function saveLanguage(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?saved=1");
 }
@@ -473,7 +456,6 @@ export async function deleteLanguage(formData: FormData) {
     event: "content.delete_language",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/educacion");
   redirect("/admin/educacion?deleted=1");
 }
@@ -519,7 +501,6 @@ export async function saveSkill(formData: FormData) {
     });
   }
 
-  refreshPublicPages();
   revalidatePath("/admin/habilidades");
   redirect("/admin/habilidades?saved=1");
 }
@@ -538,7 +519,6 @@ export async function deleteSkill(formData: FormData) {
     event: "content.delete_skill",
     before,
   });
-  refreshPublicPages();
   revalidatePath("/admin/habilidades");
   redirect("/admin/habilidades?deleted=1");
 }

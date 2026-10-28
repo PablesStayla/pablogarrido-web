@@ -63,8 +63,6 @@ export async function saveCourse(formData: FormData) {
   }
 
   revalidatePath("/admin/cursos");
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect("/admin/cursos?saved=1");
 }
 
@@ -86,8 +84,6 @@ export async function deleteCourse(formData: FormData) {
   });
 
   revalidatePath("/admin/cursos");
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect("/admin/cursos?deleted=1");
 }
 
@@ -141,8 +137,6 @@ export async function saveLesson(formData: FormData) {
 
   revalidatePath("/admin/cursos");
   revalidatePath(`/admin/cursos/${courseId}`);
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect(`/admin/cursos/${courseId}?saved=1`);
 }
 
@@ -167,8 +161,6 @@ export async function deleteLesson(formData: FormData) {
 
   revalidatePath("/admin/cursos");
   revalidatePath(`/admin/cursos/${courseId}`);
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect(`/admin/cursos/${courseId}?deleted=1`);
 }
 
@@ -220,8 +212,6 @@ export async function saveTemplate(formData: FormData) {
   }
 
   revalidatePath("/admin/plantillas");
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect("/admin/plantillas?saved=1");
 }
 
@@ -243,7 +233,5 @@ export async function deleteTemplate(formData: FormData) {
   });
 
   revalidatePath("/admin/plantillas");
-  revalidatePath("/");
-  revalidatePath("/cursos");
   redirect("/admin/plantillas?deleted=1");
 }

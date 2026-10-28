@@ -117,7 +117,7 @@ disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 
 ### Panel de administración (`/admin`)
 - Autenticación propia: **scrypt** (hash) + **JWT HS256** en cookie `HttpOnly`
-  + proxy Edge de Next 16 (`src/proxy.ts`) que protege todas las rutas de `/admin`
+  + proxy Edge de Next 16 (`apps/admin/src/proxy.ts`) que protege todas las rutas de `/admin`
 - **Dashboard** con estadísticas, últimos mensajes y actividad
 - CRUD completo: proyectos, experiencia, educación, certificaciones,
   idiomas, habilidades y ajustes del sitio (identidad, contacto, "sobre mí")
