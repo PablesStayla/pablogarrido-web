@@ -19,3 +19,15 @@ Objetivo: integrar portafolio, calidad, separación de aplicaciones y PostgreSQL
 - La skill docs-sync referida en AGENTS no existe. Se usa `scripts/docs-sync.mjs` y su comprobación.
 - Vercel: equipo `pegm`, dominio público existente `pablogarrido.vercel.app`.
 - El usuario autorizó bases PEGM separadas en la organización seleccionada. Creación informada: US$0/mes.
+
+## Validación y publicación
+
+- 240 pruebas Vitest, 46 E2E y 7 pruebas Python pasaron. Lint, tipos, documentación, aislamiento, harness, scripts, auditoría y builds de ambas apps en verde localmente.
+- Supabase producción y preview activos, con roles de runtime separados, TLS verificado, RLS en las 15 tablas y sin avisos del asesor de seguridad.
+- Web y admin publicados por separado en Vercel; ambos builds remotos terminados.
+- Smoke test de la web de producción en verde: rutas, PDF, casos, artefactos, OG, sitemap, robots, JSON-LD, headers y `/admin` 404.
+- Flujo navegador → función Vercel → Supabase verificado: consentimiento registra pageview/rendimiento con país aproximado CL, y el formulario guarda una consulta marcada como prueba técnica (correo example.invalid, sin envío de email).
+- Revisión visual: retirado el enlace público a la antigua ruta admin; correo público corregido según la primera página del CV maestro.
+- GitHub Actions no inició jobs por facturación/límite de gasto (run 40760643525). PR #45 abierto; no se integra a main sin CI verde.
+- Login y analítica comprobados contra preview desde los builds locales. La prueba interactiva del panel alojado queda a la espera de la sesión Vercel del propietario; el conector no puede crear accesos protegidos (403).
+- No se atribuyen puntuaciones Lighthouse, auditoría WCAG exhaustiva ni prueba de restauración de backups.

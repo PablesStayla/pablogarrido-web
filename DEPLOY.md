@@ -1,12 +1,19 @@
 # Despliegue PEGM — Supabase PostgreSQL + dos proyectos Vercel
 
-**Estado:** integración validada localmente. Las URLs reales se verifican después
-de cada despliegue; la configuración por sí sola no confirma publicación.
+**Estado (28-10-2026):** web y panel publicados como proyectos independientes.
+La web pasó el smoke test remoto de rutas, CV, artefactos, OG, sitemap, JSON-LD,
+aislamiento y headers de seguridad. El panel conserva Vercel Authentication;
+su login y analítica se comprobaron localmente contra Supabase preview.
+La comprobación interactiva en producción requiere la sesión Vercel del propietario.
+
+GitHub Actions no inició los jobs del [PR #45](https://github.com/PablesStayla/PEGM-web/pull/45)
+por facturación/límite de gasto de la cuenta. Los gates se ejecutaron localmente;
+el PR permanece abierto y no se integra a `main` hasta recuperar CI en verde.
 
 | Proyecto | Root Directory | Dominio |
 |---|---|---|
-| `pablogarrido-web` | `apps/web` | `pablogarrido.vercel.app` |
-| `pegm-admin` | `apps/admin` | `pegm-admin.vercel.app` |
+| `pablogarrido-web` | `apps/web` | [pablogarrido.vercel.app](https://pablogarrido.vercel.app) |
+| `pegm-admin` | `apps/admin` | [pegm-admin.vercel.app](https://pegm-admin.vercel.app) |
 
 Los dos proyectos leen la misma BD **de su entorno**: Supabase preview para
 ambas vistas previas, Supabase producción para ambas versiones finales.

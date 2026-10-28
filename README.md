@@ -18,6 +18,10 @@ proyectos, laboratorio y panel siguen en español. Antes de publicar, configurar
 dominio en `NEXT_PUBLIC_SITE_URL` y las variables de producción de [DEPLOY.md](./DEPLOY.md).
 El enlace de LinkedIn se oculta hasta introducir la URL real en Ajustes.
 
+Despliegues independientes: [web pública](https://pablogarrido.vercel.app) y
+[panel privado](https://pegm-admin.vercel.app). Estado de validación y limitaciones
+en [DEPLOY.md](./DEPLOY.md).
+
 El monorepositorio tiene aplicaciones independientes de frontend y panel con una capa de datos compartida. No hay servicios
 de analítica ni IA de pago activados por defecto.
 
