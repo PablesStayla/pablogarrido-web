@@ -134,12 +134,9 @@ await comprobar("robots.txt bloquea /admin y anuncia sitemap", async () => {
   return txt.includes("Sitemap:") ? true : "no referencia el sitemap";
 });
 
-await comprobar("Panel protegido (redirect a login)", async () => {
+await comprobar("La web no publica /admin", async () => {
   const r = await pedir("/admin", { redirect: "manual" });
-  const ubicacion = r.headers.get("location") ?? "";
-  return [301, 302, 307, 308].includes(r.status) && ubicacion.includes("/admin/login")
-    ? true
-    : `HTTP ${r.status} → ${ubicacion || "(sin redirect)"}`;
+  return r.status === 404 ? true : `esperado 404, recibido HTTP ${r.status}`;
 });
 
 await comprobar("Headers de seguridad activos", async () => {

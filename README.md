@@ -18,12 +18,18 @@ proyectos, laboratorio y panel siguen en español. Antes de publicar, configurar
 dominio en `NEXT_PUBLIC_SITE_URL` y las variables de producción de [DEPLOY.md](./DEPLOY.md).
 El enlace de LinkedIn se oculta hasta introducir la URL real en Ajustes.
 
-El sitio conserva el panel y el formulario con SQLite local/Turso. No hay servicios
+El monorepositorio tiene aplicaciones independientes de frontend y panel con una capa de datos compartida. No hay servicios
 de analítica ni IA de pago activados por defecto.
 
 Sitio web personal, portafolio y **laboratorio metalúrgico interactivo** de
 **Pablo**, Ingeniero Civil Metalúrgico (Concepción, Chile) — con **panel de
 administración completo** para editar todo el contenido sin tocar código.
+
+## Arquitectura web y administración
+
+Las rutas públicas están en `apps/web` y el administrador en `apps/admin`.
+Consulta [docs/arquitectura-web-admin.md](docs/arquitectura-web-admin.md).
+Los cambios están en un PR borrador; las verificaciones CI siguen pendientes.
 
 ## Calidad integral y estado de validación
 
@@ -144,30 +150,17 @@ Fuentes: **Fraunces** (serif) + **Inter** — autoalojadas con `@fontsource`.
 ## 📁 Estructura
 
 ```
-├── src/
-│   ├── app/
-│   │   ├── (site)/            # Sitio público (layout con header/footer/paleta)
-│   │   │   ├── page.tsx       # Portada
-│   │   │   ├── cv/            # CV
-│   │   │   ├── proyectos/     # Portafolio
-│   │   │   └── laboratorio/   # Herramientas interactivas
-│   │   ├── admin/
-│   │   │   ├── (auth)/login/  # Inicio de sesión
-│   │   │   └── (panel)/       # Panel protegido (dashboard, CRUD, mensajes…)
-│   │   ├── layout.tsx         # Raíz: fuentes, tema, metadata
-│   │   ├── robots.ts · sitemap.ts
-│   ├── components/            # UI pública + admin + lab/ (4 herramientas)
-│   ├── db/                    # Esquema Drizzle, conexión libSQL/Turso y semilla
-│   ├── lib/
-│   │   ├── content.ts         # ⭐ Contenido inicial (semilla)
-│   │   ├── data.ts            # Consultas (con degradación elegante si no hay DB)
-│   │   ├── actions/           # Server Actions (auth, contenido, mensajes)
-│   │   ├── auth.ts            # JWT (compatible Edge) · password.ts (scrypt)
-│   │   └── slug.ts
-│   └── proxy.ts               # Protección de /admin (proxy Edge)
-├── drizzle/                   # Migraciones SQL
-├── data/site.db               # Base de datos (gitignored, se auto-crea)
-└── scripts/                   # Utilidades Node (DB, E2E, CV, deploy, docs-sync)
+apps/
+  web/src/app/         # Next.js público · páginas, SEO, analítica
+  admin/src/app/admin/ # Next.js privado · login, dashboard, editores
+  admin/src/proxy.ts    # Protección de sesión
+src/
+  components/          # React, UI y laboratorio compartidos
+  db/                  # Drizzle/Turso y semilla del administrador
+  lib/                 # Consultas, acciones y validaciones compartidas
+  styles/              # CSS compartido
+drizzle/               # Migraciones originales; copias verificadas en cada app
+scripts/               # Checks, E2E y despliegue
 ```
 
 ## 🚀 Desarrollo
@@ -191,13 +184,13 @@ Más comandos del proyecto:
 <!-- BEGIN:docs-sync:commands -->
 | Comando | Descripción |
 |---|---|
-| `pnpm dev` | Servidor de desarrollo en :3000 (Turbopack) |
-| `pnpm build` | Build de producción (Next.js) |
+| `pnpm dev` | Servidor público de desarrollo en :3000 |
+| `pnpm build` | Compilar por separado ambas aplicaciones Next.js |
 | `pnpm start` | Servidor de producción en :3000 |
-| `pnpm type-check` | TypeScript estricto (tsc --noEmit) |
+| `pnpm type-check` | TypeScript estricto en web y admin |
 | `pnpm test` | Pruebas unitarias (Vitest) |
 | `pnpm test:watch` | Pruebas unitarias en modo watch |
-| `pnpm lint` | Biome: lint + formato (src, scripts, tests) |
+| `pnpm lint` | Biome: lint + formato (src, apps, scripts, tests) |
 | `pnpm lint:fix` | Biome con corrección automática |
 | `pnpm format` | Biome: solo formato |
 | `pnpm check:agents` | Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm) |
@@ -207,11 +200,13 @@ Más comandos del proyecto:
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Regenerar la DB local con datos semilla |
-| `pnpm test:e2e` | Suite E2E (Playwright, puerto 3100, BD aislada) |
+| `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
+| `pnpm dev:admin` | Servidor administrativo en :3001 |
+| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 <!-- END:docs-sync:commands -->
 
 ### Variables de entorno (`.env.local`)
@@ -225,10 +220,10 @@ Más comandos del proyecto:
 ## ✏️ Cómo editar el contenido
 
 - **Desde el panel** (`/admin`): todo el contenido se guarda en la base de
-  datos y se refleja en el sitio público de inmediato (revalidación on-demand).
+  datos y se refleja en el frontend cuando vence su revalidación temporal; no existe invalidación inmediata entre apps.
 - **Contenido inicial** (usado para sembrar la DB y como respaldo si la DB no
   está disponible): `src/lib/content.ts`.
-- **Colores/tema**: bloque `@theme` y `.dark` en `src/app/globals.css`.
+- **Colores/tema**: bloque `@theme` y `.dark` en `src/styles/globals.css`.
 
 ## 🔒 Notas de seguridad y despliegue
 

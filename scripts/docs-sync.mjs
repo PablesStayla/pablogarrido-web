@@ -63,7 +63,7 @@ export const SCRIPT_DOCS = {
   "type-check": "TypeScript estricto en web y admin",
   test: "Pruebas unitarias (Vitest)",
   "test:watch": "Pruebas unitarias en modo watch",
-  lint: "Biome: lint + formato (src, scripts, tests)",
+  lint: "Biome: lint + formato (src, apps, scripts, tests)",
   "lint:fix": "Biome con corrección automática",
   format: "Biome: solo formato",
   "check:agents": "Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm)",

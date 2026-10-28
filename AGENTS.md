@@ -31,7 +31,7 @@ Versiones vigentes (generadas desde `package.json`):
 | scrypt | — | Hash de contraseñas sin dependencias (Node crypto) |
 <!-- END:docs-sync:stack -->
 
-- El tema vive en `src/app/globals.css` (`@theme` + `.dark`, variables CSS).
+- El tema vive en `src/styles/globals.css` (`@theme` + `.dark`, variables CSS).
 - **pnpm** — nunca npm/yarn (gestor fijado en `packageManager`). Sin monorepo ni turbo.
 
 ## Comandos
@@ -39,13 +39,13 @@ Versiones vigentes (generadas desde `package.json`):
 <!-- BEGIN:docs-sync:commands -->
 | Comando | Descripción |
 |---|---|
-| `pnpm dev` | Servidor de desarrollo en :3000 (Turbopack) |
-| `pnpm build` | Build de producción (Next.js) |
+| `pnpm dev` | Servidor público de desarrollo en :3000 |
+| `pnpm build` | Compilar por separado ambas aplicaciones Next.js |
 | `pnpm start` | Servidor de producción en :3000 |
-| `pnpm type-check` | TypeScript estricto (tsc --noEmit) |
+| `pnpm type-check` | TypeScript estricto en web y admin |
 | `pnpm test` | Pruebas unitarias (Vitest) |
 | `pnpm test:watch` | Pruebas unitarias en modo watch |
-| `pnpm lint` | Biome: lint + formato (src, scripts, tests) |
+| `pnpm lint` | Biome: lint + formato (src, apps, scripts, tests) |
 | `pnpm lint:fix` | Biome con corrección automática |
 | `pnpm format` | Biome: solo formato |
 | `pnpm check:agents` | Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm) |
@@ -55,11 +55,13 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Regenerar la DB local con datos semilla |
-| `pnpm test:e2e` | Suite E2E (Playwright, puerto 3100, BD aislada) |
+| `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
+| `pnpm dev:admin` | Servidor administrativo en :3001 |
+| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 <!-- END:docs-sync:commands -->
 
 Antes de commitear deben quedar en verde: `lint`, `type-check`, `test` y `docs:check`.
@@ -88,6 +90,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 | `TURSO_DATABASE_URL` | URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`) |
 | `TURSO_AUTH_TOKEN` | Token de Turso (acompaña a `TURSO_DATABASE_URL`) |
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD); solo producción |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública utilizada por el panel para enlazar al portafolio |
 <!-- END:docs-sync:env -->
 
 ## Convenciones de código
@@ -127,7 +130,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 - Guía completa de despliegue: **[DEPLOY.md](./DEPLOY.md)** (Vercel + Turso, ~15 min, $0).
 - `AUTH_SECRET` es **obligatoria** en producción: `src/lib/auth.ts` lanza a propósito si falta. No suavizar ese guard.
 - `NEXT_PUBLIC_SITE_URL` alimenta sitemap, robots, canonical, OG y JSON-LD (`src/lib/site.ts`). En local tiene default; en Vercel debe definirse.
-- Imagen OG (`src/app/opengraph-image.tsx`): satori **no soporta woff2** — Fraunces va embebida en base64 (`src/app/og-font.ts`). Regla de satori: todo `<div>` con más de un hijo necesita `display` explícito.
+- Imagen OG (`apps/web/src/app/opengraph-image.tsx`): satori **no soporta woff2** — Fraunces va embebida en base64 (`apps/web/src/app/og-font.ts`). Regla de satori: todo `<div>` con más de un hijo necesita `display` explícito.
 - Headers de seguridad HTTP solo se activan en build de producción (`next.config.ts`) — no esperarlos en `next dev`.
 
 <!-- BEGIN:nextjs-agent-rules -->

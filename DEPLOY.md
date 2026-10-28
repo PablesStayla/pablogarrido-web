@@ -1,4 +1,22 @@
-# 🚀 Guía de despliegue (Vercel + Turso)
+# Guía de despliegue separado: frontend y administración
+
+**Arquitectura de dos proyectos, no fusionada ni validada para producción.**
+
+| Proyecto Vercel | Root Directory | Dominio |
+| --- | --- | --- |
+| `pablogarrido-web` | `apps/web` | `pablogarrido.vercel.app` |
+| `pegm-admin` (por crear) | `apps/admin` | `pegm-admin.vercel.app` |
+
+Configurar la base de datos Turso **de pruebas separada de producción** en
+ambas aplicaciones. Solo el proyecto privado necesita `AUTH_SECRET`,
+`ADMIN_EMAIL` y `ADMIN_PASSWORD`; `pegm-admin` también define
+`NEXT_PUBLIC_PUBLIC_SITE_URL=https://pablogarrido.vercel.app`.
+El proyecto público define `NEXT_PUBLIC_SITE_URL=https://pablogarrido.vercel.app`.
+No usar la base de producción en previews. Conservar Deployment Protection.
+Primero ejecutar `pnpm check:split`, tipos, build y E2E, y examinar el
+preview de ambas apps. Consultar [docs/arquitectura-web-admin.md](docs/arquitectura-web-admin.md).
+
+## Manual anterior (referencia histórica, no seguir para instalar una sola app)
 
 **Estado de esta iteración: despliegue pendiente de validación.** El sitio
 implementa migraciones y semilla, persistencia remota con Turso y pruebas
@@ -51,6 +69,7 @@ git push origin main
 | `TURSO_DATABASE_URL` | URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`) |
 | `TURSO_AUTH_TOKEN` | Token de Turso (acompaña a `TURSO_DATABASE_URL`) |
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD); solo producción |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública utilizada por el panel para enlazar al portafolio |
 <!-- END:docs-sync:env -->
 
 3. Deploy. En el primer arranque el sitio aplica las migraciones y siembra el
