@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { openCommandPalette } from "@/components/command-palette";
 import { Icon, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,6 +12,20 @@ import { es } from "@/lib/i18n/es";
 export function SiteHeader({ name }: { name: string }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
+  const mobileNavigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    mobileNavigation.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMobileMenuOpen(false);
+      mobileMenuButton.current?.focus();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [mobileMenuOpen]);
   const english = pathname === "/en";
   const dict = english ? en : es;
   const links = [
@@ -80,8 +94,9 @@ export function SiteHeader({ name }: { name: string }) {
             {dict.nav.contact}
           </a>
 
-          {/* En móvil, el menú es la paleta de comandos */}
+          {/* Menú móvil visible; la paleta de comandos queda como acceso alternativo. */}
           <button
+            ref={mobileMenuButton}
             type="button"
             onClick={() => setMobileMenuOpen((value) => !value)}
             aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
@@ -94,6 +109,7 @@ export function SiteHeader({ name }: { name: string }) {
         </div>
       </div>
       <nav
+        ref={mobileNavigation}
         id="site-mobile-navigation"
         aria-label="Navegación principal móvil"
         className={mobileMenuOpen ? "mobile-nav-panel md:hidden" : "hidden"}
