@@ -1,0 +1,53 @@
+# Arquitectura web y admin en un repositorio
+
+Se mantienen **dos aplicaciones Next.js independientes** sobre datos compartidos:
+
+| Proyecto Vercel | Root Directory | Rutas |
+| --- | --- | --- |
+| `pablogarrido-web` | `apps/web` | `/`, `/cv`, `/proyectos`, `/laboratorio`, `/cursos`, casos y `/api/analytics` |
+| `pegm-admin` (previsto, no creado) | `apps/admin` | `/admin`, `/admin/login`, editores, mensajes y auditoría |
+
+El código compartido reside en `src/components`, `src/lib` y `src/db`.
+Cada aplicación compila con su propio `package.json`, `next.config.ts`,
+`tsconfig.json` y directorio `src/app`. Los archivos de migración Drizzle
+se reflejan en ambos directorios con control de igualdad (`pnpm check:split`);
+la web pública es la única que distribuye imágenes, CV y demos.
+
+## Límites de seguridad
+
+- `apps/web` **no incluye** rutas ni proxy del administrador, ni sus acciones
+  de editar/borrar mensajes. Puede recibir mensajes y registrar analítica
+  consentida.
+- `apps/admin` **no incluye** rutas públicas, ni el formulario de contacto;
+  requiere sesiones válidas, comprobadas en proxy y en páginas/acciones.
+- Solo la aplicación admin realiza la **semilla de usuarios y contenido**
+  inicial (`PEGM_APP=admin`). La web consulta la misma BD Turso con
+  una identidad de acceso de mínimos privilegios si el proveedor lo permite.
+- El root `/` del dominio administrativo redirige a `/admin`.
+- La sesión del panel usa cookie de host específico: no se comparte con la web.
+- Los dominios privados deben conservar Deployment Protection y `robots`
+  restrictivo. No configurar credenciales del admin en la web.
+- Ambos despliegues deben apuntar al **mismo entorno de BD** (preview aislado
+  de producción); no utilizar SQLite local en Vercel.
+
+## Desarrollo y verificación
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev                   # web en localhost:3000
+pnpm dev:admin             # panel en localhost:3001 (otro terminal)
+pnpm check:split
+pnpm run type-check
+pnpm run build
+pnpm test:e2e              # web :3100 y admin :3101, SQLite de pruebas compartido
+```
+
+**Pendiente antes de publicar:** CI y build verificables, entorno Turso de
+preview con backups, pruebas de login y flujos cruzados, revisión manual de
+front y panel. Los cambios de contenido en la aplicación admin no invalidan
+automáticamente la caché ISR de otra app: las páginas públicas con revalidación
+temporal pueden mostrar cambios al siguiente intervalo; la invalidación
+segura entre despliegues se abordará antes de prometer cambios inmediatos.
+
+Esta arquitectura permite desplegar cada frontend de forma autónoma; no
+implica que los dos procesos tengan redes o DB independientes.

@@ -24,7 +24,7 @@ test("móvil: contenido legible y contacto accesible sin desbordamiento", async 
     "auto",
   );
   await page.getByRole("button", { name: "Abrir menú" }).click();
-  await expect(page.getByRole("dialog", { name: "Buscador del sitio" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navegación principal móvil" })).toBeVisible();
 });
 
 test("la página sigue mostrando contenido sin JavaScript", async ({ browser, baseURL }) => {

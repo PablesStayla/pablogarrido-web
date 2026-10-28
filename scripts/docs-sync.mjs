@@ -56,10 +56,11 @@ export function syncFile({ filePath, blocks, write }) {
 // ————— Mapas curados (una entrada por script/variable/paquete; si falta, check falla) —————
 
 export const SCRIPT_DOCS = {
-  dev: "Servidor de desarrollo en :3000 (Turbopack)",
-  build: "Build de producción (Next.js)",
+  dev: "Servidor público de desarrollo en :3000",
+  "dev:admin": "Servidor administrativo en :3001",
+  build: "Compilar por separado ambas aplicaciones Next.js",
   start: "Servidor de producción en :3000",
-  "type-check": "TypeScript estricto (tsc --noEmit)",
+  "type-check": "TypeScript estricto en web y admin",
   test: "Pruebas unitarias (Vitest)",
   "test:watch": "Pruebas unitarias en modo watch",
   lint: "Biome: lint + formato (src, scripts, tests)",
@@ -68,10 +69,11 @@ export const SCRIPT_DOCS = {
   "check:agents": "Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm)",
   "check:scripts":
     "Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados)",
+  "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Regenerar la DB local con datos semilla",
-  "test:e2e": "Suite E2E (Playwright, puerto 3100, BD aislada)",
+  "test:e2e": "Suite E2E (web :3100, admin :3101 y BD aislada)",
   "evals:run": "Motor de evals de agentes (run/validate/baseline)",
   "evals:report": "Generar informes de evals (evals/reports/)",
   "cv:pdf": "Regenerar el PDF público del CV (requiere dev activo)",
@@ -88,6 +90,7 @@ export const ENV_DOCS = {
   TURSO_DATABASE_URL: "URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`)",
   TURSO_AUTH_TOKEN: "Token de Turso (acompaña a `TURSO_DATABASE_URL`)",
   NEXT_PUBLIC_SITE_URL: "URL pública (sitemap, canonical, JSON-LD); solo producción",
+  NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública utilizada por el panel para enlazar al portafolio",
 };
 
 export const STACK = [
@@ -133,6 +136,9 @@ export const ENV_INTERNAL = new Set([
   "ANALYTICS_SECRET",
   "CV_BASE_URL",
   "E2E_BASE_URL",
+  "E2E_WEB_URL",
+  "E2E_ADMIN_URL",
+  "PEGM_APP",
   "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
   "ComSpec",
 ]);
@@ -176,6 +182,7 @@ export function readSources(root) {
   const envUsage = new Set();
   const envRe = /process\.env\.([A-Za-z_][A-Za-z0-9_]*)/g;
   walkFiles(root, "src", (rel) => collect(rel));
+  walkFiles(root, "apps", (rel) => collect(rel));
   walkFiles(root, "scripts", (rel) => collect(rel));
   walkFiles(root, "tests", (rel) => collect(rel));
   for (const rel of ["playwright.config.ts", "next.config.ts", "drizzle.config.ts"]) {
@@ -188,13 +195,13 @@ export function readSources(root) {
     for (const match of text.matchAll(envRe)) envUsage.add(match[1]);
   }
   const routes = [];
-  const appRoot = path.join(root, "src", "app");
-  if (existsSync(appRoot)) {
-    walkFiles(root, "src/app", (rel) => {
+  for (const app of ["web", "admin"]) {
+    const prefix = `apps/${app}/src/app`;
+    walkFiles(root, prefix, (rel) => {
       if (!(rel.endsWith("page.tsx") || rel.endsWith("route.ts"))) return;
       const segments = rel
         .split("/")
-        .slice(2, -1)
+        .slice(4, -1)
         .filter((seg) => !/^\(.*\)$/.test(seg));
       const url = `/${segments.join("/")}`.replace(/\/$/, "") || "/";
       routes.push({ path: url, kind: rel.endsWith("route.ts") ? "API" : "Página" });

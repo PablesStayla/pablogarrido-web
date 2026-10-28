@@ -11,9 +11,9 @@
     "type-check": "pnpm --filter @pegm/web type-check && pnpm --filter @pegm/admin type-check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "biome check src scripts tests",
-    "lint:fix": "biome check --write src scripts tests",
-    "format": "biome format --write src scripts tests",
+    "lint": "biome check src apps scripts tests",
+    "lint:fix": "biome check --write src apps scripts tests",
+    "format": "biome format --write src apps scripts tests",
     "check:agents": "node scripts/agents-check.mjs",
     "check:scripts": "node scripts/check-scripts.mjs",
     "docs:sync": "node scripts/docs-sync.mjs sync",
@@ -26,7 +26,8 @@
     "evals:report": "node scripts/evals/run.mjs report",
     "cv:pdf": "node scripts/generate-public-cv.mjs",
     "prepare": "lefthook install",
-    "dev:admin": "pnpm --filter @pegm/admin dev"
+    "dev:admin": "pnpm --filter @pegm/admin dev",
+    "check:split": "node scripts/check-monorepo.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",

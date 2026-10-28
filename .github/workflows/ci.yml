@@ -108,6 +108,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Aislamiento de aplicaciones web/admin
+        run: pnpm run check:split
+
       - name: Consistencia multiagente
         run: pnpm run check:agents
 
