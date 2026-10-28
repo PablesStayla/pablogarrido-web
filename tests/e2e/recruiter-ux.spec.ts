@@ -29,3 +29,26 @@ test("móvil: el menú es navegable y se cierra tras seleccionar una ruta", asyn
   await page.waitForURL("**/indicadores-mineros");
   await expect(menu).toBeHidden();
 });
+
+test("móvil: Escape cierra el menú y devuelve el foco al botón", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await appReady(page, "/");
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  const nav = page.getByRole("navigation", { name: "Navegación principal móvil" });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Inicio" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeHidden();
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toBeFocused();
+});
+
+test("responsive: portada y caso industrial no desbordan horizontalmente", async ({ page }) => {
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 860 });
+    for (const route of ["/", "/casos/analitica-industrial"]) {
+      await appReady(page, route);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow, `${route} a ${width}px tiene desbordamiento horizontal`).toBeLessThanOrEqual(2);
+    }
+  }
+});
