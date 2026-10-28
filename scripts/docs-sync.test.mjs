@@ -162,14 +162,14 @@ const makeRepo = () => {
       devDependencies: { vitest: "^5.0.3" },
     }),
   );
-  write(".env.example", 'AUTH_SECRET="s"\nTURSO_DATABASE_URL=""\n');
+  write(".env.example", 'AUTH_SECRET="s"\nDATABASE_URL=""\n');
   write(
     "src/db/index.ts",
     "const a = process.env.AUTH_SECRET; const b = process.env.CI; const c = process.env.ComSpec;",
   );
-  write("src/app/(site)/page.tsx", "export default function P() { return null; }");
-  write("src/app/(site)/cv/page.tsx", "export default function C() { return null; }");
-  write("src/app/llms.txt/route.ts", "export const GET = () => new Response('x');");
+  write("apps/web/src/app/(site)/page.tsx", "export default function P() { return null; }");
+  write("apps/web/src/app/(site)/cv/page.tsx", "export default function C() { return null; }");
+  write("apps/web/src/app/llms.txt/route.ts", "export const GET = () => new Response('x');");
   return root;
 };
 
@@ -178,7 +178,7 @@ describe("readSources", () => {
     const root = makeRepo();
     const s = readSources(root);
     expect(s.scriptNames).toContain("dev");
-    expect(s.envDeclared).toEqual(["AUTH_SECRET", "TURSO_DATABASE_URL"]);
+    expect(s.envDeclared).toEqual(["AUTH_SECRET", "DATABASE_URL"]);
     expect(s.envUsage).toContain("AUTH_SECRET");
     expect(s.envUsage).toContain("ComSpec");
     expect(s.envUsage).not.toContain("C");
