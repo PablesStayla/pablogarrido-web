@@ -97,7 +97,11 @@ async function initDb(): Promise<Db> {
   // La configuración de credenciales, en cambio, es fatal (fail-fast):
   // en producción, un arranque sin ADMIN_* configurados no debe degradarse.
   try {
-    await seedIfEmpty(db);
+    // Solo el despliegue administrativo administra credenciales y contenido
+    // inicial. La web pública no debe recibir ADMIN_* ni crear usuarios.
+    if (process.env.PEGM_APP !== "web") {
+      await seedIfEmpty(db);
+    }
   } catch (error) {
     if (error instanceof SeedCredentialsError) throw error;
     console.error("[db] semilla:", error);

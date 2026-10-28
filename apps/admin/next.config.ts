@@ -8,6 +8,7 @@ const monorepoRoot = path.resolve(import.meta.dirname, "../..");
 
 const config: NextConfig = {
   ...sharedConfig,
+  env: { PEGM_APP: "admin" },
   turbopack: { root: monorepoRoot },
   outputFileTracingRoot: monorepoRoot,
   outputFileTracingIncludes: { "/*": ["../../drizzle/**/*"] },

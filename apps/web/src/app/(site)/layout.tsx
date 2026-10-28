@@ -49,11 +49,6 @@ export default async function SiteLayout({
       label: project.title,
       href: `/proyectos#${slugify(project.title)}`,
     })),
-    {
-      group: "Administración",
-      label: "Panel de administración",
-      href: "/admin",
-    },
   ];
 
   return (
