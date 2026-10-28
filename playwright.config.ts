@@ -41,10 +41,28 @@ export default defineConfig({
       : {}),
   },
 
+  // Los tests históricos se ejecutan contra su aplicación correspondiente.
+  // Las pruebas cruzadas (contenido publicado y mensajes) navegan entre los dos orígenes.
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: "web",
+      testIgnore: [
+        "**/auth.spec.ts",
+        "**/panel.spec.ts",
+        "**/panel-cursos.spec.ts",
+        "**/revocacion.spec.ts",
+      ],
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3100" },
+    },
+    {
+      name: "admin",
+      testMatch: [
+        "**/auth.spec.ts",
+        "**/panel.spec.ts",
+        "**/panel-cursos.spec.ts",
+        "**/revocacion.spec.ts",
+      ],
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3101" },
     },
   ],
 
@@ -55,7 +73,7 @@ export default defineConfig({
     // después (p. ej. en globalSetup), el health-check de Playwright puede ganar
     // la carrera e inicializar la BD con una conexión abierta que quedaría
     // apuntando a un archivo eliminado (inode fantasma)
-    command: `node scripts/start-e2e.mjs ${PORT}`,
+    command: "node scripts/start-e2e.mjs",
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     // ver los errores del servidor en la salida de la suite (diagnóstico)

@@ -3,34 +3,44 @@ import { rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-// La limpieza ocurre antes del servidor, exclusivamente sobre la BD de pruebas.
-const require = createRequire(import.meta.url);
-const dataDirectory = path.resolve("data");
+const repoRoot = path.resolve(import.meta.dirname, "..");
+const dataDirectory = path.join(repoRoot, "data");
 for (const file of ["e2e.db", "e2e.db-wal", "e2e.db-shm"]) {
-  const target = path.resolve(dataDirectory, file);
-  if (path.dirname(target) !== dataDirectory) throw new Error("Ruta de prueba inválida");
-  rmSync(target, { force: true });
+  rmSync(path.join(dataDirectory, file), { force: true });
 }
-const server = spawn(
-  process.execPath,
-  [require.resolve("next/dist/bin/next"), "dev", "-p", process.argv[2] ?? "3100"],
-  {
+const require = createRequire(import.meta.url);
+const next = require.resolve("next/dist/bin/next");
+const databaseUrl = `file:${path.join(dataDirectory, "e2e.db")}`;
+const children = [];
+let closing = false;
+
+function closeAll(signal = "SIGTERM") {
+  if (closing) return;
+  closing = true;
+  for (const child of children) child.kill(signal);
+}
+
+for (const [app, port] of [["admin", "3101"], ["web", "3100"]]) {
+  const child = spawn(process.execPath, [next, "dev", "-p", port], {
+    cwd: path.join(repoRoot, "apps", app),
     stdio: "inherit",
     env: {
       ...process.env,
-      TURSO_DATABASE_URL: "file:./data/e2e.db",
-      // Credenciales semilla de las pruebas fijadas explícitamente: no deben
-      // depender de un .env local (las variables de entorno reales tienen
-      // prioridad sobre los archivos .env en Next.js).
+      PEGM_APP: app,
+      TURSO_DATABASE_URL: databaseUrl,
       ADMIN_EMAIL: process.env.ADMIN_EMAIL ?? "admin@pablo.cl",
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "admin1234",
     },
-  },
-);
-server.on("exit", (code) => {
-  process.exit(code ?? 1);
-});
-for (const signal of ["SIGINT", "SIGTERM"])
-  process.on(signal, () => {
-    server.kill(signal);
   });
+  children.push(child);
+  child.on("exit", (code) => {
+    if (closing) return;
+    console.error(`[e2e] ${app} terminó con código ${code}`);
+    closeAll();
+    process.exitCode = code || 1;
+  });
+}
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => closeAll(signal));
+}
