@@ -38,7 +38,7 @@ describe("seedIfEmpty: curso, lecciones y plantilla de ejemplo", () => {
       expect(templates[0].status).toBe("published");
       expect(templates[0].sortOrder).toBe(0);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -55,7 +55,7 @@ describe("seedIfEmpty: curso, lecciones y plantilla de ejemplo", () => {
       expect(lessons).toHaveLength(2);
       expect(templates).toHaveLength(1);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 });
