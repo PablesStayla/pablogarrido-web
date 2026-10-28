@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   about,
   certifications,
@@ -23,6 +24,10 @@ import * as t from "./schema";
  */
 export async function seedIfEmpty(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
+    // Dos instancias serverless pueden inicializar el panel a la vez.
+    // El bloqueo transaccional serializa la semilla y se libera al hacer
+    // COMMIT/ROLLBACK; nunca debe usarse un lock de sesión del pool.
+    await tx.execute(sql`select pg_advisory_xact_lock(1413888540)`);
     const existing = await tx.select({ id: t.users.id }).from(t.users).limit(1);
     if (existing.length > 0) return;
 
