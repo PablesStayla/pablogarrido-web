@@ -102,7 +102,8 @@ node scripts/import-sqlite-export.mjs --file data/backup-pegm-privado.json --app
 
 El importador detiene la operación si alguna tabla destino contiene filas,
 utiliza transacción PostgreSQL, verifica el número de filas de cada tabla,
-restaura IDs y reajusta secuencias. No elimina contenido previo. Confirmar
+restaura IDs y reajusta secuencias solo con `--apply`. En modo simulación no
+modifica secuencias, porque en PostgreSQL `setval()` no se revierte con ROLLBACK. No elimina contenido previo. Confirmar
 los conteos, verificar hashes/autenticación, mensajes y publicaciones.
 
 **Importante:** una base Supabase recién creada sin datos puede recibir
