@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCourseBySlug } from "@/lib/data";
-import { renderCourseMarkdown } from "@/lib/markdown";
-import { SITE_URL } from "@/lib/site";
+import { renderCourseMarkdown, withoutLeadingTitle } from "@/lib/markdown";
+import { pageOpenGraph, SITE_URL } from "@/lib/site";
 
 export const revalidate = 120;
 
@@ -29,12 +29,7 @@ export async function generateMetadata({
     description: course.summary,
     alternates: { canonical },
     robots: { index: true },
-    openGraph: {
-      title: course.title,
-      description: course.summary,
-      url: canonical,
-      images: [{ url: `${canonical}/og-image` }],
-    },
+    openGraph: pageOpenGraph(`/cursos/${slug}`, course.title, course.summary),
   };
 }
 
@@ -123,9 +118,11 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       <p className="mb-12 max-w-2xl leading-relaxed text-muted">{course.summary}</p>
 
       <section
-        className="mb-14 leading-relaxed"
+        className="course-prose mb-14 leading-relaxed"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: ficha de venta desde Markdown; renderCourseMarkdown escapa el HTML
-        dangerouslySetInnerHTML={{ __html: renderCourseMarkdown(course.landingMd) }}
+        dangerouslySetInnerHTML={{
+          __html: renderCourseMarkdown(withoutLeadingTitle(course.landingMd, course.title)),
+        }}
       />
 
       <div className="flex flex-col sm:flex-row gap-4">

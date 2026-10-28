@@ -4,12 +4,16 @@ import { LiveDashboard } from "@/components/lab/live-dashboard";
 import { MassBalance } from "@/components/lab/mass-balance";
 import { Pourbaix } from "@/components/lab/pourbaix";
 import { Reveal } from "@/components/reveal";
+import { pageOpenGraph } from "@/lib/site";
+
+const description =
+  "Herramientas metalúrgicas interactivas: cinética de flotación, balance de masa, diagrama Eh-pH del cobre e instrumentación virtual de planta. Programadas desde cero.";
 
 export const metadata: Metadata = {
   title: "Laboratorio",
   alternates: { canonical: "/laboratorio" },
-  description:
-    "Herramientas metalúrgicas interactivas: cinética de flotación, balance de masa, diagrama Eh-pH del cobre e instrumentación virtual de planta. Programadas desde cero.",
+  description,
+  openGraph: pageOpenGraph("/laboratorio", "Laboratorio", description),
 };
 
 const TOOLS = [

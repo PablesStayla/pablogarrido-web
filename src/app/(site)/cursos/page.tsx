@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { CourseCard } from "@/components/course-card";
 import { getPublishedCourses } from "@/lib/data";
+import { pageOpenGraph } from "@/lib/site";
 
 export const revalidate = 120;
+
+const description =
+  "Cursos de metalurgia y procesamiento de minerales: fundamentos de flotación, cinética y operación de plantas concentradoras.";
 
 export const metadata: Metadata = {
   title: "Cursos",
   alternates: { canonical: "/cursos" },
-  description:
-    "Cursos de metalurgia y procesamiento de minerales: fundamentos de flotación, cinética y operación de plantas concentradoras.",
+  description,
+  openGraph: pageOpenGraph("/cursos", "Cursos", description),
 };
 
 export default async function CursosPage() {

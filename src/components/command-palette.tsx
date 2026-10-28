@@ -24,6 +24,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   // Estado React → API nativa del dialog (showModal da foco atrapado, ESC y backdrop).
   useEffect(() => {
@@ -65,6 +66,13 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
     return items.filter((item) => item.label.toLowerCase().includes(q));
   }, [items, query]);
 
+  // Con las flechas, el resultado activo siempre queda a la vista dentro de la lista.
+  useEffect(() => {
+    listRef.current
+      ?.querySelector(`[data-index="${active}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
   function go(href: string) {
     setOpen(false);
     router.push(href);
@@ -94,7 +102,12 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  // Cada búsqueda nueva parte del primer resultado: si no, el índice
+                  // anterior puede quedar fuera de la lista filtrada y Enter no hace nada.
+                  setQuery(event.target.value);
+                  setActive(0);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "ArrowDown") {
                     event.preventDefault();
@@ -117,7 +130,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
               </kbd>
             </div>
 
-            <ul className="max-h-80 overflow-y-auto p-2">
+            <ul ref={listRef} className="max-h-80 overflow-y-auto p-2">
               {results.length === 0 ? (
                 <li className="px-3 py-6 text-center text-sm text-muted">
                   Sin resultados para “{query}”.
@@ -135,6 +148,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
                       ) : null}
                       <button
                         type="button"
+                        data-index={index}
                         onMouseEnter={() => setActive(index)}
                         onClick={() => go(item.href)}
                         className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${

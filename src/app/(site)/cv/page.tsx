@@ -9,13 +9,18 @@ import {
   getSkills,
 } from "@/lib/data";
 
+import { pageOpenGraph } from "@/lib/site";
+
 export const revalidate = 120;
+
+const description =
+  "Experiencia profesional, formación, certificaciones y habilidades de Pablo, Ingeniero Civil Metalúrgico.";
 
 export const metadata: Metadata = {
   title: "CV",
   alternates: { canonical: "/cv" },
-  description:
-    "Experiencia profesional, formación, certificaciones y habilidades de Pablo, Ingeniero Civil Metalúrgico.",
+  description,
+  openGraph: pageOpenGraph("/cv", "CV", description),
 };
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
