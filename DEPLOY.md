@@ -7,11 +7,18 @@ tienen directorios, configuración y rutas Next.js separados.
 | Proyecto | Root Directory Vercel | Dominio objetivo |
 | --- | --- | --- |
 | `pablogarrido-web` | `apps/web` | `pablogarrido.vercel.app` |
-| `pegm-admin` (por configurar) | `apps/admin` | `pegm-admin.vercel.app` |
+| `pegm-admin` (por configurar) | `apps/admin` | `admin-pablogarrido.vercel.app` (propuesto) |
 
 Los dos proyectos importan **el mismo repositorio Git** pero se despliegan
 independientemente. La ruta `/admin` no existe en el frontend público;
 el dominio del panel redirige `/` a `/admin` y protege todas sus páginas.
+
+> **Dominio solicitado:** `admin.pablogarrido.vercel.app`.
+> Vercel no permite normalmente subdominios multinivel sobre `*.vercel.app`,
+> salvo excepciones ligadas al nombre del equipo. `admin-pablogarrido.vercel.app`
+> es una alternativa **propuesta**, aún no registrada ni verificada. Si se dispone
+> de dominio propio, puede utilizarse `admin.pablogarrido.cl` (previa compra
+> y configuración del dominio).
 
 ## 1. Base de datos y secretos
 
