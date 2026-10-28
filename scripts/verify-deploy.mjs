@@ -14,7 +14,18 @@ if (!url) {
   console.error("Uso: node scripts/verify-deploy.mjs https://tu-dominio.cl");
   process.exit(1);
 }
-const base = url.replace(/\/+$/, "");
+let base;
+try {
+  const parsed = new URL(url);
+  if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password ||
+      parsed.search || parsed.hash || parsed.pathname !== "/") {
+    throw new Error("se requiere una URL raíz HTTP(S), sin credenciales, ruta ni parámetros");
+  }
+  base = parsed.origin;
+} catch (error) {
+  console.error(`URL inválida: ${error.message}`);
+  process.exit(1);
+}
 
 const ok = (msg) => console.log(`  \x1b[32m✓\x1b[0m ${msg}`);
 const fallo = (msg) => console.log(`  \x1b[31m✗\x1b[0m ${msg}`);
@@ -22,7 +33,10 @@ const fallo = (msg) => console.log(`  \x1b[31m✗\x1b[0m ${msg}`);
 let errores = 0;
 
 async function pedir(ruta, { redirect = "follow" } = {}) {
-  const respuesta = await fetch(`${base}${ruta}`, { redirect });
+  const respuesta = await fetch(`${base}${ruta}`, {
+    redirect,
+    signal: AbortSignal.timeout(15000),
+  });
   return respuesta;
 }
 
@@ -54,10 +68,39 @@ for (const ruta of [
   "/cv",
   "/proyectos",
   "/laboratorio",
+  "/casos/analitica-industrial",
+  "/indicadores-mineros",
   "/cv-pablo-garrido.pdf",
   "/llms.txt",
 ]) {
   await comprobar(`${ruta} responde 200`, async () => {
+    const r = await pedir(ruta);
+    return r.status === 200 ? true : `HTTP ${r.status}`;
+  });
+}
+
+await comprobar("Caso industrial identifica datos sintéticos", async () => {
+  const r = await pedir("/casos/analitica-industrial");
+  if (r.status !== 200) return `HTTP ${r.status}`;
+  const html = await r.text();
+  return html.includes("100 % sintética") && html.includes("De datos operacionales")
+    ? true : "falta procedencia o título del caso";
+});
+
+await comprobar("Caso de datos abiertos atribuye fuente oficial", async () => {
+  const r = await pedir("/indicadores-mineros");
+  if (r.status !== 200) return `HTTP ${r.status}`;
+  const html = await r.text();
+  return html.includes("Banco Mundial") && html.includes("TX.VAL.MMTL.ZS.UN")
+    ? true : "no se encontró la atribución del Banco Mundial";
+});
+
+for (const ruta of [
+  "/demos/analitica-industrial/datos_sinteticos.csv",
+  "/demos/analitica-industrial/pipeline.py",
+  "/demos/datos-mineros/power-query.m",
+]) {
+  await comprobar(`Artefacto público ${ruta} disponible`, async () => {
     const r = await pedir(ruta);
     return r.status === 200 ? true : `HTTP ${r.status}`;
   });
@@ -77,7 +120,10 @@ await comprobar("JSON-LD (schema.org) presente", async () => {
 
 await comprobar("Sitemap lista las rutas públicas", async () => {
   const xml = await (await pedir("/sitemap.xml")).text();
-  const rutas = ["", "/en", "/cv", "/proyectos", "/laboratorio"];
+  const rutas = [
+    "", "/en", "/cv", "/proyectos", "/laboratorio",
+    "/casos/analitica-industrial", "/indicadores-mineros",
+  ];
   const faltan = rutas.filter((r) => !xml.includes(`${base}${r}<`));
   return faltan.length === 0 ? true : `faltan: ${faltan.join(", ")}`;
 });
