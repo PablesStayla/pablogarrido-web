@@ -122,3 +122,40 @@ Antes de declarar la versión «lista para publicar», dejar por escrito:
 fecha, commit, URL preview, resultados CI, vulnerabilidades abiertas, mediciones
 de rendimiento, incidencias de accesibilidad, revisión de enlaces, backup
 verificado, riesgos aceptados y responsable de aprobación.
+
+## Diagnóstico de Vercel (conexión verificada, 27 de octubre de 2026)
+
+- Cuenta/equipo accesible: `pegm` (plan Hobby).
+- Proyectos registrados en ese equipo: `tesis-pegm`, `pranakaia`, `admin`.
+- El repositorio `PablesStayla/PEGM-web` **no aparece enlazado** a un proyecto;
+  la consulta por nombre `pegm-web` devuelve `404 Project not found`.
+- Por tanto no existe un preview de este proyecto verificable desde la conexión
+  actual; tampoco se dispone de logs Vercel de esta aplicación.
+- **No se realizó un despliegue ni se alteró ningún dominio o aplicación existente.**
+
+### Procedimiento de conexión propuesto (requiere aprobación y credenciales privadas)
+
+1. Verificar el equipo `pegm`, repositorio privado
+   `PablesStayla/PEGM-web` y rama de desarrollo que se quiere inspeccionar.
+2. Crear un **proyecto nuevo dedicado**; no reutilizar `tesis-pegm` u otras
+   aplicaciones por semejanza de nombres.
+3. Configurar variables directamente en Vercel, sin compartir sus valores en
+   chats, archivos o commits: `AUTH_SECRET`, `ADMIN_EMAIL`,
+   `ADMIN_PASSWORD`, `TURSO_DATABASE_URL` remoto, `TURSO_AUTH_TOKEN`
+   y `NEXT_PUBLIC_SITE_URL` con el dominio efectivo.
+4. Usar una base de datos de **preview aislada** de producción. Las migraciones
+   y el contenido inicial ocurren al primer acceso: no apuntar a la BD real
+   sin revisión y backup.
+5. Aplicar Deployment Protection a vistas previas con el alcance adecuado.
+   Confirmar el commit y rama antes de disparar cualquier build o despliegue.
+6. Abrir el preview en navegador, inspeccionar logs, ejecutar smoke tests y
+   Playwright. No promover a producción sin CI verde y aprobación.
+7. Confirmar antes de activar Git Integration, ya que puede crear despliegues
+   automáticos en `main` y otras ramas; la conexión no equivale a aprobación
+   de publicación.
+
+### Acción de desbloqueo
+
+Una vista previa real requiere **proyecto enlazado** y **entorno configurado**.
+La mera conexión del plugin de Vercel da visibilidad de la cuenta, pero no
+conecta automáticamente un repositorio a un proyecto ni configura los secretos.
