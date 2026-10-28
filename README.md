@@ -25,6 +25,29 @@ Sitio web personal, portafolio y **laboratorio metalúrgico interactivo** de
 **Pablo**, Ingeniero Civil Metalúrgico (Concepción, Chile) — con **panel de
 administración completo** para editar todo el contenido sin tocar código.
 
+## Calidad integral y estado de validación
+
+El estándar para aprobar cambios de frontend, backend, privacidad, seguridad,
+rendimiento, analítica, documentación y despliegue está en
+[docs/calidad-integral.md](docs/calidad-integral.md).
+
+**Importante:** los cambios de los casos y del rediseño siguen en Pull Requests
+en borrador. Las últimas corridas de GitHub Actions no ejecutaron pasos, por lo
+que no deben describirse como pruebas aprobadas. Antes de publicar, revisar
+CI, dependencias, experiencia móvil y smoke test de producción.
+
+```bash
+# Comprobaciones locales; no equivalen a pruebas ya ejecutadas
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm docs:check
+pnpm test
+pnpm run type-check
+pnpm build
+pnpm test:e2e
+pnpm audit --prod --audit-level=high
+```
+
 ## ✨ Qué incluye
 
 ### Rutas
