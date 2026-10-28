@@ -79,7 +79,7 @@ try {
     }
     const actual = Number((await client.query(`SELECT count(*) AS n FROM "${name}"`)).rows[0].n);
     if (actual !== rows.length) throw new Error(`Conteo no coincide en ${name}`);
-    if (identityTables.has(name) && rows.length) {
+    if (apply && identityTables.has(name) && rows.length) {
       await client.query(`SELECT setval(pg_get_serial_sequence('${name}', 'id'), (SELECT max(id) FROM "${name}"), true)`);
     }
   }
