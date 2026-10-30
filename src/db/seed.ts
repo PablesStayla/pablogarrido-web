@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   about,
   certifications,
@@ -119,5 +119,28 @@ export async function seedIfEmpty(db: Db): Promise<void> {
       detail: "Contenido inicial sembrado desde src/lib/content.ts",
       event: "system.seed",
     });
+  });
+}
+
+/**
+ * Sincroniza la cuenta de administrador configurada en el entorno (ADMIN_EMAIL y
+ * ADMIN_PASSWORD) asegurando que exista en la BD y tenga el hash actualizado.
+ */
+export async function ensureAdminUser(db: Db): Promise<void> {
+  const { email, password } = resolveInitialAdminCredentials();
+  const passwordHash = await hashPassword(password);
+
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(1413888541)`);
+    const existing = await tx.select().from(t.users).where(eq(t.users.email, email)).limit(1);
+    if (existing.length === 0) {
+      await tx.insert(t.users).values({
+        email,
+        name: site.name,
+        passwordHash,
+      });
+    } else {
+      await tx.update(t.users).set({ passwordHash }).where(eq(t.users.email, email));
+    }
   });
 }

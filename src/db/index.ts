@@ -1,7 +1,7 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
-import { seedIfEmpty } from "./seed";
+import { ensureAdminUser, seedIfEmpty } from "./seed";
 
 export type Db = NodePgDatabase<typeof schema>;
 
@@ -52,6 +52,7 @@ async function initialize(): Promise<Db> {
     // drizzle-kit migrate, then run admin seed once against the migrated DB.
     if (process.env.PEGM_APP === "admin") {
       await seedIfEmpty(db);
+      await ensureAdminUser(db);
     }
     client = pool;
     return db;
