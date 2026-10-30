@@ -1,4 +1,3 @@
-import { eq, sql } from "drizzle-orm";
 import {
   about,
   certifications,
@@ -23,14 +22,10 @@ import * as t from "./schema";
  * El contenido inicial proviene de src/lib/content.ts.
  */
 export async function seedIfEmpty(db: Db): Promise<void> {
-  await db.transaction(async (tx) => {
-    // Dos instancias serverless pueden inicializar el panel a la vez.
-    // El bloqueo transaccional serializa la semilla y se libera al hacer
-    // COMMIT/ROLLBACK; nunca debe usarse un lock de sesión del pool.
-    await tx.execute(sql`select pg_advisory_xact_lock(1413888540)`);
-    const existing = await tx.select({ id: t.users.id }).from(t.users).limit(1);
-    if (existing.length > 0) return;
+  const existing = await db.select({ id: t.users.id }).from(t.users).limit(1);
+  if (existing.length > 0) return;
 
+  await db.transaction(async (tx) => {
     const { email, password } = resolveInitialAdminCredentials();
 
     await tx
@@ -125,22 +120,21 @@ export async function seedIfEmpty(db: Db): Promise<void> {
 /**
  * Sincroniza la cuenta de administrador configurada en el entorno (ADMIN_EMAIL y
  * ADMIN_PASSWORD) asegurando que exista en la BD y tenga el hash actualizado.
+ * Se realiza con un upsert atómico nativo de PostgreSQL compatible con poolers transaccionales.
  */
 export async function ensureAdminUser(db: Db): Promise<void> {
   const { email, password } = resolveInitialAdminCredentials();
   const passwordHash = await hashPassword(password);
 
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(1413888541)`);
-    const existing = await tx.select().from(t.users).where(eq(t.users.email, email)).limit(1);
-    if (existing.length === 0) {
-      await tx.insert(t.users).values({
-        email,
-        name: site.name,
-        passwordHash,
-      });
-    } else {
-      await tx.update(t.users).set({ passwordHash }).where(eq(t.users.email, email));
-    }
-  });
+  await db
+    .insert(t.users)
+    .values({
+      email,
+      name: site.name,
+      passwordHash,
+    })
+    .onConflictDoUpdate({
+      target: t.users.email,
+      set: { passwordHash },
+    });
 }
