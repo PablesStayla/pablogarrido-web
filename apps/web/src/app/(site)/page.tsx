@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Portfolio } from "@/components/portfolio";
-import { getExperience, getProjects, getSettings } from "@/lib/data";
+import { getExperience, getProjects, getPublishedCourses, getSettings } from "@/lib/data";
 import { es } from "@/lib/i18n/es";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
@@ -11,10 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [settings, projects, experience] = await Promise.all([
+  const [settings, projects, experience, courses] = await Promise.all([
     getSettings(),
     getProjects(),
     getExperience(),
+    getPublishedCourses(),
   ]);
 
   const role = settings.title ? `${settings.title} · Universidad de Concepción` : es.hero.role;
@@ -53,6 +54,7 @@ export default async function HomePage() {
         company: item.company,
         highlight: item.highlights[0] ?? "",
       }))}
+      courses={courses}
     />
   );
 }

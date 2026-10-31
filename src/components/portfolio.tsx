@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ContactForm } from "@/components/contact-form";
+import { CourseCard } from "@/components/course-card";
 import { ProcessStory } from "@/components/process-story";
 import { RecruiterShowcase } from "@/components/recruiter-showcase";
 import { Reveal } from "@/components/reveal";
-import type { SiteSettings } from "@/lib/data";
+import type { CourseRow, SiteSettings } from "@/lib/data";
 import type { AboutSection, Dictionary, FeaturedProject, Headline } from "@/lib/i18n/es";
 
 function HeadlineBlock({ headline }: { headline: Headline }) {
@@ -30,6 +31,7 @@ type PortfolioProps = {
   stats: { value: string; label: string }[];
   about: AboutSection;
   projects: FeaturedProject[];
+  courses?: CourseRow[];
   experience?: Array<{
     id: number;
     period: string;
@@ -47,6 +49,7 @@ export function Portfolio({
   stats,
   about,
   projects,
+  courses = [],
   experience = [],
 }: PortfolioProps) {
   const hero = dict.hero;
@@ -56,65 +59,76 @@ export function Portfolio({
       <section className="portfolio-hero" aria-labelledby="intro-title">
         <div className="portfolio-container hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">
+            <div className="hero-badge">
               <span className="status-dot" /> {hero.availability}
-            </p>
-            <p className="hero-role">{role}</p>
-            <h1 id="intro-title">
+            </div>
+            <h1 id="intro-title" className="hero-title">
               Pablo
               <br />
               Garrido<span className="copper-dot">.</span>
             </h1>
+            <p className="hero-role-banner">{role}</p>
             <p className="hero-manifesto">
               <HeadlineBlock headline={hero.manifesto} />
             </p>
             <p className="hero-description">{hero.description}</p>
             <div className="hero-actions">
-              <a className="portfolio-button primary" href={`#${dict.projects.anchor}`}>
-                {hero.primaryCta} <span aria-hidden="true">↘</span>
-              </a>
-              <a className="portfolio-button" href="/cv-pablo-garrido.pdf" download>
+              <Link className="portfolio-button primary" href="/cursos">
+                Ver Cursos & Formación <span aria-hidden="true">→</span>
+              </Link>
+              <Link className="portfolio-button" href="/laboratorio">
+                Laboratorio Metalúrgico <span aria-hidden="true">↗</span>
+              </Link>
+              <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
                 {hero.downloadCta} <span aria-hidden="true">↓</span>
               </a>
             </div>
-            <p className="mt-5 text-sm">
+            <div className="hero-credentials">
+              <div className="credential-pill">
+                <span className="credential-tag">🎓 Alma máter</span>
+                <span className="credential-text">Universidad de Concepción</span>
+              </div>
+              <div className="credential-pill">
+                <span className="credential-tag">🔬 Especialidad</span>
+                <span className="credential-text">Flotación & Metalurgia Extractiva</span>
+              </div>
+              <div className="credential-pill">
+                <span className="credential-tag">💻 Tecnología</span>
+                <span className="credential-text">Simulación CFD · Python · SQL</span>
+              </div>
+            </div>
+            <div className="hero-case-links">
               <Link href="/casos/analitica-industrial" className="text-link">
-                Ver caso demostrable de Ingeniería y Datos ↗
+                Caso de Estudio Industrial (Python & SQL) ↗
               </Link>
               <span className="mx-2 text-muted">·</span>
               <Link href="/indicadores-mineros" className="text-link">
-                Explorar datos públicos de minería ↗
+                Indicadores de Minería Abierta ↗
               </Link>
-            </p>
+            </div>
             <p className="hero-location">{hero.location}</p>
           </div>
-          <div className="portrait-composition">
-            <div className="portrait-frame">
+          <div className="hero-portrait-card">
+            <div className="hero-portrait-media">
               <Image
                 src="/pablo-garrido-sin-reflejo.png"
-                width={1254}
-                height={1254}
+                width={800}
+                height={900}
                 alt={hero.portraitAlt}
-                preload
+                priority
                 sizes="(max-width: 760px) 90vw, 42vw"
-                className="hero-portrait"
+                className="hero-portrait-image"
               />
-              <span className="portrait-cross cross-top" aria-hidden="true">
-                +
-              </span>
-              <span className="portrait-cross cross-bottom" aria-hidden="true">
-                +
-              </span>
             </div>
-            <div className="portrait-caption">
-              <span>{hero.portraitCaption[0]}</span>
-              <span>{hero.portraitCaption[1]}</span>
-            </div>
-            <div className="portrait-note">
-              <span className="eyebrow">{hero.portraitNoteEyebrow}</span>
-              <p>
-                <HeadlineBlock headline={hero.portraitNote} />
-              </p>
+            <div className="hero-portrait-meta">
+              <div className="portrait-identity">
+                <strong className="portrait-name">Pablo Garrido M.</strong>
+                <span className="portrait-title">Ing. Civil Metalúrgico</span>
+              </div>
+              <div className="portrait-geo">
+                <span>{hero.portraitCaption[0]}</span>
+                <span>{hero.portraitCaption[1]}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -127,6 +141,35 @@ export function Portfolio({
       </section>
 
       {lang !== "en" ? <RecruiterShowcase /> : null}
+
+      {courses && courses.length > 0 ? (
+        <section id="cursos" className="portfolio-courses">
+          <div className="portfolio-container">
+            <Reveal>
+              <div className="section-topline">
+                <div>
+                  <p className="eyebrow">Formación profesional aplicada</p>
+                  <h2>
+                    Cursos de Especialización<span className="copper-dot">.</span>
+                  </h2>
+                </div>
+                <Link className="text-link" href="/cursos">
+                  Ver catálogo completo ({courses.length}) ↗
+                </Link>
+              </div>
+              <p className="courses-section-intro">
+                Programas técnicos diseñados para metalurgistas, ingenieros de procesos y operadores
+                de plantas concentradoras.
+              </p>
+            </Reveal>
+            <div className="courses-showcase-grid">
+              {courses.map((course) => (
+                <CourseCard key={course.id} course={course} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section id={about.anchor} className="portfolio-about">
         <div className="portfolio-container">
