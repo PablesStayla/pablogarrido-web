@@ -19,7 +19,10 @@ beforeEach(async () => {
   });
   vi.doMock("pg", () => ({ Pool: poolConstructor }));
   vi.doMock("drizzle-orm/node-postgres", () => ({ drizzle: vi.fn(() => ({})) }));
-  vi.doMock("./seed", () => ({ seedIfEmpty: seedMock }));
+  vi.doMock("./seed", () => ({
+    seedIfEmpty: seedMock,
+    ensureAdminUser: vi.fn(async () => undefined),
+  }));
   const db = await import("./index");
   getDb = db.getDb;
 });
