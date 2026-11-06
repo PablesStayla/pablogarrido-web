@@ -28,6 +28,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Ningún componente debe provocar scroll horizontal a nivel documento. */
+  overflow-x: clip;
 }
 
 body {
