@@ -1,7 +1,7 @@
 # Pablo Garrido — Procesos, CFD y analítica de datos
 
-Portafolio profesional con un recorrido visual al hacer scroll, perfil en español
-y portada en inglés (`/en`). El contenido en `src/lib/content.ts` procede del CV
+Portafolio profesional con un recorrido visual al hacer scroll, perfil en español,
+una biografía narrativa en `/mi-historia` y portada en inglés (`/en`). El contenido en `src/lib/content.ts` procede del CV
 maestro: CODELCO, investigación CFD, formación y desarrollo de software.
 METSIM se presenta como formación básica y JKSimMet como próximo aprendizaje.
 
@@ -98,6 +98,7 @@ pnpm audit --prod --audit-level=high
 | `/indicadores-mineros` | Página |
 | `/laboratorio` | Página |
 | `/llms.txt` | API |
+| `/mi-historia` | Página |
 | `/proyectos` | Página |
 <!-- END:docs-sync:routes -->
 
@@ -165,7 +166,7 @@ Fuentes: **Fraunces** (serif) + **Inter** — autoalojadas con `@fontsource`.
 
 ```
 apps/
-  web/src/app/         # Next.js público · páginas, SEO, analítica
+  web/src/app/         # Next.js público · páginas, SEO, analítica (incluye /mi-historia)
   admin/src/app/admin/ # Next.js privado · login, dashboard, editores
   admin/src/proxy.ts    # Protección de sesión
 src/
@@ -232,6 +233,10 @@ Más comandos del proyecto:
 
 - **Desde el panel** (`/admin`): todo el contenido se guarda en la base de
   datos y se refleja en las rutas públicas dinámicas sin esperar la caché ISR de otro despliegue.
+- **Biografía narrativa**: `/mi-historia` es una página editorial en código.
+  La portada muestra el nuevo resumen solo si los campos «Sobre mí» todavía
+  coinciden exactamente con la semilla anterior o actual; cualquier texto
+  personalizado desde Ajustes conserva prioridad.
 - **Contenido inicial** (usado para sembrar la DB y como respaldo si la DB no
   está disponible): `src/lib/content.ts`.
 - **Colores/tema**: bloque `@theme` y `.dark` en `src/styles/globals.css`.

@@ -14,6 +14,7 @@ export default async function SiteLayout({
 
   const paletteItems: PaletteItem[] = [
     { group: "Páginas", label: "Inicio", href: "/" },
+    { group: "Páginas", label: "Mi historia", href: "/mi-historia" },
     { group: "Páginas", label: "CV", href: "/cv" },
     { group: "Páginas", label: "Proyectos", href: "/proyectos" },
     { group: "Páginas", label: "Laboratorio", href: "/laboratorio" },

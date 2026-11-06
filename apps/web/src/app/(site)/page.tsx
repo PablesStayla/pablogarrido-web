@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Portfolio } from "@/components/portfolio";
+import { previousAboutSeed, about as seededAbout } from "@/lib/content";
 import { getExperience, getProjects, getPublishedCourses, getSettings } from "@/lib/data";
 import { es } from "@/lib/i18n/es";
 
@@ -20,13 +21,23 @@ export default async function HomePage() {
 
   const role = settings.title ? `${settings.title} · Universidad de Concepción` : es.hero.role;
 
+  // Actualizar solo el texto semilla: los cambios propios hechos desde Ajustes conservan prioridad.
+  const isSeedAbout = [previousAboutSeed, seededAbout].some(
+    (seed) =>
+      settings.aboutHeading === seed.heading &&
+      settings.aboutParagraphs.length === seed.paragraphs.length &&
+      settings.aboutParagraphs.every((paragraph, index) => paragraph === seed.paragraphs[index]),
+  );
   const about = {
     eyebrow: es.about.eyebrow,
     anchor: es.about.anchor,
     cta: es.about.cta,
-    heading: settings.aboutHeading || es.about.heading,
-    paragraphs:
-      settings.aboutParagraphs.length > 0 ? settings.aboutParagraphs : es.about.paragraphs,
+    heading: isSeedAbout ? es.about.heading : settings.aboutHeading || es.about.heading,
+    paragraphs: isSeedAbout
+      ? es.about.paragraphs
+      : settings.aboutParagraphs.length > 0
+        ? settings.aboutParagraphs
+        : es.about.paragraphs,
   };
 
   const featured = projects
