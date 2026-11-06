@@ -135,7 +135,7 @@ export function Portfolio({
                   </p>
                 ))}
                 {about.cta ? (
-                  <Link className="text-link" href="/cv">
+                  <Link className="text-link" href={lang === "en" ? "/cv" : "/mi-historia"}>
                     {about.cta} <span aria-hidden="true">↗</span>
                   </Link>
                 ) : null}
