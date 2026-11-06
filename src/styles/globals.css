@@ -28,8 +28,6 @@
 
 html {
   scroll-behavior: smooth;
-  /* Ningún componente debe provocar scroll horizontal a nivel documento. */
-  overflow-x: clip;
 }
 
 body {
@@ -230,6 +228,8 @@ html { scroll-padding-top: 6rem; }
   .hero-title { font-size: clamp(42px, 5.5vw, 64px); }
   .selected-project { gap: 35px; }
   .lab-links { grid-template-columns: repeat(2, 1fr); }
+  .lab-link { grid-template-columns: 25px minmax(0, 1fr) 20px; gap: 10px; }
+  .lab-formula { display: none; }
 }
 @media (max-width: 760px) {
   .portfolio-container { width: calc(100% - 40px); }
