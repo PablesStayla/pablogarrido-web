@@ -1,18 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { appReady } from "./helpers";
 
-test("el recorrido cambia de perspectiva al bajar y permite saltar de capítulo", async ({
-  page,
-}) => {
-  await appReady(page, "/");
-  await page.locator("#simulacion").scrollIntoViewIfNeeded();
-  await expect(page.locator('.chapter-nav a[aria-current="step"]')).toHaveText(/Simulación/);
-  await expect(page.locator(".instrument-reading")).toContainText("12");
-  await page.locator('.chapter-nav a[href="#aprendizaje"]').click();
-  await expect(page.locator('.chapter-nav a[aria-current="step"]')).toHaveText(/Evolución/);
-  await expect(page.locator("#aprendizaje")).toContainText("próximo objetivo");
-});
-
 test("móvil: contenido legible y contacto accesible sin desbordamiento", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -32,7 +20,7 @@ test("la página sigue mostrando contenido sin JavaScript", async ({ browser, ba
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: /Pablo/ })).toBeVisible();
-  await expect(page.locator("#procesos")).toContainText("CODELCO");
+  await expect(page.getByText("CODELCO").first()).toBeVisible();
   await context.close();
 });
 

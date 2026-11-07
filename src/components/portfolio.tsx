@@ -2,11 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ContactForm } from "@/components/contact-form";
-import { CourseCard } from "@/components/course-card";
-import { ProcessStory } from "@/components/process-story";
-import { RecruiterShowcase } from "@/components/recruiter-showcase";
 import { Reveal } from "@/components/reveal";
-import type { CourseRow, SiteSettings } from "@/lib/data";
+import type { SiteSettings } from "@/lib/data";
 import type { AboutSection, Dictionary, FeaturedProject, Headline } from "@/lib/i18n/es";
 
 function HeadlineBlock({ headline }: { headline: Headline }) {
@@ -28,10 +25,8 @@ type PortfolioProps = {
   dict: Dictionary;
   lang?: "en";
   role: string;
-  stats: { value: string; label: string }[];
   about: AboutSection;
   projects: FeaturedProject[];
-  courses?: CourseRow[];
   experience?: Array<{
     id: number;
     period: string;
@@ -41,18 +36,22 @@ type PortfolioProps = {
   }>;
 };
 
+/**
+ * Portada mínima orientada a quién decide contratar: identidad, trabajo
+ * destacado con evidencia, una línea de trayectoria y contacto. Cursos,
+ * laboratorio, indicadores y la historia completa viven en sus páginas.
+ */
 export function Portfolio({
   settings,
   dict,
   lang,
   role,
-  stats,
   about,
   projects,
-  courses = [],
   experience = [],
 }: PortfolioProps) {
   const hero = dict.hero;
+  const latest = experience[0];
 
   return (
     <div className="portfolio" lang={lang}>
@@ -73,38 +72,12 @@ export function Portfolio({
             </p>
             <p className="hero-description">{hero.description}</p>
             <div className="hero-actions">
-              <Link className="portfolio-button primary" href="/cursos">
-                Ver Cursos & Formación <span aria-hidden="true">→</span>
-              </Link>
-              <Link className="portfolio-button" href="/laboratorio">
-                Laboratorio Metalúrgico <span aria-hidden="true">↗</span>
+              <Link className="portfolio-button primary" href={`#${dict.contact.id}`}>
+                {hero.contactCta} <span aria-hidden="true">→</span>
               </Link>
               <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
                 {hero.downloadCta} <span aria-hidden="true">↓</span>
               </a>
-            </div>
-            <div className="hero-credentials">
-              <div className="credential-pill">
-                <span className="credential-tag">🎓 Alma máter</span>
-                <span className="credential-text">Universidad de Concepción</span>
-              </div>
-              <div className="credential-pill">
-                <span className="credential-tag">🔬 Especialidad</span>
-                <span className="credential-text">Flotación & Metalurgia Extractiva</span>
-              </div>
-              <div className="credential-pill">
-                <span className="credential-tag">💻 Tecnología</span>
-                <span className="credential-text">Simulación CFD · Python · SQL</span>
-              </div>
-            </div>
-            <div className="hero-case-links">
-              <Link href="/casos/analitica-industrial" className="text-link">
-                Caso de Estudio Industrial (Python & SQL) ↗
-              </Link>
-              <span className="mx-2 text-muted">·</span>
-              <Link href="/indicadores-mineros" className="text-link">
-                Indicadores de Minería Abierta ↗
-              </Link>
             </div>
             <p className="hero-location">{hero.location}</p>
           </div>
@@ -132,86 +105,7 @@ export function Portfolio({
             </div>
           </div>
         </div>
-        <div className="portfolio-container hero-bottom">
-          <a href={`#${about.anchor}`}>
-            {hero.scrollHint} <span aria-hidden="true">↓</span>
-          </a>
-          <span>{hero.tag}</span>
-        </div>
       </section>
-
-      {lang !== "en" ? <RecruiterShowcase /> : null}
-
-      {courses && courses.length > 0 ? (
-        <section id="cursos" className="portfolio-courses">
-          <div className="portfolio-container">
-            <Reveal>
-              <div className="section-topline">
-                <div>
-                  <p className="eyebrow">Formación profesional aplicada</p>
-                  <h2>
-                    Cursos de Especialización<span className="copper-dot">.</span>
-                  </h2>
-                </div>
-                <Link className="text-link" href="/cursos">
-                  Ver catálogo completo ({courses.length}) ↗
-                </Link>
-              </div>
-              <p className="courses-section-intro">
-                Programas técnicos diseñados para metalurgistas, ingenieros de procesos y operadores
-                de plantas concentradoras.
-              </p>
-            </Reveal>
-            <div className="courses-showcase-grid">
-              {courses.map((course) => (
-                <CourseCard key={course.id} course={course} />
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <section id={about.anchor} className="portfolio-about">
-        <div className="portfolio-container">
-          <Reveal>
-            <p className="eyebrow">{about.eyebrow}</p>
-            <div className="about-grid">
-              {typeof about.heading === "string" ? (
-                <h2>{about.heading}</h2>
-              ) : (
-                <h2>
-                  <HeadlineBlock headline={about.heading} />
-                </h2>
-              )}
-              <div>
-                {about.paragraphs.map((paragraph, index) => (
-                  <p key={paragraph} className={index === 0 ? "lead-copy" : undefined}>
-                    {paragraph}
-                  </p>
-                ))}
-                {about.cta ? (
-                  <Link className="text-link" href={lang === "en" ? "/cv" : "/mi-historia"}>
-                    {about.cta} <span aria-hidden="true">↗</span>
-                  </Link>
-                ) : null}
-              </div>
-            </div>
-          </Reveal>
-          <dl className="portfolio-stats">
-            {stats.map((stat) => (
-              <div key={stat.label}>
-                <dt>
-                  {stat.value}
-                  <span aria-hidden="true">/</span>
-                </dt>
-                <dd>{stat.label}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <ProcessStory story={dict.story} />
 
       <section id={dict.projects.anchor} className="portfolio-projects">
         <div className="portfolio-container">
@@ -276,73 +170,43 @@ export function Portfolio({
         </div>
       </section>
 
-      {dict.career.show && experience.length > 0 ? (
-        <section id="trayectoria" className="portfolio-career">
-          <div className="portfolio-container career-grid">
-            <div className="career-intro">
-              <p className="eyebrow">{dict.career.eyebrow}</p>
-              <h2>
-                <HeadlineBlock headline={dict.career.heading} />
-              </h2>
-              <p>{dict.career.intro}</p>
-              <Link className="text-link" href="/cv">
-                {dict.career.cta} ↗
-              </Link>
+      <section id={about.anchor} className="portfolio-about">
+        <div className="portfolio-container">
+          <Reveal>
+            <p className="eyebrow">{about.eyebrow}</p>
+            <div className="about-grid">
+              {typeof about.heading === "string" ? (
+                <h2>{about.heading}</h2>
+              ) : (
+                <h2>
+                  <HeadlineBlock headline={about.heading} />
+                </h2>
+              )}
+              <div>
+                <p className="lead-copy">{about.paragraphs[0]}</p>
+                {about.cta ? (
+                  <Link className="text-link" href={lang === "en" ? "/cv" : "/mi-historia"}>
+                    {about.cta} <span aria-hidden="true">↗</span>
+                  </Link>
+                ) : null}
+              </div>
             </div>
-            <div>
-              {experience.map((item) => (
-                <Reveal key={item.id}>
-                  <article className="career-entry">
-                    <p className="eyebrow">{item.period}</p>
-                    <h3>{item.role}</h3>
-                    <p className="career-company">{item.company}</p>
-                    <p>{item.highlight}</p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {latest ? (
+        <section id="trayectoria" aria-label="CV" className="border-t border-line">
+          <div className="portfolio-container flex flex-wrap items-center justify-between gap-4 py-6">
+            <p className="text-sm leading-relaxed text-muted">
+              <span className="font-semibold text-ink">{latest.role}</span> · {latest.company}
+            </p>
+            <Link className="text-link" href="/cv">
+              {dict.career.cta} <span aria-hidden="true">↗</span>
+            </Link>
           </div>
         </section>
       ) : null}
-
-      <section id="laboratorio" className="portfolio-lab">
-        <div className="portfolio-container">
-          <Reveal>
-            <div className="section-topline">
-              <div>
-                <p className="eyebrow">{dict.lab.eyebrow}</p>
-                <h2>
-                  {dict.lab.heading}
-                  <span className="copper-dot">.</span>
-                </h2>
-              </div>
-              <p className="lab-intro">{dict.lab.intro}</p>
-            </div>
-          </Reveal>
-          {dict.lab.mode === "links" ? (
-            <div className="lab-links">
-              {(dict.lab.links ?? []).map((tool) => (
-                <Link className="lab-link" key={tool.n} href={`/laboratorio#${tool.href}`}>
-                  <span className="eyebrow">{tool.n}</span>
-                  <span>
-                    <strong>{tool.title}</strong>
-                    <small>{tool.detail}</small>
-                  </span>
-                  <span className="lab-formula" aria-hidden="true">
-                    {tool.formula}
-                  </span>
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Link className="portfolio-button primary" href={dict.lab.ctaHref ?? "/laboratorio"}>
-              {dict.lab.ctaLabel} ↗
-            </Link>
-          )}
-          <p className="technical-note">{dict.lab.footnote}</p>
-        </div>
-      </section>
 
       <section id={dict.contact.id} className="portfolio-contact">
         <div className="portfolio-container contact-grid">

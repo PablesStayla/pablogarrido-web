@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { appReady } from "./helpers";
 
-test("portada: muestra evidencia verificable y enlaces a ambos casos", async ({ page }) => {
+test("portada mínima: CTA principal a contacto y accesos a ambos casos", async ({ page }) => {
   await appReady(page, "/");
-  await expect(page.getByRole("heading", { name: /Menos promesas.*Más evidencia/ })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Observatorio de procesos industriales" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Minería chilena en datos abiertos" }),
-  ).toBeVisible();
-  await expect(page.getByText(/datos sintéticos y el caso 02 usa datos públicos/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Examinar los datos abiertos/ })).toHaveAttribute(
+  await expect(page.getByRole("heading", { level: 1, name: /Pablo/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Hablemos/ })).toHaveAttribute("href", "#contacto");
+  await expect(page.getByRole("link", { name: /Descargar CV/ }).first()).toBeVisible();
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Caso industrial" })).toHaveAttribute(
+    "href",
+    "/casos/analitica-industrial",
+  );
+  await expect(footer.getByRole("link", { name: "Datos abiertos" })).toHaveAttribute(
     "href",
     "/indicadores-mineros",
   );
