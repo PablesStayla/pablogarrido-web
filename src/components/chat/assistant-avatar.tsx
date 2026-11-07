@@ -1,7 +1,8 @@
 /**
  * Avatar del asistente: monograma vectorial propio (sin bitmaps).
  * Círculo con degradado tinta→acento y las iniciales del dueño del sitio.
- * Puro SVG inline; decorativo, nunca lleva datos de la conversación.
+ * Puro SVG inline; decorativo: lo acompañan siempre un título o un
+ * aria-label del control padre, por lo que se oculta al árbol de accesibilidad.
  */
 export function AssistantAvatar({
   size = 36,
@@ -16,8 +17,8 @@ export function AssistantAvatar({
       viewBox="0 0 48 48"
       width={size}
       height={size}
-      role="img"
-      aria-label="Asistente de Pablo"
+      aria-hidden="true"
+      focusable="false"
       className="shrink-0"
     >
       <defs>

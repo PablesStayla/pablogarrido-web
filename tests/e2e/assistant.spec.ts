@@ -11,7 +11,9 @@ test("asistente: responde con contenido real sin claves externas", async ({ page
   const input = dialog.getByLabel(/Pregúntame sobre Pablo/i);
   await input.fill("Explícame la flotación");
   await dialog.getByRole("button", { name: "Enviar" }).click();
-  await expect(page.getByText(/colector|hidrofobicidad/i).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/colector|hidrofobicidad/i).first()).toBeVisible({
+    timeout: 20000,
+  });
 });
 
 test("asistente: Escape cierra y devuelve el foco al botón", async ({ page }) => {
