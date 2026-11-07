@@ -1,8 +1,11 @@
 /**
- * Avatar del asistente: monograma vectorial propio (sin bitmaps).
- * Círculo con degradado tinta→acento y las iniciales del dueño del sitio.
+ * Avatar del asistente: monograma vectorial propio (sin bitmaps ni glifos
+ * de fuente). Círculo con degradado tinta→acento y las iniciales del dueño
+ * del sitio dibujadas como trazos (P geométrica y G como arco abierto con
+ * barra), así el renderizado es idéntico en todas las plataformas.
  * Puro SVG inline; decorativo: lo acompañan siempre un título o un
- * aria-label del control padre, por lo que se oculta al árbol de accesibilidad.
+ * aria-label del control padre, por lo que se oculta al árbol de
+ * accesibilidad.
  */
 export function AssistantAvatar({
   size = 36,
@@ -36,18 +39,18 @@ export function AssistantAvatar({
         stroke="rgba(255,255,255,0.16)"
         strokeWidth="1.5"
       />
-      <text
-        x="24"
-        y="30"
-        textAnchor="middle"
-        fontFamily="Fraunces, Georgia, serif"
-        fontWeight="600"
-        fontSize="17"
-        fill="#fafaf8"
-        letterSpacing="0.5"
+      <g
+        fill="none"
+        stroke="#fafaf8"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       >
-        PG
-      </text>
+        {/* P geométrica: asta vertical y panza semicircular abierta a la izquierda */}
+        <path d="M13.2 15.6 V32.4 M13.2 15.6 H19.6 A5.4 5.4 0 0 1 19.6 26.4 H13.2" />
+        {/* G: arco de ~256° abierto a la derecha + barra horizontal */}
+        <path d="M36.62 19.54 A4.9 4.9 0 1 0 36.62 27.26 M36.3 23.4 H30.4" />
+      </g>
       {active ? (
         <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f5f4f0" strokeWidth="2.5" />
       ) : null}
