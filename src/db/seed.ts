@@ -14,8 +14,8 @@ import {
 } from "@/lib/content";
 import { hashPassword } from "@/lib/password";
 import { resolveInitialAdminCredentials } from "@/lib/seed-credentials";
-import type { Db } from "./index";
 import * as t from "./schema";
+import type { Db } from "./types";
 
 /**
  * Siembra la base de datos la primera vez que se crea (transacción atómica).

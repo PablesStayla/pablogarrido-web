@@ -10,6 +10,8 @@ export default defineConfig({
       reporter: ["text"],
       include: ["src/**"],
       exclude: ["src/**/*.test.ts", "src/components/**"],
+      // Suelo de cobertura: por debajo, el job build falla. Solo puede subir.
+      thresholds: { statements: 30, branches: 35, functions: 28, lines: 30 },
     },
   },
   resolve: {

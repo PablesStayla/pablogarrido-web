@@ -59,6 +59,12 @@ jobs:
       - name: Lint (Biome)
         run: pnpm lint
 
+      - name: Dependencias circulares (madge)
+        run: pnpm run madge:circular
+
+      - name: Duplicación de código (jscpd)
+        run: pnpm run dup
+
       - name: Docs check (docs-sync)
         run: pnpm docs:check
 

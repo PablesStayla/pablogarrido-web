@@ -29,6 +29,9 @@
     "dev:admin": "pnpm --filter @pegm/admin dev",
     "check:split": "node scripts/check-monorepo.mjs",
     "test:coverage": "vitest run --coverage",
+    "madge:circular": "madge --circular --extensions ts,tsx,mts,mjs src apps/web/src apps/admin/src",
+    "dup": "jscpd src apps/web/src apps/admin/src --min-lines 30 --min-tokens 100 --threshold 1 --reporters console",
+    "check:metrics": "pnpm run madge:circular && pnpm run dup",
     "totp:generate": "node scripts/generate-totp-secret.mjs"
   },
   "dependencies": {
@@ -44,6 +47,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "^2.6.2",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
@@ -53,7 +57,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.0",
     "drizzle-kit": "^0.31.11",
+    "jscpd": "^5.4.2",
     "lefthook": "^2.2.2",
+    "madge": "^8.0.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
