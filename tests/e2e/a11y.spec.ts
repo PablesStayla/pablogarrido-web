@@ -17,6 +17,15 @@ const RUTAS = [
 for (const ruta of RUTAS) {
   test(`a11y: ${ruta.nombre} no tiene violaciones serias`, async ({ page }) => {
     await page.goto(ruta.path);
+    // Sondeo de entorno: deja en el log el tema activo y el matchMedia real
+    // del navegador de CI (clave para diagnosticar contrastes).
+    const entorno = await page.evaluate(() => ({
+      htmlClass: document.documentElement.className,
+      prefersDark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+      themeStored: window.localStorage.getItem("theme"),
+    }));
+    console.log(`[a11y] entorno en ${ruta.path}:`, JSON.stringify(entorno));
+
     const resultados = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -39,6 +48,11 @@ for (const ruta of RUTAS) {
         impact: violation.impact,
         nodes: violation.nodes.length,
         help: violation.help,
+        targets: violation.nodes.slice(0, 8).map((node) => ({
+          selector: node.target,
+          html: node.html.slice(0, 160),
+          failureSummary: node.failureSummary?.slice(0, 220),
+        })),
       })),
       `violaciones serias en ${ruta.path}`,
     ).toEqual([]);

@@ -167,10 +167,10 @@ function ConsentSection({
 }) {
   return (
     <section
-      aria-label={english ? "Optional analytics" : "Analítica opcional"}
+      aria-labelledby="analytics-consent-title"
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl border border-line bg-bg p-5 text-ink shadow-lg sm:p-6"
     >
-      <h2 className="font-serif text-xl">
+      <h2 id="analytics-consent-title" className="font-serif text-xl">
         {english ? "Help improve this portfolio" : "Ayúdame a mejorar este portafolio"}
       </h2>
       <p className="mt-2 text-xs leading-relaxed text-muted">

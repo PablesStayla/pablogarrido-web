@@ -72,7 +72,7 @@ export function SiteHeader({ name }: { name: string }) {
             <Link
               href={english ? "/" : "/en"}
               hrefLang={english ? "es" : "en"}
-              aria-label={english ? "Cambiar a español" : "Switch to English"}
+              aria-label={english ? "ES — cambiar a español" : "EN — switch to English"}
               className="text-xs font-semibold text-muted hover:text-accent"
             >
               {english ? "ES" : "EN"}
