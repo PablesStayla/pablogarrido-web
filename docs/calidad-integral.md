@@ -39,7 +39,7 @@ formulario, base de datos, panel privado, analítica consentida, despliegue y so
 | Backend | Errores tratados, validación de entradas, fallos sin filtración de datos | Tests API y code review | Pendiente de revisión completa |
 | Base de datos | Persistencia remota, migraciones y recuperación verificadas | Turso + prueba E2E | Requiere entorno de preview |
 | Autenticación | Sesión segura, logout, expiración, rate limit, panel inaccesible al visitante | Playwright auth y revisión manual | Pendiente de reejecución |
-| Privacidad | Analítica sin consentimiento no envía eventos; DNT/GPC respetados | Pruebas + red del navegador | Por verificar en preview |
+| Privacidad | Analítica cookieless anónima: sin banner ni cookies; hash diario rotatorio; DNT/GPC respetados | Pruebas + red del navegador | Por verificar en preview |
 | Frontend | Sin errores de consola, render ni navegación rota | Playwright + revisión visual | Por verificar en preview |
 | UX | Flujos a CV, contacto y proyectos directos y comprensibles | Recorrido manual móvil/escritorio | Pendiente |
 | Accesibilidad | Teclado, foco, textos alternativos, gráficos con tabla, contraste | Tests + auditoría WCAG 2.2 AA | Pendiente de auditoría manual |

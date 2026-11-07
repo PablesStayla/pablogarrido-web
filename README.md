@@ -101,6 +101,7 @@ pnpm audit --prod --audit-level=high
 | `/laboratorio` | Página |
 | `/llms.txt` | API |
 | `/mi-historia` | Página |
+| `/privacidad` | Página |
 | `/proyectos` | Página |
 <!-- END:docs-sync:routes -->
 

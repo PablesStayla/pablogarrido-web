@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type MutableRefObject, useEffect, useRef, useState } from "react";
+import { type MutableRefObject, useEffect, useRef } from "react";
 import {
   type AnalyticsEvent,
   attribution,
@@ -11,7 +11,7 @@ import {
   safeLabel,
 } from "@/lib/analytics/shared";
 
-type Context = { visitorId: string; sessionId: string; source: string; campaign: string };
+type Context = { sessionId: string; source: string; campaign: string };
 type Page = { id: string; path: string };
 type DeferredFetch = (
   url: string,
@@ -19,59 +19,24 @@ type DeferredFetch = (
 ) => { readonly activated: boolean };
 
 const LAB_TOOLS = new Set(["flotacion", "balance", "pourbaix", "planta"]);
+// Claves del esquema anterior (persistente): nunca se leen y se purgan al cargar.
+const LEGACY_KEYS = ["pegm-analytics-consent", "pegm-analytics-visitor"] as const;
 
 function blockedByNavigator(disabled: boolean): boolean {
   const privacy = navigator as Navigator & { globalPrivacyControl?: boolean };
   return disabled || navigator.doNotTrack === "1" || privacy.globalPrivacyControl === true;
 }
 
-/** Lee la preferencia guardada; null si no existe, expiró o es ilegible. */
-function loadStoredConsent(now: number): { choice: string | null } | null {
-  try {
-    const preference = JSON.parse(localStorage.getItem("pegm-analytics-consent") ?? "null") as {
-      choice?: string;
-      expires?: number;
-    } | null;
-    if (!preference?.expires || preference.expires <= now) return null;
-    return { choice: preference.choice ?? null };
-  } catch {
-    /* Sin almacenamiento persistente: no se activa la medición. */
-    return null;
-  }
-}
-
-/** Contexto de medición (visitante/sesión/atribución). Null si el storage falla. */
+/** Contexto de medición (sesión efímera + atribución). Null si el storage falla. */
 function loadAnalyticsContext(): Context | null {
   try {
     const now = Date.now();
-    const visitor = JSON.parse(localStorage.getItem("pegm-analytics-visitor") ?? "null") as {
-      id: string;
-      expires: number;
-    } | null;
-    const visitorId = visitor && visitor.expires > now ? visitor.id : crypto.randomUUID();
-    localStorage.setItem(
-      "pegm-analytics-visitor",
-      JSON.stringify({
-        id: visitorId,
-        expires: visitor?.expires && visitor.expires > now ? visitor.expires : now + 180 * 86400000,
-      }),
-    );
-    const session = JSON.parse(sessionStorage.getItem("pegm-analytics-session") ?? "null") as
-      | (Context & { last: number })
-      | null;
+    const raw = sessionStorage.getItem("pegm-analytics-session");
+    const session = raw ? (JSON.parse(raw) as (Context & { last?: number }) | null) : null;
     const context: Context =
-      session && now - session.last < 1800000
-        ? {
-            visitorId,
-            sessionId: session.sessionId,
-            source: session.source,
-            campaign: session.campaign,
-          }
-        : {
-            visitorId,
-            sessionId: crypto.randomUUID(),
-            ...attribution(document.referrer, location.href),
-          };
+      session?.last && now - session.last < 1800000
+        ? { sessionId: session.sessionId, source: session.source, campaign: session.campaign }
+        : { sessionId: crypto.randomUUID(), ...attribution(document.referrer, location.href) };
     sessionStorage.setItem("pegm-analytics-session", JSON.stringify({ ...context, last: now }));
     return context;
   } catch {
@@ -132,113 +97,6 @@ function sectionViewLabel(entry: IntersectionObserverEntry): string | null {
   return safeLabel(label) ? label : null;
 }
 
-type ConsentBannerProps = {
-  english: boolean;
-  restricted: boolean;
-  consent: string | null;
-  settingsOpen: boolean;
-  onChoose: (choice: string) => void;
-  onOpenSettings: () => void;
-  onCloseSettings: () => void;
-};
-
-function ConsentFooter({
-  english,
-  onOpenSettings,
-}: {
-  english: boolean;
-  onOpenSettings: () => void;
-}) {
-  return (
-    <div className="border-t border-line px-5 py-4 text-center text-xs text-muted">
-      <button type="button" onClick={onOpenSettings} className="underline underline-offset-4">
-        {english ? "Analytics privacy preferences" : "Privacidad y preferencias de analítica"}
-      </button>
-    </div>
-  );
-}
-
-function ConsentSection({
-  english,
-  onChoose,
-}: {
-  english: boolean;
-  onChoose: (choice: string) => void;
-}) {
-  return (
-    <section
-      aria-labelledby="analytics-consent-title"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl border border-line bg-bg p-5 text-ink shadow-lg sm:p-6"
-    >
-      <h2 id="analytics-consent-title" className="font-serif text-xl">
-        {english ? "Help improve this portfolio" : "Ayúdame a mejorar este portafolio"}
-      </h2>
-      <p className="mt-2 text-xs leading-relaxed text-muted">
-        {english
-          ? "With your permission, I measure page visits, interactions and performance using a random identifier stored in your browser for up to 180 days. No names, IP addresses or form contents are recorded. You can change your choice here."
-          : "Con tu permiso, mido visitas, interacciones y rendimiento mediante un identificador aleatorio guardado en tu navegador hasta 180 días. No registro nombres, direcciones IP ni contenido de formularios. Puedes cambiar tu elección aquí."}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => onChoose("accepted")}
-          className="bg-ink px-4 py-3 text-xs text-bg"
-        >
-          {english ? "Allow analytics" : "Permitir analítica"}
-        </button>
-        <button
-          type="button"
-          onClick={() => onChoose("rejected")}
-          className="border border-line px-4 py-3 text-xs"
-        >
-          {english ? "Continue without analytics" : "Continuar sin analítica"}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function RestrictedNotice({
-  english,
-  onCloseSettings,
-}: {
-  english: boolean;
-  onCloseSettings: () => void;
-}) {
-  return (
-    <div role="status" className="border-t border-line bg-bg p-5 text-center text-xs text-muted">
-      {english
-        ? "Analytics is disabled or blocked by your browser privacy preferences."
-        : "La analítica está desactivada o bloqueada por las preferencias de privacidad de tu navegador."}
-      <button type="button" className="ml-3 underline" onClick={onCloseSettings}>
-        {english ? "Close" : "Cerrar"}
-      </button>
-    </div>
-  );
-}
-
-function AnalyticsConsentUI({
-  english,
-  restricted,
-  consent,
-  settingsOpen,
-  onChoose,
-  onOpenSettings,
-  onCloseSettings,
-}: ConsentBannerProps) {
-  return (
-    <>
-      <ConsentFooter english={english} onOpenSettings={onOpenSettings} />
-      {!restricted && (consent === null || settingsOpen) ? (
-        <ConsentSection english={english} onChoose={onChoose} />
-      ) : null}
-      {restricted && settingsOpen ? (
-        <RestrictedNotice english={english} onCloseSettings={onCloseSettings} />
-      ) : null}
-    </>
-  );
-}
-
 /** Carga web-vitals y emite métricas de rendimiento; devuelve el cleanup. */
 function loadWebVitals(
   page: Page,
@@ -274,6 +132,11 @@ function loadWebVitals(
   };
 }
 
+/**
+ * Medición anónima y cookieless: sin banner ni consentimiento — no identificamos
+ * personas. El servidor deriva un hash diario rotatorio (IP + User-Agent) que
+ * nunca se almacena: por construcción no hay seguimiento entre días.
+ */
 export function AnalyticsTracker({
   allowLocal = false,
   disabled = false,
@@ -282,48 +145,24 @@ export function AnalyticsTracker({
   disabled?: boolean;
 }) {
   const path = usePathname();
-  const english = path === "/en";
-  const [consent, setConsent] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [restricted, setRestricted] = useState(false);
+  const blocked = blockedByNavigator(disabled);
   const current = useRef<Page | null>(null);
-  const permitted = useRef(false);
   const emit = useRef<
     ((name: EventName, label?: string, value?: number, id?: string, page?: Page) => void) | null
   >(null);
 
+  // Purge de las claves del esquema anterior (consentimiento/visitante persistente).
   useEffect(() => {
-    const blocked = blockedByNavigator(disabled);
-    setRestricted(blocked);
-    const stored = loadStoredConsent(Date.now());
-    if (stored) {
-      permitted.current = stored.choice === "accepted" && !blocked;
-      setConsent(stored.choice);
-    }
-  }, [disabled]);
-
-  function choose(choice: string) {
-    permitted.current = choice === "accepted";
     try {
-      localStorage.setItem(
-        "pegm-analytics-consent",
-        JSON.stringify({ choice, expires: Date.now() + 180 * 86400000 }),
-      );
-      if (choice !== "accepted") {
-        localStorage.removeItem("pegm-analytics-visitor");
-        sessionStorage.removeItem("pegm-analytics-session");
-      }
+      for (const key of LEGACY_KEYS) localStorage.removeItem(key);
     } catch {
-      /* La elección en memoria también es válida durante esta página. */
+      /* Sin almacenamiento: no hay claves que purgar. */
     }
-    setConsent(choice);
-    setSettingsOpen(false);
-  }
+  }, []);
 
   useEffect(() => {
     if (
-      consent !== "accepted" ||
-      restricted ||
+      blocked ||
       !PUBLIC_PATHS.includes(path) ||
       (!allowLocal && isLocalHostname(location.hostname))
     )
@@ -346,7 +185,13 @@ export function AnalyticsTracker({
     const fetchLater = (globalThis as typeof globalThis & { fetchLater?: DeferredFetch })
       .fetchLater;
 
-    const body = () => JSON.stringify({ consent: true, ...context, events: [...queue.values()] });
+    const body = () =>
+      JSON.stringify({
+        sessionId: context.sessionId,
+        source: context.source,
+        campaign: context.campaign,
+        events: [...queue.values()],
+      });
     const flush = () => {
       if (pending?.activated) queue.clear();
       deferred?.abort();
@@ -491,14 +336,8 @@ export function AnalyticsTracker({
     window.addEventListener("error", error);
     window.addEventListener("unhandledrejection", rejection);
     return () => {
-      if (permitted.current) {
-        summary();
-        flush();
-      } else {
-        deferred?.abort();
-        clearTimeout(fallbackTimer);
-        queue.clear();
-      }
+      summary();
+      flush();
       active = false;
       emit.current = null;
       observer.disconnect();
@@ -511,24 +350,14 @@ export function AnalyticsTracker({
       window.removeEventListener("error", error);
       window.removeEventListener("unhandledrejection", rejection);
     };
-  }, [consent, restricted, path, allowLocal]);
+  }, [blocked, path, allowLocal]);
 
   useEffect(() => {
-    if (consent !== "accepted" || restricted) return;
+    if (blocked) return;
     const initialPage = current.current;
     if (!initialPage) return;
     return loadWebVitals(initialPage, emit);
-  }, [consent, restricted]);
+  }, [blocked]);
 
-  return (
-    <AnalyticsConsentUI
-      english={english}
-      restricted={restricted}
-      consent={consent}
-      settingsOpen={settingsOpen}
-      onChoose={choose}
-      onOpenSettings={() => setSettingsOpen(true)}
-      onCloseSettings={() => setSettingsOpen(false)}
-    />
-  );
+  return null;
 }

@@ -168,10 +168,11 @@ export default async function AnalyticsPage({
         </nav>
       </div>
       <p className="mt-5 border border-line bg-bg p-4 text-xs leading-relaxed text-muted">
-        Solo se miden visitas con consentimiento. Identificadores aleatorios, sin nombres ni IP
-        guardadas. Se excluyen administradores autenticados, bots conocidos y localhost (salvo
-        prueba explícita). Ventana móvil de {days} días; fechas del gráfico en America/Santiago. Los
-        bloqueadores y la falta de consentimiento reducen la cobertura.
+        Medición anónima y sin cookies: no hay banner porque no hay consentimiento que pedir — no
+        identificamos personas. El servidor calcula un hash diario rotatorio (IP + navegador) que se
+        descarta; ni la IP ni el User-Agent se almacenan. Se excluyen administradores autenticados,
+        bots conocidos y localhost (salvo prueba explícita). Ventana móvil de
+        {days} días; fechas del gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
       </p>
       {process.env.ANALYTICS_DISABLED === "true" ? (
         <p role="status" className="mt-4 border border-accent p-4 text-sm">
@@ -184,7 +185,7 @@ export default async function AnalyticsPage({
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Todavía no hay páginas vistas registradas en este período. No se han añadido datos de
             demostración. En localhost el seguimiento está excluido por defecto; empieza a medir al
-            publicar y recibir consentimiento.
+            publicar y recibir las primeras visitas.
           </p>
         </div>
       ) : null}
@@ -226,6 +227,28 @@ export default async function AnalyticsPage({
           </table>
         </details>
       </section>
+      <section className="mt-6 border border-line bg-bg p-5">
+        <h2 className="font-serif text-xl">Embudo profesional</h2>
+        <p className="mt-2 text-xs text-muted">
+          Sesiones anónimas por etapa; cada sesión se cuenta como máximo una vez por etapa.
+        </p>
+        <ol className="mt-4 space-y-3">
+          {report.funnel.map((step) => (
+            <li key={step.label}>
+              <div className="flex items-baseline justify-between gap-4 text-xs">
+                <span>{step.label}</span>
+                <span className="tabular-nums text-muted">
+                  {number(step.sessions)}
+                  {step.pctOfFirst === null ? "" : ` · ${number(step.pctOfFirst)} %`}
+                </span>
+              </div>
+              <div className="mt-1 h-2 bg-accent/10" aria-hidden="true">
+                <div className="h-2 bg-accent" style={{ width: `${step.pctOfFirst ?? 0}%` }} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {["cv_download", "email_click", "contact_success"].map((name) => (
           <section key={name} className="border border-line bg-bg p-5">
@@ -253,17 +276,133 @@ export default async function AnalyticsPage({
           empty="Disponible al desplegar en Vercel con geolocalización de la plataforma."
         />
         <RankingPanel
-          title="Campañas UTM · páginas vistas"
-          rows={report.campaigns}
-          empty="Usa enlaces como /?utm_source=linkedin&utm_campaign=perfil para distinguir campañas."
+          title="Canales de llegada · páginas vistas"
+          rows={report.channels}
+          empty="Sin datos de procedencia en este período."
+        />
+        <RankingPanel
+          title="Páginas de entrada · sesiones"
+          rows={report.entries}
+          empty="Sin sesiones en este período."
+        />
+        <RankingPanel
+          title="Páginas de salida · sesiones"
+          rows={report.exits}
+          empty="Sin sesiones en este período."
         />
       </div>
+      <section className="mt-6 border border-line bg-bg p-5">
+        <h2 className="font-serif text-xl">UTM por reclutador</h2>
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">
+          Un enlace por persona o empresa:{" "}
+          <code>/?utm_source=linkedin&utm_campaign=empresa-reclutador</code>. Tasa = sesiones que
+          descargan el CV, hacen clic en el correo o envían el formulario.
+        </p>
+        {report.campaigns.length ? (
+          <table className="mt-4 w-full text-left text-xs">
+            <caption className="sr-only">
+              Campañas UTM: vistas, sesiones, conversiones y tasa por campaña
+            </caption>
+            <thead>
+              <tr className="text-muted">
+                <th scope="col" className="py-2 pr-3 font-normal">
+                  Campaña
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  Vistas
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  Sesiones
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  Conversiones
+                </th>
+                <th scope="col" className="py-2 text-right font-normal">
+                  Tasa
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.campaigns.map((row) => (
+                <tr key={row.label} className="border-t border-line">
+                  <th scope="row" className="max-w-52 py-2 pr-3 font-normal">
+                    <span className="break-words">{row.label}</span>
+                  </th>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.value)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.sessions)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.conversions)}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {row.rate === null ? "—" : `${number(row.rate)} %`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            Todavía no hay visitas con <code>utm_campaign</code> en este período.
+          </p>
+        )}
+      </section>
+      <section className="mt-6 border border-line bg-bg p-5">
+        <h2 className="font-serif text-xl">Profundidad de scroll por página</h2>
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-muted">
+          Sesiones que alcanzan cada umbral de desplazamiento en cada página. Es el mapa de calor
+          disponible sin registrar puntero ni coordenadas.
+        </p>
+        {report.scrollmap.length ? (
+          <table className="mt-4 w-full text-left text-xs">
+            <caption className="sr-only">
+              Sesiones que alcanzan cada umbral de scroll por página
+            </caption>
+            <thead>
+              <tr className="text-muted">
+                <th scope="col" className="py-2 pr-3 font-normal">
+                  Página
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  Vistas
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  ≥ 25 %
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  ≥ 50 %
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-normal">
+                  ≥ 75 %
+                </th>
+                <th scope="col" className="py-2 text-right font-normal">
+                  ≥ 100 %
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.scrollmap.map((row) => (
+                <tr key={row.path} className="border-t border-line">
+                  <th scope="row" className="max-w-52 py-2 pr-3 font-normal">
+                    <span className="break-words">{row.path}</span>
+                  </th>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.views)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.s25)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.s50)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{number(row.s75)}</td>
+                  <td className="py-2 text-right tabular-nums">{number(row.s100)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            Todavía no hay páginas con scroll registrado en este período.
+          </p>
+        )}
+      </section>
       <section className="mt-6 border border-line bg-bg p-5">
         <h2 className="font-serif text-xl">Rendimiento y errores</h2>
         <p className="mt-2 text-xs leading-relaxed text-muted">
           Percentil 75 de mediciones reales de navegación de documento recibidas, no una puntuación
-          Lighthouse. Cada métrica tiene cobertura distinta según navegador e interacción. La
-          muestra incluye solo visitantes que aceptan analítica.
+          Lighthouse. Cada métrica tiene cobertura distinta según navegador e interacción.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           {report.vitals.map((metric) => (
@@ -297,11 +436,10 @@ export default async function AnalyticsPage({
         ) : null}
       </section>
       <p className="mt-6 text-xs leading-relaxed text-muted">
-        Visitantes ≠ personas identificadas: un navegador, dispositivo o borrado de almacenamiento
-        puede cambiar el identificador. Las sesiones expiran tras 30 minutos de inactividad y se
-        separan por pestaña. Retención: 180 días. Los clics de descarga no prueban la lectura del CV
-        y un clic en correo no prueba el envío de un mensaje. Actualiza esta página para consultar
-        nuevos datos.
+        El identificador diario es un hash rotatorio: no nombra personas ni las sigue entre días.
+        Las sesiones expiran tras 30 minutos de inactividad y se separan por pestaña; retención de
+        180 días. Un clic en correo no prueba el envío del mensaje y la descarga del CV no prueba su
+        lectura. Actualiza esta página para consultar nuevos datos.
       </p>
     </>
   );
