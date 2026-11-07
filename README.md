@@ -240,8 +240,8 @@ Más comandos del proyecto:
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Solo al sembrar la DB la primera vez |
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD) — solo producción |
 | `LLM_API_KEY` | Clave para el asistente IA (opcional; sin ella el asistente responde por recuperación local del contenido del sitio) |
-| `LLM_BASE_URL` | Base OpenAI-compatible del proveedor (opcional; por defecto `https://api.openai.com/v1`) |
-| `LLM_MODEL` | Modelo a usar (opcional; por defecto `gpt-4o-mini`; p. ej. Gemini/Groq vía su endpoint OpenAI-compatible) |
+| `LLM_BASE_URL` | Base OpenAI-compatible del proveedor (opcional; por defecto el endpoint OpenAI-compatible de Gemini) |
+| `LLM_MODEL` | Modelo a usar (opcional; por defecto `gemini-2.5-flash`; p. ej. OpenAI/Groq vía su endpoint OpenAI-compatible) |
 
 ## ✏️ Cómo editar el contenido
 

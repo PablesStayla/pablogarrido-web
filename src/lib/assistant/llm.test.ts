@@ -1,42 +1,78 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { llmAnswer, llmConfigured } from "./llm";
 
-const brief = "BRIEF";
-const okBody = { choices: [{ message: { content: "Respuesta del modelo." } }] };
+const chatOk = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.restoreAllMocks();
 });
 
-describe("llmAnswer (OpenAI-compatible opcional)", () => {
-  it("llmConfigured refleja la clave", () => {
+describe("llmAnswer", () => {
+  it("por defecto usa el endpoint OpenAI-compatible de Google y gemini-2.5-flash", async () => {
+    vi.stubEnv("LLM_API_KEY", "gemini-test");
+    // "" debe tomar el default (|| trata la cadena vacía como ausente).
+    vi.stubEnv("LLM_BASE_URL", "");
+    vi.stubEnv("LLM_MODEL", "");
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fetchImpl: typeof fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return chatOk({ choices: [{ message: { content: "Respuesta de prueba." } }] });
+    }) as unknown as typeof fetch;
+    const out = await llmAnswer(
+      "¿Qué sabe Pablo?",
+      [{ role: "user", content: "hola" }],
+      "brief",
+      fetchImpl,
+    );
+    expect(out).toBe("Respuesta de prueba.");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    );
+    const sent = JSON.parse(String(calls[0].init.body)) as { model: string; messages: unknown[] };
+    expect(sent.model).toBe("gemini-2.5-flash");
+    expect(sent.messages[0]).toEqual({ role: "system", content: "brief" });
+  });
+
+  it("respeta LLM_BASE_URL y LLM_MODEL explícitos (p. ej. OpenAI)", async () => {
+    vi.stubEnv("LLM_API_KEY", "sk-test");
+    vi.stubEnv("LLM_BASE_URL", "https://api.openai.com/v1/");
+    vi.stubEnv("LLM_MODEL", "gpt-4o-mini");
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fetchImpl: typeof fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return chatOk({ choices: [{ message: { content: "ok" } }] });
+    }) as unknown as typeof fetch;
+    await llmAnswer("hola", [], "brief", fetchImpl);
+    expect(calls[0].url).toBe("https://api.openai.com/v1/chat/completions");
+    const sent = JSON.parse(String(calls[0].init.body)) as { model: string };
+    expect(sent.model).toBe("gpt-4o-mini");
+  });
+
+  it("ante fallo HTTP o red devuelve null (nunca lanza)", async () => {
+    vi.stubEnv("LLM_API_KEY", "gemini-test");
+    vi.stubEnv("LLM_BASE_URL", "");
+    vi.stubEnv("LLM_MODEL", "");
+    const failing: typeof fetch = vi.fn(
+      async () => new Response("boom", { status: 500 }),
+    ) as unknown as typeof fetch;
+    expect(await llmAnswer("hola", [], "brief", failing)).toBeNull();
+    const throwing: typeof fetch = vi.fn(async () => {
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+    expect(await llmAnswer("hola", [], "brief", throwing)).toBeNull();
+  });
+});
+
+describe("llmConfigured", () => {
+  it("es true solo con LLM_API_KEY y false con cadena vacía", () => {
+    vi.stubEnv("LLM_API_KEY", "gemini-test");
+    expect(llmConfigured()).toBe(true);
     vi.stubEnv("LLM_API_KEY", "");
     expect(llmConfigured()).toBe(false);
-    vi.stubEnv("LLM_API_KEY", "sk-test");
-    expect(llmConfigured()).toBe(true);
-  });
-  it("devuelve el contenido del primer choice", async () => {
-    vi.stubEnv("LLM_API_KEY", "sk-test");
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify(okBody), { status: 200 }),
-    ) as unknown as typeof fetch;
-    const reply = await llmAnswer("Hola", [], brief, fetchMock);
-    expect(reply).toBe("Respuesta del modelo.");
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
-  it("ante un 500 del proveedor devuelve null (fallback a recuperación)", async () => {
-    vi.stubEnv("LLM_API_KEY", "sk-test");
-    const fetchMock = vi.fn(
-      async () => new Response("error", { status: 500 }),
-    ) as unknown as typeof fetch;
-    expect(await llmAnswer("Hola", [], brief, fetchMock)).toBeNull();
-  });
-  it("ante una excepción de red devuelve null", async () => {
-    vi.stubEnv("LLM_API_KEY", "sk-test");
-    const fetchMock = vi.fn(async () => {
-      throw new Error("network");
-    }) as unknown as typeof fetch;
-    expect(await llmAnswer("Hola", [], brief, fetchMock)).toBeNull();
   });
 });

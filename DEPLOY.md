@@ -48,8 +48,8 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
 | `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
-| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq) |
-| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gpt-4o-mini) |
+| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
+| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
@@ -244,3 +244,24 @@ Logs). Para activarlo:
 
 El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 (RAG): activación manual»): aplicar la migración 0002 + `pnpm ingest:assistant`.
+
+## SLO y respuesta ante incidentes
+
+- **SLO (mensual, producción)**: 99.5 % de disponibilidad (error budget ≈ 3.6 h/mes).
+  "Caído" = `/api/health` ≠ 200 o la portada sin contenido relevante.
+- **Regla del budget**: si antes del día 20 ya se quemó > 50 % del presupuesto del mes,
+  se congelan features y solo entran correcciones (lo único que corre en prod es
+  lo que pasó guards+build+e2e).
+- **Alerta rápida**: el workflow «Uptime producción» (cada 15 min) falla → GitHub
+  notifica por correo al último lanzador. Para SMS/teléfono: Better Stack gratuito
+  contra `https://pablogarrido.vercel.app/api/health`.
+- **Triage mínimo**:
+  1. `/api/health` 503 → mirar pooler de Supabase (Saturación primero, luego credenciales).
+  2. 200 pero contenido viejo → caché del CDN de Vercel; redeploy manual si persiste > 10 min.
+  3. Asistente "mudo" → no es caído: cae a recuperación local; solo si falla `/api/assistant` entero hay incidente.
+- **Rollback**: git revert en main → Vercel redesplegando solo; CI vuelve a validar merge.
+- **Restauración ensayada** (meta: trimestral): aplicar la secuencia de «Restaurar»
+  sobre una base vacía y verificar conteos. Sin un ensayo anotado, el RPO real es desconocido.
+- **Carga nocturna**: el workflow «Carga del asistente» falla si p95 > 1500 ms o errores
+  > 1 % sobre el asistente con postgres efímero (sin tocar prod): es la alarma de latencia
+  antes de que un deploy malo llegue a cron de 15 min.
