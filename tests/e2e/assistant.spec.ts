@@ -6,7 +6,10 @@ test("asistente: responde con contenido real sin claves externas", async ({ page
   await page.getByRole("button", { name: "Abrir asistente" }).click();
   await page.getByRole("button", { name: "¿Cuál es la experiencia de Pablo?" }).click();
   await expect(page.getByText(/CODELCO/).first()).toBeVisible({ timeout: 15000 });
-  await page.getByRole("button", { name: "Explícame la flotación" }).click();
+  // tras el primer turno los chips desaparecen; la segunda pregunta va por el input
+  const input = page.getByLabel(/Pregúntame sobre Pablo/i);
+  await input.fill("Explícame la flotación");
+  await input.press("Enter");
   await expect(page.getByText(/colector|hidrofobicidad/i).first()).toBeVisible({ timeout: 15000 });
 });
 
