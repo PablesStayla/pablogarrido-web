@@ -1,4 +1,13 @@
-export const PUBLIC_PATHS = ["/", "/en", "/cv", "/proyectos", "/laboratorio"];
+// Lista explícita: limita por privacidad qué páginas pueden registrar eventos.
+export const PUBLIC_PATHS = [
+  "/",
+  "/en",
+  "/cv",
+  "/proyectos",
+  "/laboratorio",
+  "/casos/analitica-industrial",
+  "/indicadores-mineros",
+];
 export const EVENT_NAMES = [
   "pageview",
   "cv_download",
@@ -43,6 +52,9 @@ export const LABELS = [
   "balance",
   "pourbaix",
   "planta",
+  "ingenieria-y-datos",
+  "analitica",
+  "indicadores-mineros",
   "LCP",
   "INP",
   "CLS",

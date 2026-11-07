@@ -8,7 +8,10 @@ export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
  * red se calme asegura que React terminó de hidratar antes de interactuar.
  */
 export async function appReady(page: Page, url: string): Promise<void> {
-  await page.goto(url);
+  const origin = url.startsWith("/admin")
+    ? (process.env.E2E_ADMIN_URL ?? "http://localhost:3101")
+    : (process.env.E2E_WEB_URL ?? "http://localhost:3100");
+  await page.goto(new URL(url, origin).toString());
   await page.waitForLoadState("networkidle");
 }
 

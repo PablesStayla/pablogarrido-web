@@ -39,6 +39,17 @@ next-env.d.ts
 /playwright-report
 /test-results
 /tmp/pdfs/
+/tmp/pg-baseline/
+/tmp/
+**/node_modules/
+**/.next/
+**/__pycache__/
 
 # fuente privada; se publica únicamente el CV profesional de public/
 /CV_Master_Pablo_Garrido.pdf
+
+# Backups de migración locales y privados
+/data/*.json
+/data/*.jsonl
+/data/*.sqlite
+/data/*.sqlite3

@@ -1,0 +1,736 @@
+{
+  "metadata": {
+    "dataset": "Demostración sintética de planta concentradora",
+    "provenance": "GENERADO; no representa datos de una planta real",
+    "periodo": "01–21 septiembre 2026",
+    "metodo": "Python → validación → SQLite → SQL GROUP BY → JSON"
+  },
+  "quality": {
+    "recibidos": 63,
+    "validos": 62,
+    "rechazados": [
+      {
+        "fecha": "2026-09-05",
+        "turno": "B",
+        "motivo": "campo obligatorio vacío"
+      }
+    ],
+    "regla_alerta": "potencia_kw > 9000 (umbral ilustrativo)"
+  },
+  "summary": {
+    "muestras": 62,
+    "recovery_pct": 87.09,
+    "energy_kwh_t": 18.11,
+    "water_m3_t": 0.684,
+    "alertas": 1
+  },
+  "daily": [
+    {
+      "fecha": "2026-09-01",
+      "muestras": 3,
+      "recovery_pct": 87.57,
+      "energy_kwh_t": 17.75,
+      "water_m3_t": 0.695
+    },
+    {
+      "fecha": "2026-09-02",
+      "muestras": 3,
+      "recovery_pct": 86.66,
+      "energy_kwh_t": 17.72,
+      "water_m3_t": 0.696
+    },
+    {
+      "fecha": "2026-09-03",
+      "muestras": 3,
+      "recovery_pct": 85.83,
+      "energy_kwh_t": 17.68,
+      "water_m3_t": 0.662
+    },
+    {
+      "fecha": "2026-09-04",
+      "muestras": 3,
+      "recovery_pct": 86.88,
+      "energy_kwh_t": 17.65,
+      "water_m3_t": 0.663
+    },
+    {
+      "fecha": "2026-09-05",
+      "muestras": 2,
+      "recovery_pct": 89.63,
+      "energy_kwh_t": 18.64,
+      "water_m3_t": 0.684
+    },
+    {
+      "fecha": "2026-09-06",
+      "muestras": 3,
+      "recovery_pct": 87.66,
+      "energy_kwh_t": 18.94,
+      "water_m3_t": 0.679
+    },
+    {
+      "fecha": "2026-09-07",
+      "muestras": 3,
+      "recovery_pct": 84.69,
+      "energy_kwh_t": 18.14,
+      "water_m3_t": 0.68
+    },
+    {
+      "fecha": "2026-09-08",
+      "muestras": 3,
+      "recovery_pct": 85.85,
+      "energy_kwh_t": 18.02,
+      "water_m3_t": 0.707
+    },
+    {
+      "fecha": "2026-09-09",
+      "muestras": 3,
+      "recovery_pct": 88.84,
+      "energy_kwh_t": 17.98,
+      "water_m3_t": 0.707
+    },
+    {
+      "fecha": "2026-09-10",
+      "muestras": 3,
+      "recovery_pct": 87.99,
+      "energy_kwh_t": 17.19,
+      "water_m3_t": 0.672
+    },
+    {
+      "fecha": "2026-09-11",
+      "muestras": 3,
+      "recovery_pct": 87.19,
+      "energy_kwh_t": 19.86,
+      "water_m3_t": 0.663
+    },
+    {
+      "fecha": "2026-09-12",
+      "muestras": 3,
+      "recovery_pct": 85.94,
+      "energy_kwh_t": 17.8,
+      "water_m3_t": 0.664
+    },
+    {
+      "fecha": "2026-09-13",
+      "muestras": 3,
+      "recovery_pct": 87.96,
+      "energy_kwh_t": 18.43,
+      "water_m3_t": 0.691
+    },
+    {
+      "fecha": "2026-09-14",
+      "muestras": 3,
+      "recovery_pct": 87.07,
+      "energy_kwh_t": 19.06,
+      "water_m3_t": 0.718
+    },
+    {
+      "fecha": "2026-09-15",
+      "muestras": 3,
+      "recovery_pct": 86.25,
+      "energy_kwh_t": 18.27,
+      "water_m3_t": 0.682
+    },
+    {
+      "fecha": "2026-09-16",
+      "muestras": 3,
+      "recovery_pct": 87.25,
+      "energy_kwh_t": 18.22,
+      "water_m3_t": 0.683
+    },
+    {
+      "fecha": "2026-09-17",
+      "muestras": 3,
+      "recovery_pct": 89.9,
+      "energy_kwh_t": 17.45,
+      "water_m3_t": 0.683
+    },
+    {
+      "fecha": "2026-09-18",
+      "muestras": 3,
+      "recovery_pct": 86,
+      "energy_kwh_t": 17.34,
+      "water_m3_t": 0.676
+    },
+    {
+      "fecha": "2026-09-19",
+      "muestras": 3,
+      "recovery_pct": 85.17,
+      "energy_kwh_t": 17.96,
+      "water_m3_t": 0.702
+    },
+    {
+      "fecha": "2026-09-20",
+      "muestras": 3,
+      "recovery_pct": 86.28,
+      "energy_kwh_t": 17.93,
+      "water_m3_t": 0.667
+    },
+    {
+      "fecha": "2026-09-21",
+      "muestras": 3,
+      "recovery_pct": 89.16,
+      "energy_kwh_t": 18.54,
+      "water_m3_t": 0.692
+    }
+  ],
+  "records": [
+    {
+      "fecha": "2026-09-01",
+      "turno": "A",
+      "tonelaje_t_h": 380,
+      "recovery_pct": 88.16,
+      "energy_kwh_t": 17.89,
+      "water_m3_t": 0.671,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-01",
+      "turno": "B",
+      "tonelaje_t_h": 391,
+      "recovery_pct": 87.56,
+      "energy_kwh_t": 17.75,
+      "water_m3_t": 0.696,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-01",
+      "turno": "C",
+      "tonelaje_t_h": 402,
+      "recovery_pct": 86.98,
+      "energy_kwh_t": 17.61,
+      "water_m3_t": 0.719,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-02",
+      "turno": "A",
+      "tonelaje_t_h": 387,
+      "recovery_pct": 87.21,
+      "energy_kwh_t": 17.86,
+      "water_m3_t": 0.672,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-02",
+      "turno": "B",
+      "tonelaje_t_h": 398,
+      "recovery_pct": 86.65,
+      "energy_kwh_t": 17.71,
+      "water_m3_t": 0.696,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-02",
+      "turno": "C",
+      "tonelaje_t_h": 409,
+      "recovery_pct": 86.11,
+      "energy_kwh_t": 17.58,
+      "water_m3_t": 0.719,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-03",
+      "turno": "A",
+      "tonelaje_t_h": 394,
+      "recovery_pct": 86.35,
+      "energy_kwh_t": 17.82,
+      "water_m3_t": 0.673,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-03",
+      "turno": "B",
+      "tonelaje_t_h": 405,
+      "recovery_pct": 85.83,
+      "energy_kwh_t": 17.68,
+      "water_m3_t": 0.696,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-03",
+      "turno": "C",
+      "tonelaje_t_h": 416,
+      "recovery_pct": 85.32,
+      "energy_kwh_t": 17.55,
+      "water_m3_t": 0.618,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-04",
+      "turno": "A",
+      "tonelaje_t_h": 401,
+      "recovery_pct": 85.56,
+      "energy_kwh_t": 17.78,
+      "water_m3_t": 0.673,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-04",
+      "turno": "B",
+      "tonelaje_t_h": 412,
+      "recovery_pct": 85.07,
+      "energy_kwh_t": 17.65,
+      "water_m3_t": 0.697,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-04",
+      "turno": "C",
+      "tonelaje_t_h": 423,
+      "recovery_pct": 90,
+      "energy_kwh_t": 17.52,
+      "water_m3_t": 0.619,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-05",
+      "turno": "A",
+      "tonelaje_t_h": 408,
+      "recovery_pct": 90.13,
+      "energy_kwh_t": 17.75,
+      "water_m3_t": 0.674,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-05",
+      "turno": "C",
+      "tonelaje_t_h": 385,
+      "recovery_pct": 89.13,
+      "energy_kwh_t": 19.53,
+      "water_m3_t": 0.694,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-06",
+      "turno": "A",
+      "tonelaje_t_h": 415,
+      "recovery_pct": 89.26,
+      "energy_kwh_t": 17.71,
+      "water_m3_t": 0.675,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-06",
+      "turno": "B",
+      "tonelaje_t_h": 381,
+      "recovery_pct": 88.76,
+      "energy_kwh_t": 19.66,
+      "water_m3_t": 0.669,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-06",
+      "turno": "C",
+      "tonelaje_t_h": 392,
+      "recovery_pct": 84.97,
+      "energy_kwh_t": 19.46,
+      "water_m3_t": 0.694,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-07",
+      "turno": "A",
+      "tonelaje_t_h": 422,
+      "recovery_pct": 85.2,
+      "energy_kwh_t": 17.68,
+      "water_m3_t": 0.675,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-07",
+      "turno": "B",
+      "tonelaje_t_h": 388,
+      "recovery_pct": 84.7,
+      "energy_kwh_t": 19.59,
+      "water_m3_t": 0.67,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-07",
+      "turno": "C",
+      "tonelaje_t_h": 399,
+      "recovery_pct": 84.17,
+      "energy_kwh_t": 17.14,
+      "water_m3_t": 0.694,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-08",
+      "turno": "A",
+      "tonelaje_t_h": 384,
+      "recovery_pct": 84.4,
+      "energy_kwh_t": 19.71,
+      "water_m3_t": 0.755,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-08",
+      "turno": "B",
+      "tonelaje_t_h": 395,
+      "recovery_pct": 83.94,
+      "energy_kwh_t": 17.24,
+      "water_m3_t": 0.671,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-08",
+      "turno": "C",
+      "tonelaje_t_h": 406,
+      "recovery_pct": 89.22,
+      "energy_kwh_t": 17.12,
+      "water_m3_t": 0.695,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-09",
+      "turno": "A",
+      "tonelaje_t_h": 391,
+      "recovery_pct": 89.37,
+      "energy_kwh_t": 19.64,
+      "water_m3_t": 0.754,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-09",
+      "turno": "B",
+      "tonelaje_t_h": 402,
+      "recovery_pct": 88.85,
+      "energy_kwh_t": 17.21,
+      "water_m3_t": 0.672,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-09",
+      "turno": "C",
+      "tonelaje_t_h": 413,
+      "recovery_pct": 88.31,
+      "energy_kwh_t": 17.09,
+      "water_m3_t": 0.695,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-10",
+      "turno": "A",
+      "tonelaje_t_h": 398,
+      "recovery_pct": 88.5,
+      "energy_kwh_t": 17.31,
+      "water_m3_t": 0.648,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-10",
+      "turno": "B",
+      "tonelaje_t_h": 409,
+      "recovery_pct": 87.98,
+      "energy_kwh_t": 17.19,
+      "water_m3_t": 0.672,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-10",
+      "turno": "C",
+      "tonelaje_t_h": 420,
+      "recovery_pct": 87.48,
+      "energy_kwh_t": 17.07,
+      "water_m3_t": 0.695,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-11",
+      "turno": "A",
+      "tonelaje_t_h": 405,
+      "recovery_pct": 87.67,
+      "energy_kwh_t": 17.28,
+      "water_m3_t": 0.649,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-11",
+      "turno": "B",
+      "tonelaje_t_h": 416,
+      "recovery_pct": 87.18,
+      "energy_kwh_t": 17.16,
+      "water_m3_t": 0.673,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-11",
+      "turno": "C",
+      "tonelaje_t_h": 382,
+      "recovery_pct": 86.71,
+      "energy_kwh_t": 25.13,
+      "water_m3_t": 0.668,
+      "alerta": 1
+    },
+    {
+      "fecha": "2026-09-12",
+      "turno": "A",
+      "tonelaje_t_h": 412,
+      "recovery_pct": 86.91,
+      "energy_kwh_t": 17.26,
+      "water_m3_t": 0.65,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-12",
+      "turno": "B",
+      "tonelaje_t_h": 423,
+      "recovery_pct": 82.58,
+      "energy_kwh_t": 17.14,
+      "water_m3_t": 0.674,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-12",
+      "turno": "C",
+      "tonelaje_t_h": 389,
+      "recovery_pct": 88.32,
+      "energy_kwh_t": 19,
+      "water_m3_t": 0.668,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-13",
+      "turno": "A",
+      "tonelaje_t_h": 419,
+      "recovery_pct": 88.53,
+      "energy_kwh_t": 17.23,
+      "water_m3_t": 0.652,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-13",
+      "turno": "B",
+      "tonelaje_t_h": 385,
+      "recovery_pct": 87.95,
+      "energy_kwh_t": 19.12,
+      "water_m3_t": 0.753,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-13",
+      "turno": "C",
+      "tonelaje_t_h": 396,
+      "recovery_pct": 87.41,
+      "energy_kwh_t": 18.94,
+      "water_m3_t": 0.669,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-14",
+      "turno": "A",
+      "tonelaje_t_h": 381,
+      "recovery_pct": 87.59,
+      "energy_kwh_t": 19.24,
+      "water_m3_t": 0.73,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-14",
+      "turno": "B",
+      "tonelaje_t_h": 392,
+      "recovery_pct": 87.05,
+      "energy_kwh_t": 19.06,
+      "water_m3_t": 0.753,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-14",
+      "turno": "C",
+      "tonelaje_t_h": 403,
+      "recovery_pct": 86.56,
+      "energy_kwh_t": 18.88,
+      "water_m3_t": 0.67,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-15",
+      "turno": "A",
+      "tonelaje_t_h": 388,
+      "recovery_pct": 86.74,
+      "energy_kwh_t": 19.18,
+      "water_m3_t": 0.729,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-15",
+      "turno": "B",
+      "tonelaje_t_h": 399,
+      "recovery_pct": 86.23,
+      "energy_kwh_t": 19,
+      "water_m3_t": 0.647,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-15",
+      "turno": "C",
+      "tonelaje_t_h": 410,
+      "recovery_pct": 85.77,
+      "energy_kwh_t": 16.63,
+      "water_m3_t": 0.671,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-16",
+      "turno": "A",
+      "tonelaje_t_h": 395,
+      "recovery_pct": 85.96,
+      "energy_kwh_t": 19.11,
+      "water_m3_t": 0.729,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-16",
+      "turno": "B",
+      "tonelaje_t_h": 406,
+      "recovery_pct": 85.52,
+      "energy_kwh_t": 18.94,
+      "water_m3_t": 0.648,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-16",
+      "turno": "C",
+      "tonelaje_t_h": 417,
+      "recovery_pct": 90.27,
+      "energy_kwh_t": 16.62,
+      "water_m3_t": 0.671,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-17",
+      "turno": "A",
+      "tonelaje_t_h": 402,
+      "recovery_pct": 90.39,
+      "energy_kwh_t": 19.05,
+      "water_m3_t": 0.729,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-17",
+      "turno": "B",
+      "tonelaje_t_h": 413,
+      "recovery_pct": 89.91,
+      "energy_kwh_t": 16.71,
+      "water_m3_t": 0.649,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-17",
+      "turno": "C",
+      "tonelaje_t_h": 424,
+      "recovery_pct": 89.4,
+      "energy_kwh_t": 16.6,
+      "water_m3_t": 0.672,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-18",
+      "turno": "A",
+      "tonelaje_t_h": 409,
+      "recovery_pct": 86.54,
+      "energy_kwh_t": 16.8,
+      "water_m3_t": 0.626,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-18",
+      "turno": "B",
+      "tonelaje_t_h": 420,
+      "recovery_pct": 86,
+      "energy_kwh_t": 16.69,
+      "water_m3_t": 0.65,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-18",
+      "turno": "C",
+      "tonelaje_t_h": 386,
+      "recovery_pct": 85.45,
+      "energy_kwh_t": 18.52,
+      "water_m3_t": 0.751,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-19",
+      "turno": "A",
+      "tonelaje_t_h": 416,
+      "recovery_pct": 85.7,
+      "energy_kwh_t": 16.78,
+      "water_m3_t": 0.627,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-19",
+      "turno": "B",
+      "tonelaje_t_h": 382,
+      "recovery_pct": 85.17,
+      "energy_kwh_t": 18.64,
+      "water_m3_t": 0.728,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-19",
+      "turno": "C",
+      "tonelaje_t_h": 393,
+      "recovery_pct": 84.65,
+      "energy_kwh_t": 18.47,
+      "water_m3_t": 0.751,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-20",
+      "turno": "A",
+      "tonelaje_t_h": 423,
+      "recovery_pct": 84.91,
+      "energy_kwh_t": 16.76,
+      "water_m3_t": 0.629,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-20",
+      "turno": "B",
+      "tonelaje_t_h": 389,
+      "recovery_pct": 84.41,
+      "energy_kwh_t": 18.59,
+      "water_m3_t": 0.728,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-20",
+      "turno": "C",
+      "tonelaje_t_h": 400,
+      "recovery_pct": 89.53,
+      "energy_kwh_t": 18.43,
+      "water_m3_t": 0.645,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-21",
+      "turno": "A",
+      "tonelaje_t_h": 385,
+      "recovery_pct": 89.7,
+      "energy_kwh_t": 18.7,
+      "water_m3_t": 0.704,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-21",
+      "turno": "B",
+      "tonelaje_t_h": 396,
+      "recovery_pct": 89.16,
+      "energy_kwh_t": 18.54,
+      "water_m3_t": 0.727,
+      "alerta": 0
+    },
+    {
+      "fecha": "2026-09-21",
+      "turno": "C",
+      "tonelaje_t_h": 407,
+      "recovery_pct": 88.63,
+      "energy_kwh_t": 18.38,
+      "water_m3_t": 0.646,
+      "alerta": 0
+    }
+  ]
+}

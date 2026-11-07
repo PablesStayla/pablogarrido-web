@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Los PR apilados también deben ejecutar checks (no solo los dirigidos a main).
+  # La protección de main sigue controlándose desde las reglas del repositorio.
   pull_request:
-    branches: [main]
 
 # Mínimo privilegio: el token del workflow solo necesita leer el repositorio.
 permissions:
@@ -19,6 +20,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pegm_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pegm_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +58,8 @@ jobs:
 
       - name: Tests (Vitest)
         run: pnpm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
 
       - name: Type check (TypeScript 7)
         run: pnpm run type-check
@@ -56,6 +73,20 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pegm_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pegm_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,6 +110,7 @@ jobs:
         run: pnpm run test:e2e
         env:
           AUTH_SECRET: ci-secret-only-for-e2e
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
@@ -107,11 +139,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Aislamiento de aplicaciones web/admin
+        run: pnpm run check:split
+
       - name: Consistencia multiagente
         run: pnpm run check:agents
 
       - name: Scripts (sintaxis e importación)
         run: pnpm run check:scripts
+
+      - name: Verificar pipeline de analítica (Python y SQLite)
+        run: |
+          python3 analytics/industrial/pipeline.py --check
+          python3 -m unittest discover -s analytics/industrial -p "test_*.py"
+
+      - name: Verificar archivos descargables de demostración
+        run: |
+          cmp analytics/industrial/pipeline.py apps/web/public/demos/analitica-industrial/pipeline.py
+          cmp analytics/industrial/datos_sinteticos.csv apps/web/public/demos/analitica-industrial/datos_sinteticos.csv
+          cmp analytics/world-bank-chile/power-query.m apps/web/public/demos/datos-mineros/power-query.m
 
       - name: Auditoría de dependencias de producción
         run: pnpm audit --prod --audit-level=high

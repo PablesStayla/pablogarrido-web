@@ -25,31 +25,25 @@ export async function audit(entry: AuditEntry): Promise<void> {
   const headerList = await headers();
   const db = await getDb();
   const hasDiff = entry.before !== undefined || entry.after !== undefined;
-  await db
-    .insert(auditLog)
-    .values({
-      userEmail: entry.userEmail,
-      action: entry.action,
-      entity: entry.entity,
-      detail: entry.detail ?? "",
-      event: entry.event,
-      ipHash: rateLimitKey("audit-ip", clientIp(headerList)),
-      userAgent: (headerList.get("user-agent") ?? "").slice(0, 300),
-      diff: hasDiff
-        ? JSON.stringify({ before: entry.before ?? null, after: entry.after ?? null }).slice(
-            0,
-            DIFF_LIMIT,
-          )
-        : "",
-    })
-    .run();
+  await db.insert(auditLog).values({
+    userEmail: entry.userEmail,
+    action: entry.action,
+    entity: entry.entity,
+    detail: entry.detail ?? "",
+    event: entry.event,
+    ipHash: rateLimitKey("audit-ip", clientIp(headerList)),
+    userAgent: (headerList.get("user-agent") ?? "").slice(0, 300),
+    diff: hasDiff
+      ? JSON.stringify({ before: entry.before ?? null, after: entry.after ?? null }).slice(
+          0,
+          DIFF_LIMIT,
+        )
+      : "",
+  });
 }
 
 /** Retención de 365 días (purga perezosa; se invoca en el login y al leer auditoría). */
 export async function purgeOldAuditLog(): Promise<void> {
   const db = await getDb();
-  await db
-    .delete(auditLog)
-    .where(lt(auditLog.createdAt, new Date(Date.now() - RETENTION_MS)))
-    .run();
+  await db.delete(auditLog).where(lt(auditLog.createdAt, new Date(Date.now() - RETENTION_MS)));
 }
