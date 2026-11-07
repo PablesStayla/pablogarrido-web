@@ -50,6 +50,7 @@ export type AboutSection = {
 export type Dictionary = {
   nav: {
     home: string;
+    courses: string;
     projects: string;
     laboratory: string;
     cv: string;
@@ -129,6 +130,7 @@ export type Dictionary = {
 export const es: Dictionary = {
   nav: {
     home: "Inicio",
+    courses: "Cursos",
     projects: "Proyectos",
     laboratory: "Laboratorio",
     cv: "CV",

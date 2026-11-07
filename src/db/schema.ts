@@ -1,24 +1,34 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 /**
- * Esquema de la base de datos (SQLite + Drizzle ORM).
+ * Esquema de la base de datos (PostgreSQL/Supabase + Drizzle ORM).
  * El contenido del sitio es administrable desde /admin.
  */
 
-export const users = sqliteTable("users", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().default("ADMIN"),
   /** Revocación de sesiones: se incrementa al cambiar la contraseña. */
   sessionEpoch: integer("session_epoch").notNull().default(0),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-export const settings = sqliteTable("settings", {
+export const settings = pgTable("settings", {
   id: integer("id").primaryKey(), // fila única: id = 1
   name: text("name").notNull(),
   title: text("title").notNull(),
@@ -32,39 +42,33 @@ export const settings = sqliteTable("settings", {
   aboutP1: text("about_p1").notNull(),
   aboutP2: text("about_p2").notNull(),
   aboutP3: text("about_p3").notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-export const projects = sqliteTable("projects", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const projects = pgTable("projects", {
+  id: serial("id").primaryKey(),
   title: text("title").notNull(),
   category: text("category").notNull(),
   year: text("year").notNull(),
   summary: text("summary").notNull(),
-  tags: text("tags", { mode: "json" }).$type<string[]>().notNull(),
-  featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+  tags: jsonb("tags").$type<string[]>().notNull(),
+  featured: boolean("featured").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-export const experience = sqliteTable("experience", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const experience = pgTable("experience", {
+  id: serial("id").primaryKey(),
   period: text("period").notNull(),
   role: text("role").notNull(),
   company: text("company").notNull(),
-  highlights: text("highlights", { mode: "json" }).$type<string[]>().notNull(),
+  highlights: jsonb("highlights").$type<string[]>().notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const education = sqliteTable("education", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const education = pgTable("education", {
+  id: serial("id").primaryKey(),
   period: text("period").notNull(),
   degree: text("degree").notNull(),
   school: text("school").notNull(),
@@ -72,52 +76,50 @@ export const education = sqliteTable("education", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const certifications = sqliteTable("certifications", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const certifications = pgTable("certifications", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const skills = sqliteTable("skills", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const skills = pgTable("skills", {
+  id: serial("id").primaryKey(),
   kind: text("kind").notNull(), // "software" | "area"
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const languages = sqliteTable("languages", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const languages = pgTable("languages", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   level: text("level").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-export const messages = sqliteTable("messages", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull(),
   body: text("body").notNull(),
-  read: integer("read", { mode: "boolean" }).notNull().default(false),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
+  read: boolean("read").notNull().default(false),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Ventanas de rate limiting compartidas entre instancias serverless. */
-export const rateLimits = sqliteTable(
+export const rateLimits = pgTable(
   "rate_limits",
   {
     key: text("key").primaryKey(),
-    windowStart: integer("window_start").notNull(),
+    windowStart: bigint("window_start", { mode: "number" }).notNull(),
     count: integer("count").notNull().default(0),
   },
   (table) => [index("rate_limits_window_idx").on(table.windowStart)],
 );
 
-export const auditLog = sqliteTable(
+export const auditLog = pgTable(
   "audit_log",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     userEmail: text("user_email").notNull(),
     action: text("action").notNull(),
     entity: text("entity").notNull(),
@@ -129,9 +131,7 @@ export const auditLog = sqliteTable(
     userAgent: text("user_agent").notNull().default(""),
     /** JSON {before, after} acotado; nunca contraseñas ni tokens. */
     diff: text("diff").notNull().default(""),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("audit_created_idx").on(table.createdAt),
@@ -140,7 +140,7 @@ export const auditLog = sqliteTable(
 );
 
 /** Eventos anónimos: no se guardan IP, URL completa, mensajes ni datos de formularios. */
-export const analyticsEvents = sqliteTable(
+export const analyticsEvents = pgTable(
   "analytics_events",
   {
     id: text("id").primaryKey(),
@@ -155,11 +155,11 @@ export const analyticsEvents = sqliteTable(
     device: text("device").notNull(),
     browser: text("browser").notNull(),
     country: text("country").notNull().default("Desconocido"),
-    value: real("value").notNull().default(0),
+    value: doublePrecision("value").notNull().default(0),
     activeSeconds: integer("active_seconds").notNull().default(0),
     scrollDepth: integer("scroll_depth").notNull().default(0),
-    createdAt: integer("created_at").notNull(),
-    updatedAt: integer("updated_at").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
   (table) => [
     index("analytics_created_idx").on(table.createdAt),
@@ -169,10 +169,10 @@ export const analyticsEvents = sqliteTable(
 );
 
 /** Cursos vendibles: ficha de venta (`landing_md`) y lector de lecciones. */
-export const courses = sqliteTable(
+export const courses = pgTable(
   "courses",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     summary: text("summary").notNull(),
@@ -183,42 +183,34 @@ export const courses = sqliteTable(
     /** "draft" | "published": solo los publicados se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
 );
 
 /** Lecciones de un curso: capítulos ordenables que forman el lector (sin FK por convención). */
-export const lessons = sqliteTable(
+export const lessons = pgTable(
   "lessons",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     courseId: integer("course_id").notNull(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
     contentMd: text("content_md").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("lessons_course_idx").on(table.courseId)],
 );
 
 /** Plantillas descargables vendibles por separado (planillas, hojas de cálculo). */
-export const templates = sqliteTable(
+export const templates = pgTable(
   "templates",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     /** Descripción en Markdown que se muestra en el catálogo. */
@@ -230,12 +222,29 @@ export const templates = sqliteTable(
     /** "draft" | "published": solo las publicadas se venden. */
     status: text("status").notNull().default("draft"),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .notNull()
-      .$defaultFn(() => new Date()),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("templates_slug_idx").on(table.slug)],
 );
+
+// El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.
+for (const table of [
+  users,
+  settings,
+  projects,
+  experience,
+  education,
+  certifications,
+  skills,
+  languages,
+  messages,
+  rateLimits,
+  auditLog,
+  analyticsEvents,
+  courses,
+  lessons,
+  templates,
+]) {
+  table.enableRLS();
+}

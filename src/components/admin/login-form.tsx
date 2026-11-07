@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { inputClass } from "@/components/admin/ui";
@@ -55,9 +54,12 @@ export function LoginForm({ from }: { from: string }) {
         </form>
 
         <p className="mt-6 text-xs text-muted">
-          <Link href="/" className="underline underline-offset-4 hover:text-accent">
+          <a
+            href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"}
+            className="underline underline-offset-4 hover:text-accent"
+          >
             ← Volver al sitio público
-          </Link>
+          </a>
         </p>
       </div>
     </div>

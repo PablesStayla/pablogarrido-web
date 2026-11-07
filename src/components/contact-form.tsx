@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { Icon, icons } from "@/components/icons";
-import { type ContactState, sendMessage } from "@/lib/actions/messages";
+import { type ContactState, sendMessage } from "@/lib/actions/contact";
 
 const initial: ContactState = {};
 

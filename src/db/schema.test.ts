@@ -32,7 +32,7 @@ describe("esquema de cursos: inserción y lectura", () => {
       expect(row.createdAt).toBeInstanceOf(Date);
       expect(row.updatedAt).toBeInstanceOf(Date);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -57,7 +57,7 @@ describe("esquema de cursos: inserción y lectura", () => {
       expect(row.createdAt).toBeInstanceOf(Date);
       expect(row.updatedAt).toBeInstanceOf(Date);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -85,7 +85,7 @@ describe("esquema de cursos: inserción y lectura", () => {
       expect(row.createdAt).toBeInstanceOf(Date);
       expect(row.updatedAt).toBeInstanceOf(Date);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -109,7 +109,7 @@ describe("esquema de cursos: inserción y lectura", () => {
         }),
       ).rejects.toThrow();
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -133,7 +133,7 @@ describe("esquema de cursos: inserción y lectura", () => {
         }),
       ).rejects.toThrow();
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 });

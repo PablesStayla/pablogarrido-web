@@ -1,18 +1,16 @@
 import { defineConfig } from "drizzle-kit";
 
-/**
- * Drizzle Kit usa Turso cuando están definidas las variables de entorno
- * (TURSO_DATABASE_URL / TURSO_AUTH_TOKEN); si no, SQLite local en data/site.db.
- */
-
-const url = process.env.TURSO_DATABASE_URL ?? "file:./data/site.db";
-const isRemote = url.startsWith("libsql://") || url.startsWith("https://");
-
+// Migrations run explicitly in CI or a controlled deployment step.
+// Use Supabase's session pooler/direct URL for schema migrations.
+const url = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL;
+if (!url) {
+  throw new Error("DATABASE_MIGRATION_URL o DATABASE_URL es obligatoria para Drizzle Kit.");
+}
 export default defineConfig({
-  dialect: isRemote ? "turso" : "sqlite",
+  dialect: "postgresql",
   schema: "./src/db/schema.ts",
   out: "./drizzle",
-  ...(isRemote
-    ? { dbCredentials: { url, authToken: process.env.TURSO_AUTH_TOKEN } }
-    : { dbCredentials: { url } }),
+  dbCredentials: { url },
+  strict: true,
+  verbose: true,
 });

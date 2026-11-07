@@ -57,6 +57,38 @@ test.describe("Sitio público", () => {
     await page.keyboard.press("Enter");
     await page.waitForURL("**/cv");
   });
+
+  test("la paleta: tras bajar con flechas, una búsqueda nueva parte del primer resultado", async ({
+    page,
+  }) => {
+    await appReady(page, "/");
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog", { name: "Buscador del sitio" })).toBeVisible();
+    // índice activo más allá de lo que dejará el filtro (un solo resultado)
+    for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("cv");
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/cv");
+  });
+
+  test("cada página interna comparte su propio og:url y og:title", async ({ page }) => {
+    for (const [path, title] of [
+      ["/cv", "CV"],
+      ["/proyectos", "Proyectos"],
+      ["/laboratorio", "Laboratorio"],
+      ["/cursos", "Cursos"],
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+        "content",
+        new RegExp(`${path}$`),
+      );
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+        "content",
+        new RegExp(`^${title} — `),
+      );
+    }
+  });
 });
 
 test.describe("Laboratorio interactivo", () => {

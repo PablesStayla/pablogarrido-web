@@ -11,9 +11,9 @@
  * arranque también aplica migraciones y siembra el contenido inicial.
  */
 
-const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-
-const RUTAS = ["/", "/cv", "/proyectos", "/laboratorio", "/admin/login"];
+const WEB_URL = process.env.E2E_WEB_URL ?? "http://localhost:3100";
+const ADMIN_URL = process.env.E2E_ADMIN_URL ?? "http://localhost:3101";
+const RUTAS = ["/", "/cv", "/proyectos", "/laboratorio"];
 
 async function calentar(url: string, intentos = 60): Promise<void> {
   for (let i = 1; i <= intentos; i++) {
@@ -30,7 +30,9 @@ async function calentar(url: string, intentos = 60): Promise<void> {
 }
 
 export default async function globalSetup(): Promise<void> {
+  // El panel crea las tablas y la semilla; la web solo consume los datos.
+  await calentar(`${ADMIN_URL}/admin/login`);
   for (const ruta of RUTAS) {
-    await calentar(`${BASE_URL}${ruta}`);
+    await calentar(`${WEB_URL}${ruta}`);
   }
 }

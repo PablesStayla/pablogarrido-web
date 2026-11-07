@@ -73,7 +73,7 @@ function fallbackSettings(): SiteSettings {
 export const getSettings = cache(async (): Promise<SiteSettings> => {
   try {
     const db = await getDb();
-    const row = (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1).all())[0];
+    const row = (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1))[0];
     if (!row) return fallbackSettings();
     return {
       name: row.name,
@@ -107,7 +107,7 @@ export const getProjects = cache(async (): Promise<PublicProject[]> => {
 
 /** Consulta de proyectos sin caché: inyectable para pruebas. */
 export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
-  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id)).all();
+  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
 }
 
 export const getExperience = cache(async (): Promise<PublicExperience[]> => {
@@ -124,11 +124,7 @@ export const getExperience = cache(async (): Promise<PublicExperience[]> => {
 
 /** Consulta de experiencia sin caché: inyectable para pruebas. */
 export async function getExperienceFromDb(db: Db): Promise<PublicExperience[]> {
-  return db
-    .select()
-    .from(t.experience)
-    .orderBy(asc(t.experience.sortOrder), asc(t.experience.id))
-    .all();
+  return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
 export const getEducation = cache(async (): Promise<PublicEducation[]> => {
@@ -145,11 +141,7 @@ export const getEducation = cache(async (): Promise<PublicEducation[]> => {
 
 /** Consulta de educación sin caché: inyectable para pruebas. */
 export async function getEducationFromDb(db: Db): Promise<PublicEducation[]> {
-  return db
-    .select()
-    .from(t.education)
-    .orderBy(asc(t.education.sortOrder), asc(t.education.id))
-    .all();
+  return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
 export const getCertifications = cache(async (): Promise<string[]> => {
@@ -169,8 +161,7 @@ export async function getCertificationsFromDb(db: Db): Promise<{ name: string }[
   return db
     .select()
     .from(t.certifications)
-    .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id))
-    .all();
+    .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
 export const getSkills = cache(
@@ -197,7 +188,7 @@ export const getSkills = cache(
 
 /** Consulta de skills sin caché: inyectable para pruebas. */
 export async function getSkillsFromDb(db: Db): Promise<{ kind: string; name: string }[]> {
-  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id)).all();
+  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
 export const getLanguages = cache(async (): Promise<{ name: string; level: string }[]> => {
@@ -214,11 +205,7 @@ export const getLanguages = cache(async (): Promise<{ name: string; level: strin
 
 /** Consulta de idiomas sin caché: inyectable para pruebas. */
 export async function getLanguagesFromDb(db: Db): Promise<{ name: string; level: string }[]> {
-  return db
-    .select()
-    .from(t.languages)
-    .orderBy(asc(t.languages.sortOrder), asc(t.languages.id))
-    .all();
+  return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
 /** Última modificación real por zona del sitio (undefined si la BD no responde). */
@@ -236,13 +223,9 @@ export const contentLastModified = cache(
           .from(t.settings)
           .where(eq(t.settings.id, 1))
           .limit(1)
-          .all()
       )[0];
       const projectsMax = (
-        await db
-          .select({ value: max(t.projects.updatedAt) })
-          .from(t.projects)
-          .all()
+        await db.select({ value: max(t.projects.updatedAt) }).from(t.projects)
       )[0]?.value;
       if (!settingsRow && !projectsMax) return {};
       return {
@@ -267,7 +250,6 @@ export async function adminSessionEpoch(email: string): Promise<number | null> {
       .from(t.users)
       .where(eq(t.users.email, email))
       .limit(1)
-      .all()
   )[0];
   return row ? row.epoch : null;
 }
@@ -275,12 +257,12 @@ export async function adminSessionEpoch(email: string): Promise<number | null> {
 export async function adminDashboardStats() {
   const db = await getDb();
   const [projects, experienceRows, total, read, certifications, skills] = await Promise.all([
-    db.select({ value: count() }).from(t.projects).all(),
-    db.select({ value: count() }).from(t.experience).all(),
-    db.select({ value: count() }).from(t.messages).all(),
-    db.select({ value: count() }).from(t.messages).where(eq(t.messages.read, true)).all(),
-    db.select({ value: count() }).from(t.certifications).all(),
-    db.select({ value: count() }).from(t.skills).all(),
+    db.select({ value: count() }).from(t.projects),
+    db.select({ value: count() }).from(t.experience),
+    db.select({ value: count() }).from(t.messages),
+    db.select({ value: count() }).from(t.messages).where(eq(t.messages.read, true)),
+    db.select({ value: count() }).from(t.certifications),
+    db.select({ value: count() }).from(t.skills),
   ]);
   return {
     projects: projects[0]?.value ?? 0,
@@ -294,12 +276,12 @@ export async function adminDashboardStats() {
 
 export async function adminRecentMessages(limit = 5) {
   const db = await getDb();
-  return db.select().from(t.messages).orderBy(desc(t.messages.createdAt)).limit(limit).all();
+  return db.select().from(t.messages).orderBy(desc(t.messages.createdAt)).limit(limit);
 }
 
 export async function adminAllMessages() {
   const db = await getDb();
-  return db.select().from(t.messages).orderBy(desc(t.messages.createdAt)).all();
+  return db.select().from(t.messages).orderBy(desc(t.messages.createdAt));
 }
 
 export async function adminUnreadMessageCount() {
@@ -307,8 +289,7 @@ export async function adminUnreadMessageCount() {
   const rows = await db
     .select({ value: count() })
     .from(t.messages)
-    .where(eq(t.messages.read, false))
-    .all();
+    .where(eq(t.messages.read, false));
   return rows[0]?.value ?? 0;
 }
 
@@ -323,8 +304,7 @@ export async function adminAuditLog({
   const perPage = 25;
   const where = action ? eq(t.auditLog.action, action) : undefined;
 
-  const total =
-    (await db.select({ value: count() }).from(t.auditLog).where(where).all())[0]?.value ?? 0;
+  const total = (await db.select({ value: count() }).from(t.auditLog).where(where))[0]?.value ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / perPage));
   const current = Math.min(Math.max(1, page), pageCount);
 
@@ -334,8 +314,7 @@ export async function adminAuditLog({
     .where(where)
     .orderBy(desc(t.auditLog.createdAt))
     .limit(perPage)
-    .offset((current - 1) * perPage)
-    .all();
+    .offset((current - 1) * perPage);
 
   return { rows, total, page: current, pageCount };
 }
@@ -345,32 +324,23 @@ export async function adminDistinctAuditActions(): Promise<string[]> {
   const rows = await db
     .selectDistinct({ action: t.auditLog.action })
     .from(t.auditLog)
-    .orderBy(asc(t.auditLog.action))
-    .all();
+    .orderBy(asc(t.auditLog.action));
   return rows.map((row) => row.action);
 }
 
 export async function adminAllProjects() {
   const db = await getDb();
-  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id)).all();
+  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
 }
 
 export async function adminAllExperience() {
   const db = await getDb();
-  return db
-    .select()
-    .from(t.experience)
-    .orderBy(asc(t.experience.sortOrder), asc(t.experience.id))
-    .all();
+  return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
 export async function adminAllEducation() {
   const db = await getDb();
-  return db
-    .select()
-    .from(t.education)
-    .orderBy(asc(t.education.sortOrder), asc(t.education.id))
-    .all();
+  return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
 export async function adminAllCertifications() {
@@ -378,27 +348,22 @@ export async function adminAllCertifications() {
   return db
     .select()
     .from(t.certifications)
-    .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id))
-    .all();
+    .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
 export async function adminAllSkills() {
   const db = await getDb();
-  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id)).all();
+  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
 export async function adminAllLanguages() {
   const db = await getDb();
-  return db
-    .select()
-    .from(t.languages)
-    .orderBy(asc(t.languages.sortOrder), asc(t.languages.id))
-    .all();
+  return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
 export async function adminGetSettings() {
   const db = await getDb();
-  return (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1).all())[0];
+  return (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1))[0];
 }
 
 // ── Cursos, lecciones y plantillas (administración) ─────────────────────────
@@ -409,12 +374,12 @@ export type TemplateRow = typeof t.templates.$inferSelect;
 
 export async function adminAllCourses(): Promise<CourseRow[]> {
   const db = await getDb();
-  return db.select().from(t.courses).orderBy(asc(t.courses.sortOrder), asc(t.courses.id)).all();
+  return db.select().from(t.courses).orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
 }
 
 export async function adminGetCourse(id: number): Promise<CourseRow | undefined> {
   const db = await getDb();
-  return (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1).all())[0];
+  return (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1))[0];
 }
 
 export async function adminCourseLessons(courseId: number): Promise<LessonRow[]> {
@@ -423,17 +388,12 @@ export async function adminCourseLessons(courseId: number): Promise<LessonRow[]>
     .select()
     .from(t.lessons)
     .where(eq(t.lessons.courseId, courseId))
-    .orderBy(asc(t.lessons.sortOrder), asc(t.lessons.id))
-    .all();
+    .orderBy(asc(t.lessons.sortOrder), asc(t.lessons.id));
 }
 
 export async function adminAllTemplates(): Promise<TemplateRow[]> {
   const db = await getDb();
-  return db
-    .select()
-    .from(t.templates)
-    .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
-    .all();
+  return db.select().from(t.templates).orderBy(asc(t.templates.sortOrder), asc(t.templates.id));
 }
 
 // ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────
@@ -445,8 +405,7 @@ export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
       .select()
       .from(t.courses)
       .where(eq(t.courses.status, "published"))
-      .orderBy(asc(t.courses.sortOrder), asc(t.courses.id))
-      .all();
+      .orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
   } catch (error) {
     quiet(error, "getPublishedCourses");
     return []; // BD no disponible: catálogo vacío, el sitio no se rompe
@@ -462,7 +421,6 @@ export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | u
         .from(t.courses)
         .where(and(eq(t.courses.status, "published"), eq(t.courses.slug, slug)))
         .limit(1)
-        .all()
     )[0];
     return row;
   } catch (error) {
