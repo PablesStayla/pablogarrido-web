@@ -63,6 +63,9 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 | `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
+| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
+| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
+| `pnpm check:metrics` | Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 % |
 | `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 

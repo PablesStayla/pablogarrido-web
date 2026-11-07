@@ -81,6 +81,9 @@ export const SCRIPT_DOCS = {
   "docs:check": "Verificar la documentación viva (candado de CI)",
   prepare: "Instalar el hook de pre-commit (lefthook)",
   "test:coverage": "Pruebas unitarias con cobertura (v8, reporte texto)",
+  "madge:circular": "Detectar importaciones circulares entre módulos (madge)",
+  dup: "Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd)",
+  "check:metrics": "Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 %",
   "totp:generate": "Generar un secreto TOTP base32 + URI para el autenticador del panel",
 };
 

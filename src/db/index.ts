@@ -1,9 +1,10 @@
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 import { ensureAdminUser, seedIfEmpty } from "./seed";
+import type { Db } from "./types";
 
-export type Db = NodePgDatabase<typeof schema>;
+export type { Db };
 
 /**
  * Supabase/PostgreSQL with the Node pg driver, exclusively server-side.

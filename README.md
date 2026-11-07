@@ -222,6 +222,9 @@ Más comandos del proyecto:
 | `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 | `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
+| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
+| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
+| `pnpm check:metrics` | Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 % |
 | `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 
@@ -269,13 +272,25 @@ Más comandos del proyecto:
 `.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
 Ubuntu (Node 24, lockfile congelado de pnpm):
 
-- **build**: auditoría de dependencias (informativa), lint (Biome), documentación viva
-  (`docs:check`), tests unitarios (Vitest + cobertura v8), verificación de tipos y
-  build de producción (Next.js + Turbopack).
-- **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto).
+- **build**: auditoría de dependencias (informativa), lint (Biome; incluye la puerta de
+  complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
+  ausencia de importaciones circulares (`madge --circular`), duplicación de código
+  ≤ 1 % con clones de ≥ 30 líneas (jscpd), documentación viva (`docs:check`),
+  tests unitarios (Vitest + cobertura v8 con suelo: líneas/declaraciones ≥ 30 %,
+  ramas ≥ 35 %, funciones ≥ 28 %), verificación de tipos y build de producción
+  (Next.js + Turbopack).
+- **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto),
+  incluida `tests/e2e/a11y.spec.ts`: auditoría axe-core (WCAG 2.0/2.1 A y AA) de las
+  páginas públicas principales; falla ante violaciones de impacto `serious` o
+  `critical`.
 - **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
   (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
   dependencias de producción (informativa, nivel alto).
+
+El suelo de cobertura y los umbrales de duplicación son suelos, no metas: solo
+pueden subir (levantarlos en un PR es bienvenido; bajarlos requiere justificar
+por qué). La auditoría de accesibilidad a11y cubre lo escaneable por máquina
+(≈⅓ de los criterios WCAG); el resto requiere revisión manual.
 
 Además, dos flujos fuera del CI principal vigilan el entorno real:
 `.github/workflows/uptime.yml` (sondea `/api/health` y la portada cada 15 min) y

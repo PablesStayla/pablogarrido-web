@@ -1,7 +1,7 @@
 import { and, count, countDistinct, desc, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { getDb } from "@/db";
 import { analyticsEvents as events } from "@/db/schema";
-import { chileDay, chileDayRange } from "@/lib/chile-time";
+import { chileDayRange } from "@/lib/chile-time";
 import { percentile } from "./shared";
 
 export type Ranking = { label: string; value: number }[];
@@ -54,7 +54,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     campaigns,
     actions,
     sections,
-    hours,
+    dailyRows,
     live,
     vitalRows,
     engaged,
@@ -86,15 +86,23 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
       .groupBy(events.label)
       .orderBy(desc(count()))
       .limit(15),
+    // Agregación directa por día de Chile: vistas, visitantes únicos y
+    // sesiones por día (evita la doble cuenta de visitantes entre horas).
     db
       .select({
-        hour: sql<number>`floor(${events.createdAt} / 3600000.0) * 3600000`,
-        value: count(),
+        day: sql<string>`to_char(to_timestamp(${events.createdAt} / 1000.0) AT TIME ZONE 'America/Santiago', 'YYYY-MM-DD')`,
+        views: count(),
+        visitors: countDistinct(events.visitorId),
+        sessions: countDistinct(events.sessionId),
       })
       .from(events)
       .where(pageviews)
-      .groupBy(sql`floor(${events.createdAt} / 3600000.0)`)
-      .orderBy(sql`floor(${events.createdAt} / 3600000.0)`),
+      .groupBy(
+        sql`to_char(to_timestamp(${events.createdAt} / 1000.0) AT TIME ZONE 'America/Santiago', 'YYYY-MM-DD')`,
+      )
+      .orderBy(
+        sql`to_char(to_timestamp(${events.createdAt} / 1000.0) AT TIME ZONE 'America/Santiago', 'YYYY-MM-DD')`,
+      ),
     db
       .select({ value: countDistinct(events.sessionId) })
       .from(events)
@@ -122,11 +130,16 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     .select({ value: count() })
     .from(events)
     .where(and(period, eq(events.name, "client_error")));
-  const daily = new Map<string, number>();
-  for (const key of chileDayRange(start, now)) daily.set(key, 0);
-  for (const hour of hours) {
-    const key = chileDay(Number(hour.hour));
-    daily.set(key, (daily.get(key) ?? 0) + hour.value);
+  const daily = new Map(
+    chileDayRange(start, now).map((key) => [key, { views: 0, visitors: 0, sessions: 0 }]),
+  );
+  for (const row of dailyRows) {
+    const slot = daily.get(row.day);
+    if (slot) {
+      slot.views = row.views;
+      slot.visitors = row.visitors;
+      slot.sessions = row.sessions;
+    }
   }
   const vitals = ["LCP", "INP", "CLS", "TTFB", "FCP"].map((label) => {
     const values = vitalRows.filter((item) => item.label === label).map((item) => item.value);
@@ -143,7 +156,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     campaigns: campaigns.filter((item) => item.label),
     actions,
     sections,
-    daily: [...daily].map(([label, value]) => ({ label, value })),
+    daily: [...daily].map(([label, values]) => ({ label, ...values })),
     live: live[0].value,
     errors: errors.value,
     vitals,
