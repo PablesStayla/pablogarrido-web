@@ -111,8 +111,10 @@ export const ENV_DOCS = {
     "Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001)",
   NEXT_PUBLIC_SENTRY_DSN:
     "DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps",
-  SENTRY_AUTH_TOKEN: "Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT)",
-  SENTRY_ORG: "Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos)",
+  SENTRY_AUTH_TOKEN:
+    "Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT)",
+  SENTRY_ORG:
+    "Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos)",
   SENTRY_PROJECT: "Slug del proyecto Sentry (opcional; como SENTRY_ORG)",
 };
 
