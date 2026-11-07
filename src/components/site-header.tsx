@@ -49,7 +49,7 @@ export function SiteHeader({ name }: { name: string }) {
         </Link>
 
         <div className="flex items-center gap-3 sm:gap-6">
-          <nav className="hidden items-center gap-6 text-sm md:flex font-medium">
+          <nav className="hidden items-center gap-6 text-sm lg:flex font-medium">
             {links.map((link) => {
               const href = english && link.href === "/" ? "/en" : link.href;
               const active = link.href === "/" ? pathname === href : pathname.startsWith(href);
@@ -91,7 +91,7 @@ export function SiteHeader({ name }: { name: string }) {
 
             <a
               href={english ? "/en#contacto" : "/#contacto"}
-              className="hidden border border-accent bg-accent/5 px-4 py-2 text-xs font-semibold tracking-wider text-accent uppercase transition-all hover:bg-accent hover:text-white md:inline-flex items-center gap-1 rounded-sm"
+              className="hidden border border-accent bg-accent/5 px-4 py-2 text-xs font-semibold tracking-wider text-accent uppercase transition-all hover:bg-accent hover:text-white lg:inline-flex items-center gap-1 rounded-sm"
             >
               {dict.nav.contact}
             </a>
@@ -105,7 +105,7 @@ export function SiteHeader({ name }: { name: string }) {
             aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-controls="site-mobile-navigation"
             aria-expanded={mobileMenuOpen}
-            className="flex size-10 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent md:hidden"
+            className="flex size-10 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent lg:hidden"
           >
             <Icon path={icons.menu} />
           </button>
@@ -115,7 +115,7 @@ export function SiteHeader({ name }: { name: string }) {
         ref={mobileNavigation}
         id="site-mobile-navigation"
         aria-label="Navegación principal móvil"
-        className={mobileMenuOpen ? "mobile-nav-panel md:hidden" : "hidden"}
+        className={mobileMenuOpen ? "mobile-nav-panel lg:hidden" : "hidden"}
       >
         <div className="mx-auto max-w-7xl px-5 py-3">
           {links.map((link) => {
