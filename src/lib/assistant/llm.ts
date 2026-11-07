@@ -1,8 +1,17 @@
 /**
  * LLM opcional (OpenAI-compatible). Sin clave: el caller usa recuperación local.
  * Nunca lanza: ante cualquier fallo devuelve null y el sitio sigue respondiendo.
+ *
+ * Defaults: Gemini 2.5 Flash vía el endpoint OpenAI-compatible de Google
+ * (generativelanguage.googleapis.com), el mismo proveedor de los embeddings
+ * del RAG — basta una clave de Google AI Studio (LLM_API_KEY) para tener
+ * chat + embeddings. OpenAI/Groq siguen disponibles con LLM_BASE_URL/
+ * LLM_MODEL explícitos.
  */
 export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+const DEFAULT_MODEL = "gemini-2.5-flash";
 
 export function llmConfigured(): boolean {
   return Boolean(process.env.LLM_API_KEY);
@@ -14,8 +23,8 @@ export async function llmAnswer(
   systemBrief: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
-  const base = (process.env.LLM_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = process.env.LLM_MODEL ?? "gpt-4o-mini";
+  const base = (process.env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
+  const model = process.env.LLM_MODEL || DEFAULT_MODEL;
   try {
     const response = await fetchImpl(`${base}/chat/completions`, {
       method: "POST",

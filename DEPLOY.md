@@ -48,8 +48,8 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
 | `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
-| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq) |
-| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gpt-4o-mini) |
+| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
+| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
