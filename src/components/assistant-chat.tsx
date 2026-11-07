@@ -3,7 +3,32 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = {
+  id?: number;
+  role: "user" | "assistant";
+  content: string;
+  mode?: "llm" | "retrieval";
+  sources?: string[];
+};
+
+const GREETING_ID = 0;
+
+/** Normaliza la respuesta del asistente: nunca lanza, nunca inventa modo. */
+function toAssistantMsg(
+  data: { reply?: string; mode?: string; sources?: string[] },
+  fallback: string,
+  id: number,
+): Msg {
+  const msg: Msg = { id, role: "assistant", content: data.reply ?? fallback };
+  if (data.mode === "llm" || data.mode === "retrieval") msg.mode = data.mode;
+  if (Array.isArray(data.sources)) {
+    msg.sources = data.sources
+      .filter((source) => typeof source === "string")
+      .slice(0, 5)
+      .map((source) => source.slice(0, 120));
+  }
+  return msg;
+}
 
 const COPY = {
   es: {
@@ -13,6 +38,8 @@ const COPY = {
     tagline: "IA del portafolio",
     placeholder: "Pregúntame sobre Pablo o la ingeniería…",
     send: "Enviar",
+    useful: "Respuesta útil",
+    notUseful: "Respuesta no útil",
     thinking: "Pensando…",
     error: "No pude responder ahora. Escríbeme a",
     disclaimer:
@@ -32,6 +59,8 @@ const COPY = {
     tagline: "Portfolio AI",
     placeholder: "Ask about Pablo or engineering…",
     send: "Send",
+    useful: "Helpful answer",
+    notUseful: "Unhelpful answer",
     thinking: "Thinking…",
     error: "I couldn't answer right now. Email Pablo at",
     disclaimer: "AI-generated answers about the portfolio content; may contain errors.",
@@ -45,16 +74,78 @@ const COPY = {
   },
 } as const;
 
-function ChatBubble({ role, content }: Msg) {
+type BubbleProps = Msg & {
+  bubbleKey: number;
+  rating?: "up" | "down";
+  onRate: (bubbleKey: number, rating: "up" | "down", bubble: Msg) => void;
+  labels: { up: string; down: string };
+};
+
+function ChatBubble({
+  role,
+  content,
+  mode,
+  sources,
+  bubbleKey,
+  rating,
+  onRate,
+  labels,
+}: BubbleProps) {
   const isUser = role === "user";
+  const canRate = role === "assistant" && Boolean(mode);
   return (
-    <p
-      className={`max-w-[85%] whitespace-pre-wrap px-3 py-2 text-xs leading-relaxed ${
-        isUser ? "self-end bg-ink text-bg" : "self-start border border-line bg-surface text-ink"
-      }`}
-    >
-      {content}
-    </p>
+    <div className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
+      <p
+        className={`max-w-[85%] whitespace-pre-wrap px-3 py-2 text-xs leading-relaxed ${
+          isUser ? "bg-ink text-bg" : "border border-line bg-surface text-ink"
+        }`}
+      >
+        {content}
+      </p>
+      {canRate ? (
+        <div className="flex items-center gap-1 px-1">
+          {(
+            [
+              {
+                value: "up",
+                label: labels.up,
+                path: "M7 10v12 M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z",
+              },
+              {
+                value: "down",
+                label: labels.down,
+                path: "M17 14V2 M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z",
+              },
+            ] as const
+          ).map(({ value, label, path }) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={label}
+              aria-pressed={rating === value}
+              disabled={Boolean(rating)}
+              onClick={() => onRate(bubbleKey, value, { role, content, mode, sources })}
+              className={`rounded p-1 text-muted transition-colors enabled:hover:text-accent disabled:cursor-default ${
+                rating === value ? "text-accent" : ""
+              }`}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <path d={path} />
+              </svg>
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -66,6 +157,8 @@ export function AssistantChat({ email }: { email: string }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ratings, setRatings] = useState<Record<number, "up" | "down">>({});
+  const idRef = useRef(1);
   const fabRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -91,7 +184,8 @@ export function AssistantChat({ email }: { email: string }) {
   async function send(text: string) {
     const question = text.trim();
     if (!question || busy) return;
-    const next = [...messages, { role: "user", content: question } as Msg];
+    const userMsg: Msg = { id: idRef.current++, role: "user", content: question };
+    const next = [...messages, userMsg];
     setMessages(next);
     setInput("");
     setBusy(true);
@@ -101,12 +195,17 @@ export function AssistantChat({ email }: { email: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           locale: english ? "en" : "es",
-          messages: next.slice(-10),
+          messages: next.slice(-10).map(({ role, content }) => ({ role, content })),
         }),
       });
       if (!response.ok) throw new Error("assistant");
-      const data = (await response.json()) as { reply?: string };
-      setMessages([...next, { role: "assistant", content: data.reply ?? `${t.error} ${email}` }]);
+      const data = (await response.json()) as {
+        reply?: string;
+        mode?: string;
+        sources?: string[];
+      };
+      const assistantMsg = toAssistantMsg(data, `${t.error} ${email}`, idRef.current++);
+      setMessages([...next, assistantMsg]);
     } catch {
       setMessages([...next, { role: "assistant", content: `${t.error} ${email}` }]);
     } finally {
@@ -114,7 +213,25 @@ export function AssistantChat({ email }: { email: string }) {
     }
   }
 
-  const bubbles: Msg[] = [{ role: "assistant", content: t.greeting }, ...messages];
+  function sendRating(index: number, rating: "up" | "down", bubble: Msg) {
+    if (ratings[index]) return;
+    setRatings((current) => ({ ...current, [index]: rating }));
+    void fetch("/api/assistant/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rating,
+        mode: bubble.mode,
+        sources: bubble.sources,
+        locale: english ? "en" : "es",
+        page: path,
+      }),
+    }).catch(() => {
+      // La telemetría no merece interrumpir al usuario.
+    });
+  }
+
+  const bubbles: Msg[] = [{ id: GREETING_ID, role: "assistant", content: t.greeting }, ...messages];
 
   return (
     <>
@@ -146,9 +263,19 @@ export function AssistantChat({ email }: { email: string }) {
             aria-live="polite"
             className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3"
           >
-            {bubbles.map((bubble) => (
-              <ChatBubble key={`${bubble.role}-${bubble.content.slice(0, 24)}`} {...bubble} />
-            ))}
+            {bubbles.map((bubble) => {
+              const bubbleKey = bubble.id ?? GREETING_ID;
+              return (
+                <ChatBubble
+                  key={bubbleKey}
+                  bubbleKey={bubbleKey}
+                  rating={ratings[bubbleKey]}
+                  onRate={sendRating}
+                  labels={{ up: t.useful, down: t.notUseful }}
+                  {...bubble}
+                />
+              );
+            })}
             {messages.length === 0 ? (
               <div className="mt-1 flex flex-wrap gap-2">
                 {t.suggestions.map((suggestion) => (

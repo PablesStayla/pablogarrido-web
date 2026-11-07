@@ -79,3 +79,12 @@ export async function closeDb(): Promise<void> {
   dbPromise = undefined;
   await pool?.end();
 }
+
+/**
+ * Pool del lado servidor para consultas raw ligeras (RAG del asistente IA).
+ * Devuelve `undefined` si la base no está disponible: el sitio nunca se rompe.
+ */
+export async function tryGetPool(): Promise<Pool | undefined> {
+  await getDb().catch(() => undefined);
+  return client;
+}

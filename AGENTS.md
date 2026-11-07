@@ -52,6 +52,7 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
 | `pnpm docs:sync` | Regenerar los bloques de documentación viva |
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
+| `pnpm ingest:assistant` | Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks |
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |
@@ -103,6 +104,11 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq) |
 | `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gpt-4o-mini) |
+| `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
+| `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
+| `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
+| `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
+| `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
 <!-- END:docs-sync:env -->
 
 ## Convenciones de código

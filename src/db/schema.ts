@@ -228,6 +228,23 @@ export const templates = pgTable(
   (table) => [uniqueIndex("templates_slug_idx").on(table.slug)],
 );
 
+/** Fragmentos citables para el asistente IA (RAG). Sin datos sensibles: es el contenido público del sitio. */
+export const assistantChunks = pgTable(
+  "assistant_chunks",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    /** Ruta pública para citar, p. ej. /proyectos#mojabilidad. */
+    locator: text("locator").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** Embedding como double precision[] (sin extensión vector; cosine exacto en app, pocas filas). */
+    embedding: doublePrecision("embedding").array().notNull(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("assistant_chunks_kind_locator_idx").on(table.kind, table.locator)],
+);
+
 // El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.
 for (const table of [
   users,
@@ -245,6 +262,7 @@ for (const table of [
   courses,
   lessons,
   templates,
+  assistantChunks,
 ]) {
   table.enableRLS();
 }

@@ -85,6 +85,8 @@ export const SCRIPT_DOCS = {
   dup: "Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd)",
   "check:metrics": "Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 %",
   "totp:generate": "Generar un secreto TOTP base32 + URI para el autenticador del panel",
+  "ingest:assistant":
+    "Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks",
 };
 
 export const ENV_DOCS = {
@@ -105,6 +107,15 @@ export const ENV_DOCS = {
   LLM_BASE_URL:
     "Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq)",
   LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gpt-4o-mini)",
+  LLM_EMBEDDING_MODEL:
+    "Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001)",
+  NEXT_PUBLIC_SENTRY_DSN:
+    "DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps",
+  SENTRY_AUTH_TOKEN:
+    "Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT)",
+  SENTRY_ORG:
+    "Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos)",
+  SENTRY_PROJECT: "Slug del proyecto Sentry (opcional; como SENTRY_ORG)",
 };
 
 export const STACK = [
@@ -145,6 +156,7 @@ export const ENV_INTERNAL = new Set([
   "CI",
   "NODE_ENV",
   "VERCEL",
+  "VERCEL_ENV",
   "ANALYTICS_ALLOW_LOCALHOST",
   "ANALYTICS_DISABLED",
   "ANALYTICS_SECRET",

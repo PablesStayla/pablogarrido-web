@@ -1,4 +1,5 @@
 import path from "node:path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import sharedConfig from "../../next.config";
 
@@ -14,4 +15,29 @@ const config: NextConfig = {
   outputFileTracingIncludes: { "/*": ["../../drizzle/**/*"] },
 };
 
-export default config;
+/**
+ * Sentry (sin DSN configurada es inerte), sólo en la app web:
+ * - NEXT_PUBLIC_SENTRY_DSN activa SDK + tunnel same-origin /monitoring
+ *   (no toca la CSP estricta con nonce ni depende de CDN externo).
+ * - La subida de sourcemaps exige las TRES variables en el entorno de build
+ *   (SENTRY_AUTH_TOKEN + SENTRY_ORG + SENTRY_PROJECT); sin ellas la subida se
+ *   omite — nunca rompe ni CI ni e2e ni el build.
+ * - El panel admin no carga Sentry a propósito: aislamiento web/admin.
+ */
+const sentryActive = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN);
+const uploadSourcemaps =
+  sentryActive &&
+  Boolean(process.env.SENTRY_AUTH_TOKEN) &&
+  Boolean(process.env.SENTRY_ORG) &&
+  Boolean(process.env.SENTRY_PROJECT);
+
+export default withSentryConfig(config, {
+  ...(sentryActive ? { tunnelRoute: "/monitoring" } : {}),
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  sourcemaps: { disable: !uploadSourcemaps },
+  // Un fallo subiendo sourcemaps nunca rompe ni CI ni el deploy.
+  errorHandler: (error) => console.warn("[sentry]", error instanceof Error ? error.message : error),
+});

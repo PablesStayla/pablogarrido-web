@@ -50,6 +50,11 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq) |
 | `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gpt-4o-mini) |
+| `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
+| `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
+| `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
+| `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
+| `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
 <!-- END:docs-sync:env -->
 
 En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
@@ -172,3 +177,70 @@ pg_restore --no-owner --no-privileges --dbname "$DATABASE_URL_DESTINO" pegm.dump
 Probar siempre la restauración sobre una base vaciada de ensayo antes de tocar
 cualquier entorno real, y verificar conteos de filas (`analytics_events`, `projects`,
 `courses`…) después de restaurar.
+
+## Asistente IA (RAG): activación manual
+
+El asistente funciona sin ninguno de estos pasos (responde con el brief compacto +
+recuperación local). Para activar respuestas del LLM ancladas al contenido del sitio,
+con citas de ruta:
+
+1. **Aplica la migración 0002** (`assistant_chunks` + `double precision[]`, RLS y
+   grants para los roles `pegm_web`/`pegm_admin`):
+
+   ```bash
+   DATABASE_MIGRATION_URL=postgresql://… pnpm exec drizzle-kit migrate
+   ```
+
+   Verificado en generación offline: `drizzle/0002_assistant_rag_chunks.sql`.
+2. **Ingiere el corpus** (una vez, y tras cambiar el contenido del sitio):
+
+   ```bash
+   DATABASE_URL=postgresql://… pnpm ingest:assistant
+   ```
+
+   - Idempotente: borra y reinserta todos los chunks en una transacción.
+   - Requiere `LLM_API_KEY` (las mismas de producción); sin ella el comando falla
+     con instrucciones, y la web sigue funcionando sin RAG.
+   - La web **solo lee** `assistant_chunks` (política `pegm_web_read_assistant_chunks`).
+3. Con `LLM_API_KEY` + tabla poblada, `/api/assistant` compone un brief con el
+   contexto recuperado (coseno en memoria, top-4, umbral 0.2) y cita las rutas
+   (`Fuentes: /cv, /proyectos`) en la respuesta.
+
+Sin estos pasos, o si falla cualquier parte del RAG, el asistente responde igual:
+primero LLM solo con brief; si no hay clave o el LLM falla, recuperación local.
+
+## Sentry (opcional)
+
+> 2026-11-07: esta sección revierte la decisión del 16-10-2026 ("Sentry: no,
+> coste $0 bastaba") — revertida por petición explícita. Sigue sin coste hasta
+> instalar el DSN.
+
+El SDK es **inerte sin `NEXT_PUBLIC_SENTRY_DSN`**: no se inicializa, el build
+no sube sourcemaps y el sitio sigue con sus logs estructurados (Vercel Runtime
+Logs). Para activarlo:
+
+1. **Crea un proyecto Next.js en sentry.io** (region EU o US).
+2. **Copia el DSN a Vercel → Production → `NEXT_PUBLIC_SENTRY_DSN`**. Es público
+   por diseño; lo comparten el navegador y el servidor. No hace falta tocar
+   Preview.
+3. (Opcional, stack traces legibles) **`SENTRY_AUTH_TOKEN` + `SENTRY_ORG` +
+   `SENTRY_PROJECT`** en el entorno de build (Production). Con las TRES, el
+   build sube sourcemaps; con cualquiera ausente, la subida se omite (nunca
+   falla; el `errorHandler` solo avisa por consola).
+4. **CSP sin cambios**: el browser envía a `/monitoring` (tunnel same-origin
+   del SDK, `tunnelRoute` en next.config.ts) — no se abre `connect-src`.
+5. Verificación tras el deploy: en Sentry → Issues deben llegar los errores de
+   servidor y los breadcrumbs de `module=assistant.rag`/`assistant.llm`; los
+   votos 👍/👎 del asistente llegan como eventos `assistant_feedback`
+   (sin contenido de conversación).
+6. **Privacidad (postura actual, sin texto libre)**: el feedback solo transporta
+   `rating` + `mode` + `sources` (rutas públicas) + ruta/locale. En los configs
+   del SDK, `dataCollection` desactiva explícitamente `userInfo`, cookies,
+   headers, cuerpos HTTP, query strings, datos de query BD y entradas/salidas
+   AI; `/api/assistant/feedback` no acepta texto libre en absoluto
+   (`src/lib/assistant/feedback.ts`).
+7. **Rollback**: elimina `NEXT_PUBLIC_SENTRY_DSN` de Vercel y redeploy → el SDK
+   vuelve a ser inerte; no hay datos que limpiar.
+
+El corpus del asistente sigue necesitando la sección anterior («Asistente IA
+(RAG): activación manual»): aplicar la migración 0002 + `pnpm ingest:assistant`.

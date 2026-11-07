@@ -1,15 +1,19 @@
 /**
- * Instrumentación del servidor (Next 16). Sin dependencias de terceros:
- * loguea errores de petición como JSON estructurado (visible en Vercel
- * Runtime Logs). No registra cabeceras ni cuerpos: podrían contener
- * credenciales (cookie de sesión, tokens).
+ * Instrumentación del servidor (Next 16).
  *
- * Si en el futuro se adopta Sentry, aquí es donde se inicializa:
- * `register() { if (SENTRY_DSN está configurada) Sentry.init(...) }`.
+ * Observabilidad en dos capas:
+ * 1. SIEMPRE: loguea errores de petición como JSON estructurado (visible en
+ *    Vercel Runtime Logs). No registra cabeceras ni cuerpos: podrían contener
+ *    credenciales (cookie de sesión, tokens).
+ * 2. OPCIONAL (sin DSN no hace nada): Sentry vía NEXT_PUBLIC_SENTRY_DSN
+ *    (mismo DSN público en web y servidor; no es un secreto). El wrapper de
+ *    next.config.ts habilita además el tunnel same-origin /monitoring.
  */
 
-export function register() {
-  // Nada que inicializar: la observabilidad actual son logs estructurados.
+export async function register(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+    await import("./sentry.server.config");
+  }
 }
 
 export async function onRequestError(
@@ -30,4 +34,14 @@ export async function onRequestError(
       routeType: context?.routeType,
     }),
   );
+  if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+    const Sentry = await import("@sentry/nextjs");
+    Sentry.captureException(error, {
+      tags: {
+        route: context?.routePath,
+        routeType: context?.routeType,
+        renderSource: context?.renderSource,
+      },
+    });
+  }
 }
