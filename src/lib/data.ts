@@ -23,6 +23,21 @@ export { specialities, stats, techStack } from "@/lib/content";
 
 const PUBLIC_DATA_TTL = 300;
 
+/**
+ * Envuelve `unstable_cache`. En desarrollo (y por tanto en los E2E, que corren
+ * `next dev`) la caché se omite: los servidores locales no persisten Data Cache
+ * de forma fiable y una lectura vacía pre-semilla quedaría congelada 300 s.
+ * En producción la caché con tags e invalidación está activa.
+ */
+function cachePublic<T, A extends unknown[]>(
+  fn: (...args: A) => Promise<T>,
+  key: string[],
+  options: { revalidate: number; tags: string[] },
+): (...args: A) => Promise<T> {
+  if (process.env.NODE_ENV === "development") return fn;
+  return unstable_cache(fn, key, options);
+}
+
 // ── Tipos públicos ──────────────────────────────────────────────────────────
 
 export type SiteSettings = {
@@ -77,7 +92,7 @@ function fallbackSettings(): SiteSettings {
   };
 }
 
-const settingsQuery = unstable_cache(
+const settingsQuery = cachePublic(
   async (): Promise<SiteSettings | null> => {
     const db = await getDb();
     const row = (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1))[0];
@@ -109,7 +124,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
   }
 });
 
-const projectsQuery = unstable_cache(async () => getProjectsFromDb(await getDb()), ["projects"], {
+const projectsQuery = cachePublic(async () => getProjectsFromDb(await getDb()), ["projects"], {
   revalidate: PUBLIC_DATA_TTL,
   tags: ["projects"],
 });
@@ -129,7 +144,7 @@ export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
   return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
 }
 
-const experienceQuery = unstable_cache(
+const experienceQuery = cachePublic(
   async () => getExperienceFromDb(await getDb()),
   ["experience"],
   { revalidate: PUBLIC_DATA_TTL, tags: ["experience"] },
@@ -149,11 +164,10 @@ export async function getExperienceFromDb(db: Db): Promise<PublicExperience[]> {
   return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
-const educationQuery = unstable_cache(
-  async () => getEducationFromDb(await getDb()),
-  ["education"],
-  { revalidate: PUBLIC_DATA_TTL, tags: ["education"] },
-);
+const educationQuery = cachePublic(async () => getEducationFromDb(await getDb()), ["education"], {
+  revalidate: PUBLIC_DATA_TTL,
+  tags: ["education"],
+});
 
 export const getEducation = cache(async (): Promise<PublicEducation[]> => {
   try {
@@ -169,7 +183,7 @@ export async function getEducationFromDb(db: Db): Promise<PublicEducation[]> {
   return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
-const certificationsQuery = unstable_cache(
+const certificationsQuery = cachePublic(
   async () => getCertificationsFromDb(await getDb()),
   ["certifications"],
   { revalidate: PUBLIC_DATA_TTL, tags: ["certifications"] },
@@ -193,7 +207,7 @@ export async function getCertificationsFromDb(db: Db): Promise<{ name: string }[
     .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
-const skillsQuery = unstable_cache(async () => getSkillsFromDb(await getDb()), ["skills"], {
+const skillsQuery = cachePublic(async () => getSkillsFromDb(await getDb()), ["skills"], {
   revalidate: PUBLIC_DATA_TTL,
   tags: ["skills"],
 });
@@ -221,11 +235,10 @@ export async function getSkillsFromDb(db: Db): Promise<{ kind: string; name: str
   return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
-const languagesQuery = unstable_cache(
-  async () => getLanguagesFromDb(await getDb()),
-  ["languages"],
-  { revalidate: PUBLIC_DATA_TTL, tags: ["languages"] },
-);
+const languagesQuery = cachePublic(async () => getLanguagesFromDb(await getDb()), ["languages"], {
+  revalidate: PUBLIC_DATA_TTL,
+  tags: ["languages"],
+});
 
 export const getLanguages = cache(async (): Promise<{ name: string; level: string }[]> => {
   try {
@@ -242,7 +255,7 @@ export async function getLanguagesFromDb(db: Db): Promise<{ name: string; level:
   return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
-const lastModifiedQuery = unstable_cache(
+const lastModifiedQuery = cachePublic(
   async (): Promise<{
     home?: Date;
     cv?: Date;
@@ -443,7 +456,7 @@ export async function adminAllTemplates(): Promise<TemplateRow[]> {
 
 // ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────
 
-const publishedCoursesQuery = unstable_cache(
+const publishedCoursesQuery = cachePublic(
   async () => {
     const db = await getDb();
     return db
@@ -466,7 +479,7 @@ export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
 });
 
 // Los argumentos de la función forman parte de la clave del caché (slug).
-const courseBySlugQuery = unstable_cache(
+const courseBySlugQuery = cachePublic(
   async (slug: string): Promise<CourseRow | undefined> => {
     const db = await getDb();
     return (
