@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { VisitsChart } from "@/components/admin/visits-chart";
 import { requireAdminPage } from "@/lib/admin-session";
 import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
 import { getProjects } from "@/lib/data";
@@ -136,7 +137,6 @@ export default async function AnalyticsPage({
       detail: "Sesiones con descarga de CV, clic en correo o formulario enviado.",
     },
   ];
-  const peak = Math.max(1, ...report.daily.map((item) => item.value));
   const sectionRows = report.sections.map((item) => ({
     ...item,
     label: item.label.startsWith("project-")
@@ -198,31 +198,12 @@ export default async function AnalyticsPage({
         ))}
       </div>
       <section className="mt-6 border border-line bg-bg p-5">
-        <h2 className="font-serif text-xl">Evolución de páginas vistas</h2>
+        <h2 className="font-serif text-xl">Evolución de visitas</h2>
         <p className="mt-2 text-xs text-muted">
-          Primer y último día pueden ser parciales. Las barras tienen sus valores en la tabla
-          desplegable.
+          Páginas vistas y visitantes únicos por día (America/Santiago). El primer y el último día
+          pueden ser parciales; los valores exactos están en la tabla desplegable.
         </p>
-        <div className="mt-6 flex h-36 items-end gap-1" aria-hidden="true">
-          {report.daily.map((item) => (
-            <div
-              key={item.label}
-              className="flex h-full min-w-0 flex-1 items-end"
-              title={`${item.label}: ${item.value}`}
-            >
-              <div
-                className="w-full bg-accent"
-                style={{
-                  height: item.value ? `${Math.max(2, (item.value / peak) * 100)}%` : "1px",
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 flex justify-between text-[10px] text-muted">
-          <span>{report.daily[0]?.label}</span>
-          <span>{report.daily.at(-1)?.label}</span>
-        </div>
+        <VisitsChart daily={report.daily} />
         <details className="mt-4 text-xs">
           <summary className="cursor-pointer text-accent">Ver valores por fecha</summary>
           <table className="mt-3 w-full text-left">
@@ -230,13 +211,15 @@ export default async function AnalyticsPage({
               <tr>
                 <th scope="col">Fecha (Chile)</th>
                 <th scope="col">Páginas vistas</th>
+                <th scope="col">Visitantes únicos</th>
               </tr>
             </thead>
             <tbody>
               {report.daily.map((item) => (
                 <tr key={item.label}>
                   <td className="py-1">{item.label}</td>
-                  <td>{item.value}</td>
+                  <td>{number(item.views)}</td>
+                  <td>{number(item.visitors)}</td>
                 </tr>
               ))}
             </tbody>
