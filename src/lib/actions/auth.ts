@@ -47,7 +47,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
   try {
     const db = await getDb();
-    const user = (await db.select().from(users).where(eq(users.email, email)).limit(1).all())[0];
+    const user = (await db.select().from(users).where(eq(users.email, email)).limit(1))[0];
     if (user && (await verifyPassword(password, user.passwordHash))) {
       userRow = user;
     }

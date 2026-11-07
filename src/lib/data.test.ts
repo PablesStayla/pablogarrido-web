@@ -24,7 +24,7 @@ describe("consultas públicas: tabla vacía vs. sembrada", () => {
     try {
       expect(await getProjectsFromDb(db)).toEqual([]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -36,7 +36,7 @@ describe("consultas públicas: tabla vacía vs. sembrada", () => {
       expect(rows.length).toBeGreaterThan(0);
       expect(rows[0].title).toBe(seedProjects[0].title);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -45,7 +45,7 @@ describe("consultas públicas: tabla vacía vs. sembrada", () => {
     try {
       expect(await getCertificationsFromDb(db)).toEqual([]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -54,7 +54,7 @@ describe("consultas públicas: tabla vacía vs. sembrada", () => {
     try {
       expect(await getSkillsFromDb(db)).toEqual([]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 });
@@ -84,7 +84,7 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       const rows = await adminAllCourses();
       expect(rows.map((row) => row.slug)).toEqual(["curso-introductorio", "curso-avanzado"]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -112,7 +112,7 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       const rows = await adminAllCourses();
       expect(rows.map((row) => row.slug)).toEqual(["curso-b", "curso-a"]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -134,7 +134,7 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       expect(course?.updatedAt).toBeInstanceOf(Date);
       expect(await adminGetCourse(999)).toBeUndefined();
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -177,7 +177,7 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       expect(lessons.map((lesson) => lesson.slug)).toEqual(["leccion-primera", "leccion-segunda"]);
       expect(await adminCourseLessons(2)).toEqual([]);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -197,7 +197,7 @@ describe("consultas de administración: cursos, lecciones y plantillas", () => {
       expect(rows).toHaveLength(1);
       expect(rows[0].slug).toBe("plantilla-balance");
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 });
@@ -239,7 +239,7 @@ describe("consultas públicas de cursos", () => {
       expect(rows.map((row) => row.slug)).toEqual(["curso-publicado-1", "curso-publicado-2"]);
       expect(rows.every((row) => row.status === "published")).toBe(true);
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 
@@ -272,7 +272,7 @@ describe("consultas públicas de cursos", () => {
       expect(await getCourseBySlug("curso-borrador")).toBeUndefined();
       expect(await getCourseBySlug("no-existe")).toBeUndefined();
     } finally {
-      cleanup();
+      await cleanup();
     }
   });
 });

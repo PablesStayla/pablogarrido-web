@@ -16,36 +16,36 @@ Versiones vigentes (generadas desde `package.json`):
 <!-- BEGIN:docs-sync:stack -->
 | Herramienta | Versión | Rol |
 |---|---|---|
-| Next.js | 16.3.8 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
-| React | 19.3.0 | UI |
+| Next.js | 16.4.2 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
+| React | 19.3.1 | UI |
 | TypeScript | 7.0.2 | Tipado estricto (compilador nativo) |
 | Tailwind CSS | 4.3.3 | Estilos con tema claro/oscuro (variables CSS) |
-| Drizzle ORM | 0.45.3 | libSQL tipado + migraciones + semilla automática |
-| Turso / libSQL | 0.18.0 | SQLite en la nube (producción) o archivo local (desarrollo) |
-| Biome | 2.5.15 | Linter + formatter (un solo binario, sin Babel) |
+| Drizzle ORM | 0.45.4 | PostgreSQL tipado, migraciones controladas y semilla admin |
+| node-postgres | 8.13.1 | Driver PostgreSQL para Supabase (solo servidor) |
+| Biome | 2.6.2 | Linter + formatter (un solo binario, sin Babel) |
 | lefthook | 2.2.2 | Hook de pre-commit (docs:check) |
-| Vitest | 5.0.3 | Tests unitarios |
-| Playwright | 1.63.0 | Tests E2E |
-| Zod | 4.6.5 | Validación de entradas en server actions |
-| jose | 6.2.12 | JWT HS256 de sesiones (compatible con proxy runtime) |
+| Vitest | 5.0.5 | Tests unitarios |
+| Playwright | 1.64.1 | Tests E2E |
+| Zod | 4.6.7 | Validación de entradas en server actions |
+| jose | 6.2.13 | JWT HS256 de sesiones (compatible con proxy runtime) |
 | scrypt | — | Hash de contraseñas sin dependencias (Node crypto) |
 <!-- END:docs-sync:stack -->
 
-- El tema vive en `src/app/globals.css` (`@theme` + `.dark`, variables CSS).
-- **pnpm** — nunca npm/yarn (gestor fijado en `packageManager`). Sin monorepo ni turbo.
+- El tema vive en `src/styles/globals.css` (`@theme` + `.dark`, variables CSS).
+- **pnpm** — nunca npm/yarn (gestor fijado en `packageManager`). Workspace con dos apps independientes y código compartido; sin turbo.
 
 ## Comandos
 
 <!-- BEGIN:docs-sync:commands -->
 | Comando | Descripción |
 |---|---|
-| `pnpm dev` | Servidor de desarrollo en :3000 (Turbopack) |
-| `pnpm build` | Build de producción (Next.js) |
+| `pnpm dev` | Servidor público de desarrollo en :3000 |
+| `pnpm build` | Compilar por separado ambas aplicaciones Next.js |
 | `pnpm start` | Servidor de producción en :3000 |
-| `pnpm type-check` | TypeScript estricto (tsc --noEmit) |
+| `pnpm type-check` | TypeScript estricto en web y admin |
 | `pnpm test` | Pruebas unitarias (Vitest) |
 | `pnpm test:watch` | Pruebas unitarias en modo watch |
-| `pnpm lint` | Biome: lint + formato (src, scripts, tests) |
+| `pnpm lint` | Biome: lint + formato (src, apps, scripts, tests) |
 | `pnpm lint:fix` | Biome con corrección automática |
 | `pnpm format` | Biome: solo formato |
 | `pnpm check:agents` | Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm) |
@@ -54,26 +54,28 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
-| `pnpm db:reset` | Regenerar la DB local con datos semilla |
-| `pnpm test:e2e` | Suite E2E (Playwright, puerto 3100, BD aislada) |
+| `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |
+| `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
+| `pnpm dev:admin` | Servidor administrativo en :3001 |
+| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 <!-- END:docs-sync:commands -->
 
 Antes de commitear deben quedar en verde: `lint`, `type-check`, `test` y `docs:check`.
 
-## Base de datos — tres modos (`src/db/index.ts`)
+## Base de datos — Supabase PostgreSQL
 
-1. `TURSO_DATABASE_URL=libsql://…` + `TURSO_AUTH_TOKEN` → **Turso** (producción).
-2. `TURSO_DATABASE_URL=file:ruta` → SQLite en ruta explícita (así corre la suite E2E).
-3. Sin variables → `data/site.db` local (se crea, migra y siembra sola).
-
-- Migraciones (`drizzle/`) y semilla (`src/db/seed.ts`) son idempotentes: se aplican en el primer arranque, no requieren pasos manuales.
-- El arranque tolera fallas transitorias: la migración reintenta con espera entre intentos y `getDb()` no cachea una promesa rechazada — tras un lock o red momentáneos, la siguiente petición reintenta sola (no hace falta reiniciar el servidor tras corregir una migración rota en desarrollo).
-- **Nunca editar ni commitear** `data/*.db` (está en .gitignore). La suite E2E borra `data/e2e.db` en cada corrida — lo hace el comando del `webServer` en `playwright.config.ts`; no mover esa limpieza a `globalSetup` (crea una carrera con el health-check de Playwright que corrompe la BD).
-- SQLite local corre con `journal_mode=WAL` + `busy_timeout` (necesario bajo la concurrencia del dev server). Turso remoto no lleva PRAGMAs.
+- `DATABASE_URL` apunta a PostgreSQL vía conexión privada del servidor; nunca se envía al navegador.
+- `DATABASE_MIGRATION_URL` es independiente para DDL. Ejecutar migraciones antes de activar la aplicación.
+- No aplicar migraciones ni borrar tablas desde una ruta HTTP o durante un `next build`.
+- `apps/admin` realiza la semilla de usuarios únicamente cuando la BD ya está migrada.
+- `apps/web` no necesita credenciales de administrador, pero sí una clave `RATE_LIMIT_SECRET` distinta para HMAC.
+- El schema vive en `src/db/schema.ts`; inicial PG en `drizzle/0000_supabase_postgres.sql`.
+- Pruebas con PostgreSQL desechable local `pegm_e2e`, jamás una instancia Supabase de producción.
+- Ver `docs/migracion-supabase.md` para la ruta segura y la auditoría pendiente.
 
 ## Variables de entorno
 
@@ -82,12 +84,15 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 <!-- BEGIN:docs-sync:env -->
 | Variable | Detalle |
 |---|---|
-| `AUTH_SECRET` | Secreto para firmar sesiones del panel (`openssl rand -hex 32`); **obligatoria en producción** |
-| `ADMIN_EMAIL` | Correo del administrador; solo al sembrar la DB por primera vez |
-| `ADMIN_PASSWORD` | Contraseña del administrador; solo al sembrar la DB por primera vez |
-| `TURSO_DATABASE_URL` | URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`) |
-| `TURSO_AUTH_TOKEN` | Token de Turso (acompaña a `TURSO_DATABASE_URL`) |
-| `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD); solo producción |
+| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
+| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
+| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
+| `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
+| `ADMIN_PASSWORD` | Contraseña administrador inicial; solo el proyecto admin |
+| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
+| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 <!-- END:docs-sync:env -->
 
 ## Convenciones de código
@@ -112,7 +117,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 - Entornos sin acceso al CDN de Playwright (sandboxes): definir `PLAYWRIGHT_CHROMIUM_EXECUTABLE` con la ruta de un binario Chromium compatible (misma versión mayor) — el config lo inyecta como `executablePath`.
 - Tras `page.goto` en dev, esperar hidratación antes de interactuar: helper `appReady()` (`networkidle`).
 - Para ejercer la validación Zod del **servidor**, saltar la nativa del navegador: helper `submitBypassingNativeValidation()`.
-- Cambios en la BD que deban verse en páginas públicas: confiar en la revalidación on-demand (`revalidatePath` en las server actions) — no añadir polling.
+- Cambios en el panel y la web: son dos despliegues independientes; las rutas públicas editables son dinámicas (`revalidate = 0`) para evitar caché obsoleta. No asumir que `revalidatePath` en admin invalida la web.
 
 ## Harness multiagente
 
@@ -124,10 +129,10 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 
 ## Producción
 
-- Guía completa de despliegue: **[DEPLOY.md](./DEPLOY.md)** (Vercel + Turso, ~15 min, $0).
+- Guía de despliegue: **[DEPLOY.md](./DEPLOY.md)** (Vercel + Supabase PostgreSQL, web y admin separados).
 - `AUTH_SECRET` es **obligatoria** en producción: `src/lib/auth.ts` lanza a propósito si falta. No suavizar ese guard.
 - `NEXT_PUBLIC_SITE_URL` alimenta sitemap, robots, canonical, OG y JSON-LD (`src/lib/site.ts`). En local tiene default; en Vercel debe definirse.
-- Imagen OG (`src/app/opengraph-image.tsx`): satori **no soporta woff2** — Fraunces va embebida en base64 (`src/app/og-font.ts`). Regla de satori: todo `<div>` con más de un hijo necesita `display` explícito.
+- Imagen OG (`apps/web/src/app/opengraph-image.tsx`): satori **no soporta woff2** — Fraunces va embebida en base64 (`apps/web/src/app/og-font.ts`). Regla de satori: todo `<div>` con más de un hijo necesita `display` explícito.
 - Headers de seguridad HTTP solo se activan en build de producción (`next.config.ts`) — no esperarlos en `next dev`.
 
 <!-- BEGIN:nextjs-agent-rules -->
