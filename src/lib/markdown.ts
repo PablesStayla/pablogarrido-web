@@ -10,6 +10,27 @@
  * Todo el texto se escapa (`<`, `>`, `&`, `"`) antes de aplicar el formato en
  * línea, así que el resultado es seguro para `dangerouslySetInnerHTML`.
  */
+type MarkdownLine =
+  | { kind: "empty" }
+  | { kind: "heading"; level: number; text: string }
+  | { kind: "item"; tag: "ul" | "ol"; text: string }
+  | { kind: "text"; text: string };
+
+const HEADING_RE = /^(#{1,3})\s+(.+)$/;
+const BULLET_RE = /^[-*]\s+(.+)$/;
+const NUMBERED_RE = /^\d+[.)]\s+(.+)$/;
+
+function classifyLine(line: string): MarkdownLine {
+  if (!line) return { kind: "empty" };
+  const heading = HEADING_RE.exec(line);
+  if (heading) return { kind: "heading", level: heading[1].length + 1, text: heading[2] };
+  const bullet = BULLET_RE.exec(line);
+  if (bullet) return { kind: "item", tag: "ul", text: bullet[1] };
+  const numbered = NUMBERED_RE.exec(line);
+  if (numbered) return { kind: "item", tag: "ol", text: numbered[1] };
+  return { kind: "text", text: line };
+}
+
 export function renderCourseMarkdown(md: string): string {
   const html: string[] = [];
   let paragraph: string[] = [];
@@ -29,31 +50,30 @@ export function renderCourseMarkdown(md: string): string {
   };
 
   for (const raw of md.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = raw.trim();
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
-    const bullet = /^[-*]\s+(.+)$/.exec(line);
-    const numbered = /^\d+[.)]\s+(.+)$/.exec(line);
+    const line = classifyLine(raw.trim());
 
-    if (!line) {
+    if (line.kind === "empty") {
       flushParagraph();
       flushList();
-    } else if (heading) {
-      flushParagraph();
-      flushList();
-      const level = heading[1].length + 1;
-      html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-    } else if (bullet || numbered) {
-      flushParagraph();
-      const tag = bullet ? "ul" : "ol";
-      if (list?.tag !== tag) {
-        flushList();
-        list = { tag, items: [] };
-      }
-      list.items.push((bullet ?? numbered)?.[1] ?? "");
-    } else {
-      flushList();
-      paragraph.push(line);
+      continue;
     }
+    if (line.kind === "heading") {
+      flushParagraph();
+      flushList();
+      html.push(`<h${line.level}>${inline(line.text)}</h${line.level}>`);
+      continue;
+    }
+    if (line.kind === "item") {
+      flushParagraph();
+      if (list?.tag !== line.tag) {
+        flushList();
+        list = { tag: line.tag, items: [] };
+      }
+      list.items.push(line.text);
+      continue;
+    }
+    flushList();
+    paragraph.push(line.text);
   }
   flushParagraph();
   flushList();

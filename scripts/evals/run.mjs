@@ -115,6 +115,25 @@ export function buildAgentCommand({ task, sessionId, resume = null, usdRestante 
  * Interpreta stdout de `claude --print --output-format json`. Si hay líneas
  * previas (avisos), busca el último bloque JSON válido. Campos ausentes → null.
  */
+/** Saca el primer JSON válido del texto: completo primero, luego desde la última línea "{". */
+function parseJsonWithFallback(texto) {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    // La salida puede traer líneas previas; probar desde cada "{" hacia abajo.
+    const lineas = texto.split(/\r?\n/);
+    for (let i = lineas.length - 1; i >= 0; i--) {
+      if (!lineas[i].trimStart().startsWith("{")) continue;
+      try {
+        return JSON.parse(lineas.slice(i).join("\n"));
+      } catch {
+        // seguir con la línea anterior
+      }
+    }
+    return null;
+  }
+}
+
 export function parseClaudeOutput(stdout) {
   const vacio = {
     json: null,
@@ -127,21 +146,7 @@ export function parseClaudeOutput(stdout) {
   };
   const texto = typeof stdout === "string" ? stdout.trim() : "";
   if (!texto) return vacio;
-  let json = null;
-  try {
-    json = JSON.parse(texto);
-  } catch {
-    // La salida puede traer líneas previas; probar desde cada "{" hacia abajo.
-    const lineas = texto.split(/\r?\n/);
-    for (let i = lineas.length - 1; i >= 0 && json === null; i--) {
-      if (!lineas[i].trimStart().startsWith("{")) continue;
-      try {
-        json = JSON.parse(lineas.slice(i).join("\n"));
-      } catch {
-        json = null;
-      }
-    }
-  }
+  const json = parseJsonWithFallback(texto);
   if (!json || typeof json !== "object" || Array.isArray(json)) return vacio;
   const usage = typeof json.usage === "object" && json.usage !== null ? json.usage : {};
   const detenidoPor =
@@ -499,49 +504,57 @@ async function capturarDiff(clon, entorno) {
   return { ...parseNumstat(numstat.stdout), parche: parche.stdout };
 }
 
+function motivoDe(corrida) {
+  if (corrida.error) return "spawn";
+  if (corrida.timedOut) return "timeout";
+  if (corrida.signal) return "signal";
+  return "exit";
+}
+
+function detalleDe(corrida, resultado, duracion, salidaMax) {
+  if (corrida.timedOut) {
+    return tail(
+      `timeout tras ${Math.round(duracion)} s\n${corrida.stderr || corrida.stdout}`,
+      salidaMax,
+    );
+  }
+  if (resultado === "pass") return tail(corrida.stdout, 400);
+  return tail(corrida.stderr || corrida.stdout, salidaMax);
+}
+
+function evaluarComando({ comando, corrida, salidaMax }) {
+  const duracion = corrida.duracionMs / 1000;
+  const motivo = motivoDe(corrida);
+  if (corrida.error) {
+    return {
+      comando,
+      resultado: "fail",
+      exit_code: null,
+      duracion_s: duracion,
+      motivo,
+      detalle: `no se pudo ejecutar: ${corrida.error}`,
+    };
+  }
+  const resultado = corrida.timedOut ? "fail" : corrida.exitCode === 0 ? "pass" : "fail";
+  return {
+    comando,
+    resultado,
+    exit_code: corrida.exitCode,
+    duracion_s: duracion,
+    motivo,
+    detalle: detalleDe(corrida, resultado, duracion, salidaMax),
+  };
+}
+
 async function correrComandos({ comandos, cwd, env, timeoutMs, salidaMax = TAIL_DETALLE }) {
   const resultados = [];
   for (const comando of comandos) {
     log(`ejecutando: ${comando}`);
     const { exe, args } = parseComando(comando);
     const corrida = await runChild({ ...construirLanzamiento(exe, args), cwd, env, timeoutMs });
-    const duracion = corrida.duracionMs / 1000;
-    const motivo = corrida.error
-      ? "spawn"
-      : corrida.timedOut
-        ? "timeout"
-        : corrida.signal
-          ? "signal"
-          : "exit";
-    if (corrida.error) {
-      resultados.push({
-        comando,
-        resultado: "fail",
-        exit_code: null,
-        duracion_s: duracion,
-        motivo,
-        detalle: `no se pudo ejecutar: ${corrida.error}`,
-      });
-      continue;
-    }
-    const resultado = corrida.timedOut ? "fail" : corrida.exitCode === 0 ? "pass" : "fail";
-    const detalle = corrida.timedOut
-      ? tail(
-          `timeout tras ${Math.round(duracion)} s\n${corrida.stderr || corrida.stdout}`,
-          salidaMax,
-        )
-      : resultado === "pass"
-        ? tail(corrida.stdout, 400)
-        : tail(corrida.stderr || corrida.stdout, salidaMax);
-    resultados.push({
-      comando,
-      resultado,
-      exit_code: corrida.exitCode,
-      duracion_s: duracion,
-      motivo,
-      detalle,
-    });
-    log(`  → ${resultado} (${duracion.toFixed(1)} s)`);
+    const evaluacion = evaluarComando({ comando, corrida, salidaMax });
+    resultados.push(evaluacion);
+    log(`  → ${evaluacion.resultado} (${evaluacion.duracion_s.toFixed(1)} s)`);
   }
   return resultados;
 }
@@ -611,12 +624,46 @@ async function versionDelCli(tool, entorno) {
   return corrida.stdout.trim().split(/\r?\n/)[0] || null;
 }
 
+function validarRunFlags(flags) {
+  if (!Number.isInteger(flags.run) || flags.run < 1)
+    throw new Error("falta --run <n> (entero ≥ 1)");
+}
+
+async function prepararClonConReanudacion({ raiz, clon, tarea, entorno, flags }) {
+  const existe = fs.existsSync(clon) && fs.readdirSync(clon).length > 0;
+  if (existe && !flags.resume) {
+    throw new Error(
+      `el clon ya existe; para continuar la misma corrida usa --resume <session-id>: ${clon}`,
+    );
+  }
+  if (existe) {
+    log(`reutilizando clon para reanudación neutral: ${clon}`);
+    return;
+  }
+  await prepararClonCompleto({ raiz, destino: clon, baseCommit: tarea.base_commit, entorno });
+}
+
+function detenidoPorDe(corrida, salida) {
+  if (corrida.timedOut) return "tiempo";
+  if (corrida.error) return "error";
+  return salida.detenidoPor;
+}
+
+function reanudacionesDe(flags) {
+  return flags.reanudaciones ?? (flags.resume ? 1 : 0);
+}
+
+function notasDe(corrida, salida) {
+  return salida.json === null && corrida.stdout.trim() !== ""
+    ? "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia"
+    : "";
+}
+
 async function modoRun(flags) {
   const raiz = resolverRaiz(flags.repo);
   const { tarea, tareaDir } = cargarTarea(raiz, flags.task);
   const experimento = flags.experimento ?? tarea.id;
-  if (!Number.isInteger(flags.run) || flags.run < 1)
-    throw new Error("falta --run <n> (entero ≥ 1)");
+  validarRunFlags(flags);
   const prompt = fs.readFileSync(path.join(tareaDir, "prompt.md"), "utf8");
 
   const entorno = sanitizeEnv(process.env);
@@ -625,17 +672,7 @@ async function modoRun(flags) {
     path.join(TEMP_ROOT, experimento, `run-${flags.run}`),
     "clon",
   );
-  const existe = fs.existsSync(clon) && fs.readdirSync(clon).length > 0;
-  if (existe && !flags.resume) {
-    throw new Error(
-      `el clon ya existe; para continuar la misma corrida usa --resume <session-id>: ${clon}`,
-    );
-  }
-  if (!existe) {
-    await prepararClonCompleto({ raiz, destino: clon, baseCommit: tarea.base_commit, entorno });
-  } else {
-    log(`reutilizando clon para reanudación neutral: ${clon}`);
-  }
+  await prepararClonConReanudacion({ raiz, clon, tarea, entorno, flags });
 
   const version = await versionDelCli(tarea.agente.tool, entorno);
   const sessionId = crypto.randomUUID();
@@ -661,7 +698,7 @@ async function modoRun(flags) {
   }
   const duracionMin = (Date.now() - t0) / 60000;
   const salida = parseClaudeOutput(corrida.stdout);
-  const detenidoPor = corrida.timedOut ? "tiempo" : corrida.error ? "error" : salida.detenidoPor;
+  const detenidoPor = detenidoPorDe(corrida, salida);
   log(
     `agente terminado: exit=${corrida.exitCode ?? "—"} · detenido_por=${detenidoPor ?? "—"} · costo=${salida.costoUsd ?? "—"} USD`,
   );
@@ -675,7 +712,7 @@ async function modoRun(flags) {
     timeoutMs: TIMEOUT_GATE_MS,
   });
   const aceptacion = await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
-  const reanudaciones = flags.reanudaciones ?? (flags.resume ? 1 : 0);
+  const reanudaciones = reanudacionesDe(flags);
   const nivel = computeLevel({
     aceptacionPass: aceptacion.pass,
     gates,
@@ -714,10 +751,7 @@ async function modoRun(flags) {
     reanudaciones,
     nivel,
     estado,
-    notas:
-      salida.json === null && corrida.stdout.trim() !== ""
-        ? "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia"
-        : "",
+    notas: notasDe(corrida, salida),
   };
   ResultadoSchema.parse(resultado);
 

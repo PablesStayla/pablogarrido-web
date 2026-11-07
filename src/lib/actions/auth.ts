@@ -19,6 +19,96 @@ import { loginSchema } from "@/lib/validation";
 
 export type LoginState = { error?: string };
 
+type AuditEntry = Parameters<typeof audit>[0];
+
+/** La auditoría nunca bloquea la respuesta. */
+async function auditBestEffort(entry: AuditEntry): Promise<void> {
+  try {
+    await audit(entry);
+  } catch {
+    // best-effort
+  }
+}
+
+/** 5 intentos / 15 min por (IP + correo). Los fallos de Zod no cuentan. */
+type RateLimitOutcome = { limited: true } | { limited: false; key: string };
+
+async function consumeLoginRateLimit(email: string): Promise<RateLimitOutcome> {
+  const headerList = await headers();
+  const key = rateLimitKey("login", `${clientIp(headerList)}:${email.toLowerCase()}`);
+  try {
+    if (!(await consumeRateLimit(key, 5, 15 * 60 * 1000))) {
+      return { limited: true };
+    }
+  } catch {
+    // Sin rate limit disponible (BD caída): el login fallará abajo con su propio error.
+  }
+  return { limited: false, key };
+}
+
+type UserLookup =
+  | { status: "ok"; user: { name: string; passwordHash: string; sessionEpoch: number } }
+  | { status: "invalid" }
+  | { status: "db-down" };
+
+async function findVerifiedUser(email: string, password: string): Promise<UserLookup> {
+  try {
+    const db = await getDb();
+    const user = (await db.select().from(users).where(eq(users.email, email)).limit(1))[0];
+    if (user && (await verifyPassword(password, user.passwordHash))) {
+      return { status: "ok", user };
+    }
+    return { status: "invalid" };
+  } catch {
+    return { status: "db-down" };
+  }
+}
+
+/**
+ * Segundo factor (TOTP) solo si el panel está configurado con ADMIN_TOTP_SECRET.
+ * Se evalúa después de validar la contraseña: el código no revela información
+ * sobre credenciales y el rate limit ya consumió un intento igual.
+ */
+async function verifyMfaIfConfigured(
+  email: string,
+  formData: FormData,
+): Promise<LoginState | null> {
+  const totpSecret = process.env.ADMIN_TOTP_SECRET;
+  if (!totpSecret) return null;
+  const totpCode = String(formData.get("totp") ?? "");
+  if (verifyTotp(totpSecret, totpCode)) return null;
+  await auditBestEffort({
+    userEmail: email,
+    action: "código TOTP incorrecto",
+    entity: "sesión",
+    detail: "segundo factor",
+    event: "auth.mfa_failure",
+  });
+  return { error: "Código de verificación inválido." };
+}
+
+async function resetLoginRateLimit(key: string): Promise<void> {
+  try {
+    await resetRateLimit(key);
+  } catch {
+    // el reset es best-effort
+  }
+}
+
+async function recordLoginSuccess(email: string): Promise<void> {
+  try {
+    await audit({
+      userEmail: email,
+      action: "inició sesión",
+      entity: "sesión",
+      event: "auth.login_success",
+    });
+    await purgeOldAuditLog();
+  } catch {
+    // la auditoría no debe bloquear el acceso
+  }
+}
+
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const from = String(formData.get("from") ?? "/admin") || "/admin";
 
@@ -33,89 +123,37 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
   const { email, password } = parsed.data;
 
-  // 5 intentos / 15 min por (IP + correo). Los fallos de Zod no cuentan.
-  const headerList = await headers();
-  const key = rateLimitKey("login", `${clientIp(headerList)}:${email.toLowerCase()}`);
-  try {
-    if (!(await consumeRateLimit(key, 5, 15 * 60 * 1000))) {
-      return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
-    }
-  } catch {
-    // Sin rate limit disponible (BD caída): el login fallará abajo con su propio error.
+  const rate = await consumeLoginRateLimit(email);
+  if (rate.limited) {
+    return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
   }
 
-  let userRow: { name: string; passwordHash: string; sessionEpoch: number } | undefined;
-
-  try {
-    const db = await getDb();
-    const user = (await db.select().from(users).where(eq(users.email, email)).limit(1))[0];
-    if (user && (await verifyPassword(password, user.passwordHash))) {
-      userRow = user;
-    }
-  } catch {
+  const lookup = await findVerifiedUser(email, password);
+  if (lookup.status === "db-down") {
     return { error: "La base de datos no está disponible." };
   }
-
-  if (!userRow) {
-    try {
-      await audit({
-        userEmail: email,
-        action: "intentó iniciar sesión",
-        entity: "sesión",
-        detail: "credenciales inválidas",
-        event: "auth.login_failure",
-      });
-    } catch {
-      // la auditoría no debe bloquear la respuesta
-    }
+  if (lookup.status === "invalid") {
+    await auditBestEffort({
+      userEmail: email,
+      action: "intentó iniciar sesión",
+      entity: "sesión",
+      detail: "credenciales inválidas",
+      event: "auth.login_failure",
+    });
     return { error: "Credenciales inválidas." };
   }
 
-  // Segundo factor (TOTP) solo si el panel está configurado con ADMIN_TOTP_SECRET.
-  // Se evalúa después de validar la contraseña: el código no revela información
-  // sobre credenciales y el rate limit ya consumió un intento igual.
-  const totpSecret = process.env.ADMIN_TOTP_SECRET;
-  if (totpSecret) {
-    const totpCode = String(formData.get("totp") ?? "");
-    if (!verifyTotp(totpSecret, totpCode)) {
-      try {
-        await audit({
-          userEmail: email,
-          action: "código TOTP incorrecto",
-          entity: "sesión",
-          detail: "segundo factor",
-          event: "auth.mfa_failure",
-        });
-      } catch {
-        // la auditoría no debe bloquear la respuesta
-      }
-      return { error: "Código de verificación inválido." };
-    }
-  }
+  const mfaError = await verifyMfaIfConfigured(email, formData);
+  if (mfaError) return mfaError;
 
   // Login exitoso: limpia el contador de intentos fallidos.
-  try {
-    await resetRateLimit(key);
-  } catch {
-    // el reset es best-effort
-  }
-
-  try {
-    await audit({
-      userEmail: email,
-      action: "inició sesión",
-      entity: "sesión",
-      event: "auth.login_success",
-    });
-    await purgeOldAuditLog();
-  } catch {
-    // la auditoría no debe bloquear el acceso
-  }
+  await resetLoginRateLimit(rate.key);
+  await recordLoginSuccess(email);
 
   const token = await createSessionToken({
     email,
-    name: userRow.name,
-    epoch: userRow.sessionEpoch,
+    name: lookup.user.name,
+    epoch: lookup.user.sessionEpoch,
   });
   const store = await cookies();
   store.set(SESSION_COOKIE, token, sessionCookieOptions);
@@ -128,16 +166,12 @@ export async function logout() {
   const token = store.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
   if (session) {
-    try {
-      await audit({
-        userEmail: session.email,
-        action: "cerró sesión",
-        entity: "sesión",
-        event: "auth.logout",
-      });
-    } catch {
-      // la auditoría no debe bloquear la salida
-    }
+    await auditBestEffort({
+      userEmail: session.email,
+      action: "cerró sesión",
+      entity: "sesión",
+      event: "auth.logout",
+    });
   }
   // Sobrescribir con cookie caducada y los MISMOS atributos: `cookies().delete()`
   // no envía Secure ni Path=/, y el navegador rechaza borrar una cookie `__Host-`

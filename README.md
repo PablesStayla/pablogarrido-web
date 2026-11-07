@@ -269,9 +269,10 @@ Más comandos del proyecto:
 `.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
 Ubuntu (Node 24, lockfile congelado de pnpm):
 
-- **build**: auditoría de dependencias (informativa), lint (Biome), documentación viva
-  (`docs:check`), tests unitarios (Vitest + cobertura v8), verificación de tipos y
-  build de producción (Next.js + Turbopack).
+- **build**: auditoría de dependencias (informativa), lint (Biome; incluye la puerta de
+  complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
+  documentación viva (`docs:check`), tests unitarios (Vitest + cobertura v8),
+  verificación de tipos y build de producción (Next.js + Turbopack).
 - **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto).
 - **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
   (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
