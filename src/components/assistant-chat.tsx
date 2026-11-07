@@ -180,6 +180,12 @@ export function AssistantChat({ email }: { email: string }) {
               ref={inputRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void send(input);
+                }
+              }}
               maxLength={600}
               autoComplete="off"
               placeholder={t.placeholder}
@@ -187,7 +193,7 @@ export function AssistantChat({ email }: { email: string }) {
             />
             <button
               type="submit"
-              disabled={busy || !input.trim()}
+              disabled={busy}
               className="bg-ink px-3 py-2 text-xs font-semibold text-bg transition-opacity disabled:opacity-40"
             >
               {t.send}

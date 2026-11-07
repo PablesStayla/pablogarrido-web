@@ -9,7 +9,7 @@ test("asistente: responde con contenido real sin claves externas", async ({ page
   // tras el primer turno los chips desaparecen; la segunda pregunta va por el input
   const input = page.getByLabel(/Pregúntame sobre Pablo/i);
   await input.fill("Explícame la flotación");
-  await input.press("Enter");
+  await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText(/colector|hidrofobicidad/i).first()).toBeVisible({ timeout: 15000 });
 });
 
