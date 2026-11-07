@@ -27,7 +27,6 @@ export default async function EnglishPortfolio() {
       settings={settings}
       dict={en}
       role={en.hero.role}
-      stats={en.stats}
       about={en.about}
       projects={en.projects.items ?? []}
     />

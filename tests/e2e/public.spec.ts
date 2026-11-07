@@ -7,8 +7,8 @@ test.describe("Sitio público", () => {
     // el h1 es "Pablo" + punto en acento: usar regex para el nombre accesible
     await expect(page.getByRole("heading", { level: 1, name: /Pablo/ })).toBeVisible();
     await expect(page.getByText(/Ingeniero Civil Metalúrgico/).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Laboratorio digital/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /al proyecto/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Hablemos/ })).toBeVisible();
   });
 
   test("el CV muestra experiencia y formación", async ({ page }) => {

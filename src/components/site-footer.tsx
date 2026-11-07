@@ -45,6 +45,12 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
           <Link href="/laboratorio" className="transition-colors hover:text-accent">
             Laboratorio
           </Link>
+          <Link href="/casos/analitica-industrial" className="transition-colors hover:text-accent">
+            Caso industrial
+          </Link>
+          <Link href="/indicadores-mineros" className="transition-colors hover:text-accent">
+            Datos abiertos
+          </Link>
         </div>
       </div>
     </footer>

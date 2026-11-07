@@ -17,16 +17,6 @@ export type StoryChapter = {
   detail: string;
 };
 
-export type StoryDict = {
-  eyebrow: string;
-  heading: Headline;
-  instrumentLabel: string;
-  svgTitle: string;
-  ariaSection: string;
-  ariaNav: string;
-  chapters: StoryChapter[];
-};
-
 export type FeaturedProject = {
   id: string;
   meta: string;
@@ -62,19 +52,13 @@ export type Dictionary = {
     role: string;
     manifesto: Headline;
     description: string;
-    primaryCta: string;
+    contactCta: string;
     downloadCta: string;
     location: string;
-    scrollHint: string;
-    tag: string;
     portraitAlt: string;
     portraitCaption: [string, string];
-    portraitNoteEyebrow: string;
-    portraitNote: Headline;
   };
   about: AboutSection;
-  stats: { value: string; label: string }[];
-  story: StoryDict;
   projects: {
     eyebrow: string;
     /** Ancla de la sección (`#proyectos` en ES, `#projects` en EN). */
@@ -88,11 +72,7 @@ export type Dictionary = {
     items?: FeaturedProject[];
   };
   career: {
-    /** EN no muestra la sección de trayectoria. */
-    show: boolean;
-    eyebrow: string;
-    heading: Headline;
-    intro: string;
+    /** Banda mínima de trayectoria al pie de la portada. */
     cta: string;
   };
   lab: {
@@ -124,8 +104,7 @@ export type Dictionary = {
 
 /**
  * Diccionario español — fuente de verdad del tipo. Literales trasladados
- * tal cual desde los componentes; las etiquetas de `stats` siguen a
- * `src/lib/content.ts` (fuente del seed).
+ * tal cual desde los componentes.
  */
 export const es: Dictionary = {
   nav: {
@@ -143,15 +122,11 @@ export const es: Dictionary = {
     manifesto: { lines: ["Comprender el proceso."], accent: "Transformar la decisión." },
     description:
       "Conecto metalurgia, simulación y datos para abordar desafíos de ingeniería. De la evidencia experimental al modelo; del modelo a una decisión trazable.",
-    primaryCta: "Explorar mi trabajo",
+    contactCta: "Hablemos",
     downloadCta: "Descargar CV",
     location: "Concepción, Chile — Movilidad nacional",
-    scrollHint: "Baja para conocer mi enfoque",
-    tag: "PORTAFOLIO / 2026",
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
     portraitCaption: ["INGENIERÍA CON FUNDAMENTO", "36°49′ S · 73°03′ O"],
-    portraitNoteEyebrow: "Foco profesional",
-    portraitNote: { lines: ["Procesos.", "Simulación."], accent: "Datos." },
   },
   about: {
     eyebrow: "01 / Mi historia",
@@ -164,69 +139,6 @@ export const es: Dictionary = {
       "Hoy conecto ingeniería metalúrgica, programación, datos e inteligencia artificial para automatizar tareas repetitivas y dedicar más tiempo a lo esencial: comprender procesos, evaluar alternativas y tomar mejores decisiones técnicas. La pregunta sigue siendo la misma: ¿cómo podemos hacerlo mejor?",
     ],
   },
-  stats: [
-    { value: "20", label: "Simulaciones CFD documentadas" },
-    { value: "46", label: "Estudiantes en software de ingeniería" },
-    { value: "220+", label: "Horas de formación certificada" },
-  ],
-  story: {
-    eyebrow: "02 / Una mirada conectada",
-    heading: { lines: ["Un proceso."], accent: "Muchas perspectivas." },
-    instrumentLabel: "PEGM / ESTUDIO CONCEPTUAL",
-    svgTitle: "Ilustración conceptual de flujo",
-    ariaSection: "Mi enfoque: procesos, simulación y datos",
-    ariaNav: "Etapas del enfoque",
-    chapters: [
-      {
-        id: "procesos",
-        label: "Procesos",
-        title: "Primero, entender la física.",
-        text: "Mojabilidad, infiltración y capilaridad. En CODELCO estudié cómo interactúan minerales oxidados y soluciones de aglomeración, conectando caracterización y experimentación.",
-        tools: "Hidrometalurgia · FRX / DRX / BET · HSC Chemistry",
-        metric: "08",
-        unit: "simulaciones CFD 2D · OpenFOAM",
-        caption: "Del mineral al fenómeno",
-        symbol: "Cu",
-        detail: "MINERAL / SOLUCIÓN",
-      },
-      {
-        id: "simulacion",
-        label: "Simulación",
-        title: "Después, poner a prueba el modelo.",
-        text: "En el proyecto FONDECYT comparé geometrías de minihidrociclones con ANSYS Fluent. Mallado, condiciones de borde y convergencia para estudiar flujos y separación con trazabilidad.",
-        tools: "ANSYS Fluent · OpenFOAM · Análisis paramétrico",
-        metric: "12",
-        unit: "simulaciones CFD · ANSYS Fluent",
-        caption: "De la geometría al flujo",
-        symbol: "∇",
-        detail: "GEOMETRÍA / FLUJO",
-      },
-      {
-        id: "datos",
-        label: "Datos e IA",
-        title: "Convertir resultados en evidencia.",
-        text: "Python, R, SQL y visualización para ordenar datos, comparar escenarios y documentar decisiones. Complemento este trabajo con desarrollo de software, servidores MCP y fundamentos de IA y calidad de datos.",
-        tools: "Python / pandas · SQL · Power BI · TypeScript / MCP",
-        metric: "178",
-        unit: "horas · Certificado de Datos de Google",
-        caption: "Del dato al criterio",
-        symbol: "ƒ",
-        detail: "DATOS / DECISIONES",
-      },
-      {
-        id: "aprendizaje",
-        label: "Evolución",
-        title: "Seguir ampliando la mirada.",
-        text: "METSIM forma parte de mi formación en simulación de procesos. Quiero profundizar en balances y modelamiento de circuitos; aprender JKSimMet es mi próximo objetivo en conminución y clasificación.",
-        tools: "METSIM: formación básica · JKSimMet: próximo aprendizaje",
-        metric: "→",
-        unit: "aprendizaje continuo en ingeniería",
-        caption: "Del aprendizaje a nuevas preguntas",
-        symbol: "∞",
-        detail: "METSIM / PRÓXIMO: JKSIMMET",
-      },
-    ],
-  },
   projects: {
     eyebrow: "03 / Trabajo seleccionado",
     anchor: "proyectos",
@@ -237,11 +149,7 @@ export const es: Dictionary = {
     artFootnotes: ["MINERAL × SOLUCIÓN", "GEOMETRÍA × FLUJO", "DATOS × HERRAMIENTAS"],
   },
   career: {
-    show: true,
-    eyebrow: "04 / Trayectoria",
-    heading: { lines: ["Aprender.", "Modelar."], accent: "Aportar." },
-    intro: "Industria, investigación y tecnología: un recorrido que sigue construyéndose.",
-    cta: "CV completo",
+    cta: "Ver CV completo",
   },
   lab: {
     eyebrow: "05 / Ingeniería que puedes explorar",
