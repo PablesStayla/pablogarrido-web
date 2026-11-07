@@ -100,6 +100,11 @@ export const ENV_DOCS = {
   ADMIN_TOTP_SECRET:
     "Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera)",
   CRON_SECRET: "Bearer que Vercel Cron usa para la purga diaria de analítica",
+  LLM_API_KEY:
+    "Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local)",
+  LLM_BASE_URL:
+    "Base URL OpenAI-compatible (opcional; por defecto api.openai.com/v1; admite Gemini/Groq)",
+  LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gpt-4o-mini)",
 };
 
 export const STACK = [

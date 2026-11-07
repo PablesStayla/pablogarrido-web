@@ -90,6 +90,7 @@ pnpm audit --prod --audit-level=high
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
+| `/api/assistant` | API |
 | `/api/cron/purge-analytics` | API |
 | `/api/health` | API |
 | `/casos/analitica-industrial` | Página |
@@ -236,6 +237,9 @@ Más comandos del proyecto:
 | `AUTH_SECRET` | Secreto para firmar sesiones (`openssl rand -hex 32`) — **obligatoria en producción** |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Solo al sembrar la DB la primera vez |
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD) — solo producción |
+| `LLM_API_KEY` | Clave para el asistente IA (opcional; sin ella el asistente responde por recuperación local del contenido del sitio) |
+| `LLM_BASE_URL` | Base OpenAI-compatible del proveedor (opcional; por defecto `https://api.openai.com/v1`) |
+| `LLM_MODEL` | Modelo a usar (opcional; por defecto `gpt-4o-mini`; p. ej. Gemini/Groq vía su endpoint OpenAI-compatible) |
 
 ## ✏️ Cómo editar el contenido
 
