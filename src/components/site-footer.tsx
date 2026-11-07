@@ -18,6 +18,9 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-5">
+          <Link href="/mi-historia" className="transition-colors hover:text-accent">
+            Mi historia
+          </Link>
           <a href={`mailto:${settings.email}`} className="transition-colors hover:text-accent">
             Correo
           </a>
@@ -41,9 +44,6 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
           </a>
           <Link href="/laboratorio" className="transition-colors hover:text-accent">
             Laboratorio
-          </Link>
-          <Link href="/admin" className="transition-colors hover:text-accent">
-            Admin
           </Link>
         </div>
       </div>

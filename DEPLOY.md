@@ -1,105 +1,72 @@
-# 🚀 Guía de despliegue (Vercel + Turso)
+# Despliegue PEGM — Supabase PostgreSQL + dos proyectos Vercel
 
-El sitio está listo para producción: migraciones y semilla se aplican solas en
-el primer arranque, el panel persiste en la base de datos remota y CI ya valida
-en cada push lint, tipos, tests unitarios, documentación viva, guardas
-multiagente y de scripts, build y la suite E2E completa.
+**Estado (28-10-2026):** web y panel publicados como proyectos independientes.
+La web pasó el smoke test remoto de rutas, CV, artefactos, OG, sitemap, JSON-LD,
+aislamiento y headers de seguridad. El panel conserva Vercel Authentication;
+su login y analítica se comprobaron localmente contra Supabase preview.
+La comprobación interactiva en producción requiere la sesión Vercel del propietario.
 
-Tiempo estimado total: **~15 minutos**.
+GitHub Actions no inició los jobs del [PR #45](https://github.com/PablesStayla/PEGM-web/pull/45)
+por facturación/límite de gasto de la cuenta. Los gates se ejecutaron localmente;
+el PR permanece abierto y no se integra a `main` hasta recuperar CI en verde.
 
----
+| Proyecto | Root Directory | Dominio |
+|---|---|---|
+| `pablogarrido-web` | `apps/web` | [pablogarrido.vercel.app](https://pablogarrido.vercel.app) |
+| `pegm-admin` | `apps/admin` | [pegm-admin.vercel.app](https://pegm-admin.vercel.app) |
 
-## 1. Crear la base de datos (Turso)
+Los dos proyectos leen la misma BD **de su entorno**: Supabase preview para
+ambas vistas previas, Supabase producción para ambas versiones finales.
+**No vincular jamás preview a producción.** El panel se mantiene privado.
 
-Turso es SQLite en la nube — capa gratuita generosa, perfecta para este sitio.
-
-```bash
-pnpm add -g @turso/cli
-turso auth signup          # o `turso auth login` si ya tienes cuenta
-
-turso db create pablo-site
-turso db show pablo-site --url        # → TURSO_DATABASE_URL
-turso db tokens create pablo-site     # → TURSO_AUTH_TOKEN
-```
-
-> Guarda ambos valores: los necesitas en el paso 3.
-
-## 2. Subir el repositorio a tu GitHub
-
-Si estás trabajando desde una rama, haz merge a `main`:
-
-```bash
-git push origin main
-```
-
-## 3. Importar en Vercel
-
-1. Entra a [vercel.com/new](https://vercel.com/new) e importa el repositorio
-   (Vercel detecta Next.js solo — no toques nada de build).
-2. **Antes de desplegar**, añade las variables de entorno:
+## Entorno (variables solo en los proyectos correspondientes)
 
 <!-- BEGIN:docs-sync:env -->
 | Variable | Detalle |
 |---|---|
-| `AUTH_SECRET` | Secreto para firmar sesiones del panel (`openssl rand -hex 32`); **obligatoria en producción** |
-| `ADMIN_EMAIL` | Correo del administrador; solo al sembrar la DB por primera vez |
-| `ADMIN_PASSWORD` | Contraseña del administrador; solo al sembrar la DB por primera vez |
-| `TURSO_DATABASE_URL` | URL de Turso (`libsql://…`); sin ella se usa SQLite local (`data/site.db`) |
-| `TURSO_AUTH_TOKEN` | Token de Turso (acompaña a `TURSO_DATABASE_URL`) |
-| `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD); solo producción |
+| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
+| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
+| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
+| `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
+| `ADMIN_PASSWORD` | Contraseña administrador inicial; solo el proyecto admin |
+| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
+| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 <!-- END:docs-sync:env -->
 
-3. Deploy. En el primer arranque el sitio aplica las migraciones y siembra el
-   contenido inicial **directamente en Turso**.
+En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
+`NEXT_PUBLIC_SITE_URL`. En admin: `DATABASE_URL`, `AUTH_SECRET`,
+`DATABASE_SSL_CA`, `RATE_LIMIT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, y
+`NEXT_PUBLIC_PUBLIC_SITE_URL`.
 
-## 4. Verificar
+`DATABASE_URL` solo debe usarse del lado servidor; verificar accesos mínimos
+y mantener RLS activa en todas las tablas. Jamás exponer password de PG,
+`DATABASE_URL` o credenciales de admin como `NEXT_PUBLIC_*`.
 
-Desde el repositorio, contra tu URL de Vercel (o dominio propio):
+## Migración inicial y verificación
 
-```bash
-node scripts/verify-deploy.mjs https://tu-dominio.cl
-```
+1. Crear bases de preview y producción independientes en Supabase (autorizar
+   la conexión de la integración cuando esté disponible).
+2. **Aplicar el esquema PostgreSQL primero** con `pnpm exec drizzle-kit migrate`
+   bajo una conexión DDL controlada; antes de migraciones futuras validar el
+   snapshot inicial de Drizzle Kit. No ejecutar migraciones desde páginas.
+3. Si ya existen datos SQLite, ejecutar el exportador read-only y el
+   importador con validaciones del documento de migración.
+4. Regenerar `pnpm-lock.yaml` mediante `pnpm install --lockfile-only`.
+5. Levantar PostgreSQL local `pegm_e2e`, ejecutar `pnpm test`,
+   `pnpm test:e2e`, `pnpm run type-check`, `pnpm lint`,
+   `pnpm docs:check`, `pnpm run build` y auditoría.
+6. Configurar Vercel `apps/web` y `apps/admin` con variables distintas;
+   empezar solo con previews protegidos.
+7. Probar la autenticación del panel, revocación, formulario, analítica,
+   edición de proyectos y propagación al frontend antes de publicar.
 
-Comprueba: páginas públicas, imagen OG, JSON-LD, sitemap, robots.txt, panel
-protegido y headers de seguridad. Debería terminar en
-`Todo en orden — deploy verificado.`
-
-También manualmente:
-
-- [ ] La portada carga con tu nombre y contenido
-- [ ] `/admin` redirige al login y puedes entrar con `ADMIN_EMAIL`/`ADMIN_PASSWORD`
-- [ ] **Primer inicio de sesión → Panel → Ajustes → cambiar la contraseña**
-- [ ] Crear un proyecto y verlo aparecer en la portada (persistencia en Turso)
-- [ ] Enviar el formulario de contacto y verlo en Panel → Mensajes
-- [ ] `https://tu-dominio.cl/sitemap.xml` muestra tu dominio
-
-## 5. Dominio propio (opcional)
-
-En Vercel: **Settings → Domains → Add**. Vercel te da el DNS a configurar en tu
-registrador (o apunta un subdominio con `CNAME` a `cname.vercel-dns.com`).
-
-Tras conectarlo, **actualiza `NEXT_PUBLIC_SITE_URL`** al dominio final y
-redeploya (sitemap, canonical y JSON-LD usan esa variable).
-
-## 6. Google Search Console (recomendado)
-
-1. Verifica el dominio (registro TXT o archivo HTML).
-2. Envía `https://tu-dominio.cl/sitemap.xml`.
-3. Pide indexar la portada.
-
----
-
-## Detalles técnicos del despliegue
-
-- **Base de datos**: con `TURSO_DATABASE_URL` en formato `libsql://…` el sitio
-  usa Turso; sin ella, cae a SQLite local (`data/site.db`). La BD de pruebas
-  E2E (`data/e2e.db`) nunca se usa en producción.
-- **Seguridad**: sesiones JWT HS256 en cookie `HttpOnly`+`Secure` (producción),
-  `AUTH_SECRET` obligatoria en producción (falla ruidosamente si falta),
-  headers `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` y
-  `Permissions-Policy` (HSTS lo añade Vercel).
-- **Imagen OG**: se genera con `next/og` desde los ajustes del panel y se
-  regenera cada hora (ISR). Cambiar nombre/título en Ajustes la actualiza.
-- **SEO**: sitemap y robots dinámicos, canonical, JSON-LD `Person`,
-  Open Graph completo.
-- **Costo**: Turso free tier + Vercel Hobby = **$0** para un sitio personal.
+El lockfile y los snapshots se regeneraron y las dos apps compilan. Los proyectos
+Supabase son `pegm-production` y `pegm-preview`; cada app utiliza un rol propio
+sin DDL. El CA público se configura en `DATABASE_SSL_CA` y se verifican certificado
+y hostname. El panel conserva Vercel Authentication además del login propio.
+Los historiales Supabase y Drizzle están sincronizados con los hashes aplicados;
+no reaplicar manualmente las migraciones iniciales.
+Ver [migración](docs/migracion-supabase.md) y
+[arquitectura web/admin](docs/arquitectura-web-admin.md).

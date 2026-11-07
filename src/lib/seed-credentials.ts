@@ -26,7 +26,7 @@ export function resolveInitialAdminCredentials(
   email: string;
   password: string;
 } {
-  const email = env.ADMIN_EMAIL?.trim() || DEFAULT_ADMIN_EMAIL;
+  const email = env.ADMIN_EMAIL?.trim().toLowerCase() || DEFAULT_ADMIN_EMAIL;
   const password = env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
 
   if (env.NODE_ENV === "production") {

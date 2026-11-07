@@ -7,13 +7,13 @@ import { consumeRateLimit, rateLimitKey, resetRateLimit } from "./rate-limit";
 import { makeTestDb } from "./test-db";
 
 describe("consumeRateLimit: control de tasa contra BD real", () => {
-  let cleanup: () => void;
+  let cleanup: () => Promise<void>;
   beforeEach(async () => {
     const { db, cleanup: c } = await makeTestDb();
     vi.mocked(getDb).mockResolvedValue(db);
     cleanup = c;
   });
-  afterEach(() => cleanup());
+  afterEach(async () => await cleanup());
 
   const key = rateLimitKey("contact", "1.2.3.4");
 
@@ -27,7 +27,7 @@ describe("consumeRateLimit: control de tasa contra BD real", () => {
   it("resetea el contador al cambiar la ventana de tiempo", async () => {
     // Ventanas fijas alineadas a Date.now(): con reloj real, un runner lento
     // puede cruzar el límite de 100 ms entre llamadas (flake). Se simula solo
-    // Date, dejando setTimeout real para el I/O de libsql.
+    // Date, dejando setTimeout real para el I/O de PostgreSQL.
     vi.useFakeTimers({ toFake: ["Date"], now: 10_000_050 });
     try {
       const k = rateLimitKey("x", "1.2.3.4");
