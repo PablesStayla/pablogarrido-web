@@ -51,6 +51,9 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
           <Link href="/indicadores-mineros" className="transition-colors hover:text-accent">
             Datos abiertos
           </Link>
+          <Link href="/privacidad" className="transition-colors hover:text-accent">
+            Privacidad
+          </Link>
         </div>
       </div>
     </footer>

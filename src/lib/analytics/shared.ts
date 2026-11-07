@@ -95,3 +95,27 @@ export function percentile(values: number[], fraction = 0.75): number | null {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)];
 }
+
+export const CHANNELS = [
+  "Directo",
+  "Buscadores",
+  "LinkedIn",
+  "Redes sociales",
+  "Referido",
+] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+const SEARCH_ENGINES =
+  /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|brave|startpage|qwant|search\.)[a-z.-]*$/i;
+const SOCIAL =
+  /(^|\.)(github|x|twitter|t|facebook|instagram|threads|mastodon|tiktok|bsky|reddit|youtube)[a-z.-]*$/i;
+
+/** Agrupa la procedencia cruda en canales de llegada (reclutadores, buscadores, referidos…). */
+export function channelOf(source: string): Channel {
+  const host = source.trim().toLowerCase();
+  if (!host || host === "directo") return "Directo";
+  if (/(^|\.)linkedin\.com$/i.test(host) || host === "linkedin") return "LinkedIn";
+  if (SEARCH_ENGINES.test(host)) return "Buscadores";
+  if (SOCIAL.test(host)) return "Redes sociales";
+  return "Referido";
+}

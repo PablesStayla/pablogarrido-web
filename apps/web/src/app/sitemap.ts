@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/en`, lastModified: home, alternates: { languages } },
     { url: `${SITE_URL}/cv`, lastModified: cv },
     { url: `${SITE_URL}/mi-historia`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/privacidad`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/proyectos`, lastModified: projects },
     { url: `${SITE_URL}/laboratorio` },
     { url: `${SITE_URL}/casos/analitica-industrial`, changeFrequency: "monthly", priority: 0.7 },

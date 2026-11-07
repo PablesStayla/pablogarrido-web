@@ -17,6 +17,7 @@ import {
   PUBLIC_PATHS,
   safeLabel,
 } from "@/lib/analytics/shared";
+import { dailyVisitorId } from "@/lib/analytics/visitor";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -34,8 +35,6 @@ const eventSchema = z
   .strict();
 const payloadSchema = z
   .object({
-    consent: z.literal(true),
-    visitorId: z.uuid(),
     sessionId: z.uuid(),
     source: z
       .string()
@@ -50,6 +49,13 @@ const empty = () => new Response(null, { status: 204, headers: { "Cache-Control"
 const reject = (status: number) => new Response(null, { status });
 
 const MAX_PAYLOAD_BYTES = 16000;
+
+/** IP del cliente según la plataforma; solo alimenta el hash diario en memoria. */
+function clientIp(request: NextRequest): string {
+  const forwarded =
+    request.headers.get("x-forwarded-for") ?? request.headers.get("x-vercel-forwarded-for") ?? "";
+  return forwarded.split(",")[0]?.trim().slice(0, 100) || "unknown";
+}
 
 /** Filtros perimetrales: cualquier respuesta distinta de null detiene la ingesta. */
 async function perimeterRejection(request: NextRequest): Promise<Response | null> {
@@ -91,12 +97,12 @@ async function persistEvents(
   secret: string | undefined,
   ua: string,
 ): Promise<Response> {
+  const resolvedSecret = secret ?? "local-analytics-development";
   const digest = (value: string) =>
-    createHmac("sha256", secret ?? "local-analytics-development")
-      .update(value)
-      .digest("hex");
-  const sessionId = digest(`session:${data.sessionId}`);
+    createHmac("sha256", resolvedSecret).update(value).digest("hex");
   const now = Date.now();
+  const visitorId = dailyVisitorId(resolvedSecret, now, clientIp(request), ua);
+  const sessionId = digest(`session:${data.sessionId}`);
   const db = await getDb();
   // Límite persistente, compartido entre instancias; el filtrado perimetral complementa esto.
   const [recent] = await db
@@ -114,14 +120,14 @@ async function persistEvents(
   );
   await db.transaction(async (tx) => {
     for (const event of data.events) {
-      const id = digest(`${data.visitorId}:${event.id}`);
+      const id = digest(`${visitorId}:${event.id}`);
       await tx
         .insert(analyticsEvents)
         .values({
           ...event,
           id,
-          pageId: digest(`${data.visitorId}:${event.pageId}`),
-          visitorId: digest(`visitor:${data.visitorId}`),
+          pageId: digest(`${visitorId}:${event.pageId}`),
+          visitorId,
           sessionId,
           source: data.source,
           campaign: cleanCampaign(data.campaign),

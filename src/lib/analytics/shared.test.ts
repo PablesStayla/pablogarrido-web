@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCampaign, isLocalHostname, PUBLIC_PATHS, safeLabel } from "./shared";
+import { channelOf, cleanCampaign, isLocalHostname, PUBLIC_PATHS, safeLabel } from "./shared";
 
 describe("Analítica: allowlist estricta de rutas públicas", () => {
   it("incluye los casos demostrativos y páginas profesionales", () => {
@@ -34,5 +34,33 @@ describe("Analítica: allowlist estricta de rutas públicas", () => {
     expect(isLocalHostname("127.0.0.1")).toBe(true);
     expect(isLocalHostname("192.168.1.3")).toBe(true);
     expect(isLocalHostname("ejemplo.cl")).toBe(false);
+  });
+});
+
+describe("channelOf: procedencia agrupada en canales", () => {
+  it("agrupa directos y vacío en Directo", () => {
+    expect(channelOf("")).toBe("Directo");
+    expect(channelOf("Directo")).toBe("Directo");
+  });
+  it("reconoce buscadores por dominio", () => {
+    expect(channelOf("google.cl")).toBe("Buscadores");
+    expect(channelOf("www.google.com")).toBe("Buscadores");
+    expect(channelOf("duckduckgo.com")).toBe("Buscadores");
+    expect(channelOf("bing.com")).toBe("Buscadores");
+  });
+  it("LinkedIn es canal propio (tráfico de reclutadores)", () => {
+    expect(channelOf("linkedin.com")).toBe("LinkedIn");
+    expect(channelOf("www.linkedin.com")).toBe("LinkedIn");
+    expect(channelOf("LinkedIn")).toBe("LinkedIn");
+  });
+  it("otras redes sociales", () => {
+    expect(channelOf("github.com")).toBe("Redes sociales");
+    expect(channelOf("x.com")).toBe("Redes sociales");
+    expect(channelOf("t.co")).toBe("Redes sociales");
+    expect(channelOf("mastodon.social")).toBe("Redes sociales");
+  });
+  it("cualquier otro host externo es Referido", () => {
+    expect(channelOf("blog.ejemplo.cl")).toBe("Referido");
+    expect(channelOf("uc.cl")).toBe("Referido");
   });
 });
