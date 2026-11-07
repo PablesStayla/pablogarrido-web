@@ -1,11 +1,23 @@
 # Despliegue PEGM — Supabase PostgreSQL + dos proyectos Vercel
 
-**Estado (28-10-2026):** web y panel publicados como proyectos independientes.
+**Estado (7-11-2026):** web y panel en producción sobre Supabase PostgreSQL con
+credenciales rotadas; la vista previa se eliminó en la rotación. El proyecto admin
+se renombró a `pablogarrido-admin` (aliases: `pablogarrido-admin.vercel.app`,
+heredado `pegm-admin.vercel.app`); la web sigue en `pablogarrido.vercel.app`.
+Las variables compartidas `POSTGRES_*` se eliminaron del equipo (cada proyecto tiene
+su propia `DATABASE_URL`). CI en Node 24 con auditoría informativa y cobertura v8.
+Sesiones del panel invalidadas una vez por el renombrado a `__Host-pk_session`.
+Pendientes de activación (responsable): `ADMIN_TOTP_SECRET` (MFA manual), secrets de
+GitHub para el backup (`PRODUCTION_DATABASE_URL`, `BACKUP_ENCRYPTION_KEY`); la purga
+por cron empieza a correr con el próximo deploy que incluya `apps/admin/vercel.json`
+(`CRON_SECRET` ya configurado el 2026-11-07).
+
+**Estado anterior (28-10-2026, histórico):** web y panel publicados como proyectos
+independientes.
 La web pasó el smoke test remoto de rutas, CV, artefactos, OG, sitemap, JSON-LD,
 aislamiento y headers de seguridad. El panel conserva Vercel Authentication;
 su login y analítica se comprobaron localmente contra Supabase preview.
 La comprobación interactiva en producción requiere la sesión Vercel del propietario.
-
 GitHub Actions no inició los jobs del [PR #45](https://github.com/PablesStayla/PEGM-web/pull/45)
 por facturación/límite de gasto de la cuenta. Los gates se ejecutaron localmente;
 el PR permanece abierto y no se integra a `main` hasta recuperar CI en verde.
@@ -13,10 +25,10 @@ el PR permanece abierto y no se integra a `main` hasta recuperar CI en verde.
 | Proyecto | Root Directory | Dominio |
 |---|---|---|
 | `pablogarrido-web` | `apps/web` | [pablogarrido.vercel.app](https://pablogarrido.vercel.app) |
-| `pegm-admin` | `apps/admin` | [pegm-admin.vercel.app](https://pegm-admin.vercel.app) |
+| `pablogarrido-admin` | `apps/admin` | [pablogarrido-admin.vercel.app](https://pablogarrido-admin.vercel.app) (también [pegm-admin.vercel.app](https://pegm-admin.vercel.app)) |
 
-Los dos proyectos leen la misma BD **de su entorno**: Supabase preview para
-ambas vistas previas, Supabase producción para ambas versiones finales.
+Ambos proyectos leen la BD **de producción** de Supabase. No existe un entorno de
+vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 **No vincular jamás preview a producción.** El panel se mantiene privado.
 
 ## Entorno (variables solo en los proyectos correspondientes)
@@ -33,6 +45,8 @@ ambas vistas previas, Supabase producción para ambas versiones finales.
 | `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
 | `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
 | `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
+| `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
+| `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
 <!-- END:docs-sync:env -->
 
 En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
@@ -86,3 +100,72 @@ Los historiales Supabase y Drizzle están sincronizados con los hashes aplicados
 no reaplicar manualmente las migraciones iniciales.
 Ver [migración](docs/migracion-supabase.md) y
 [arquitectura web/admin](docs/arquitectura-web-admin.md).
+
+## MFA del panel (TOTP, opcional)
+
+1. Generar el secreto: `pnpm totp:generate` — imprime el secreto base32 y la URI
+   `otpauth://` (issuer `pablogarrido.cl`).
+2. Crear la variable `ADMIN_TOTP_SECRET` (el valor base32) en el proyecto admin
+   (producción) y redeployar.
+3. Escanear la URI en la app autenticadora (Google Authenticator, 2FAS, 1Password…).
+4. Desde ese deploy, el login exige además el código de 6 dígitos (ventana TOTP ±1).
+   Sin la variable, el campo no aparece y el login es solo contraseña.
+5. Para desactivar: eliminar `ADMIN_TOTP_SECRET` y redeployar.
+
+Nota: la unidad TOTP está cubierta por tests (vectores RFC 6238); la verificación
+interactiva real en producción aún no se ha ejercido — confirmarla con el propietario.
+
+## Purga de analítica (Vercel Cron)
+
+`apps/admin/vercel.json` define un cron diario (`17 6 * * *`) sobre
+`/api/cron/purge-analytics`. La ruta exige `Authorization: Bearer <CRON_SECRET>`
+(comparación en tiempo constante: `503` si la variable no está configurada, `401` si
+falta o no coincide) y borra los `analytics_events` con más de 90 días.
+`CRON_SECRET` existe en el proyecto admin (producción, sensible) desde 2026-11-07;
+la purga corre desde el primer deploy que incluye el archivo. La constante de
+retención vive en `src/lib/purge-analytics.ts` y tiene tests de integración en CI.
+
+## Monitoreo y salud
+
+- `GET https://<web>/api/health`: `200 {"ok":true}` con BD disponible;
+  `503 {"ok":false,"db":"down"}` en caso contrario (sin detalles del error).
+- `instrumentation.ts` (ambas apps): errores de petición como líneas JSON en Vercel
+  Runtime Logs (`level`, `msg`, `err`, `digest`, `method`, `path`, `route`), sin
+  cabeceras ni cuerpos.
+- `.github/workflows/uptime.yml`: cada 15 min sondea `/api/health` (espera
+  `"ok":true`) y la portada (busca «Garrido»); un fallo pone el check en rojo.
+- Verificación post-deploy: `node scripts/verify-deploy.mjs https://tu-dominio.cl`.
+
+## Backups de la base de datos
+
+`.github/workflows/backup.yml` (lunes 05:17 UTC):
+
+1. `pg_dump -Fc` de producción (con `PRODUCTION_DATABASE_URL`; Session pooler :5432
+   con `?sslmode=require`).
+2. Cifra el volcado con AES-256-CBC + pbkdf2 (`openssl`), clave `BACKUP_ENCRYPTION_KEY`.
+3. Sube `pegm-<fecha>.dump.enc` como artefacto de GitHub Actions (retención 30 días).
+
+El responsable debe crear una sola vez los secrets:
+
+```bash
+gh secret set PRODUCTION_DATABASE_URL --repo PablesStayla/pablogarrido-web
+gh secret set BACKUP_ENCRYPTION_KEY --repo PablesStayla/pablogarrido-web  # openssl rand -base64 32
+```
+
+Sin ambos secrets el workflow no vuelca nada y lo declara en el log. Los artefactos
+caducan a los 30 días: para retención larga, descargar y custodiar el `.dump.enc`
+(sigue cifrado) en almacenamiento propio. **No es recuperación puntual en el tiempo
+(PITR)**: es un volcado restaurable; Supabase PITR exige plan superior.
+
+### Restaurar
+
+```bash
+unset PGPASSWORD
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:BACKUP_ENCRYPTION_KEY \
+  -in pegm-YYYY-MM-DD.dump.enc -out pegm.dump
+pg_restore --no-owner --no-privileges --dbname "$DATABASE_URL_DESTINO" pegm.dump
+```
+
+Probar siempre la restauración sobre una base vaciada de ensayo antes de tocar
+cualquier entorno real, y verificar conteos de filas (`analytics_events`, `projects`,
+`courses`…) después de restaurar.

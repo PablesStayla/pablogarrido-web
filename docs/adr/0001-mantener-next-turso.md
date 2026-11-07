@@ -1,7 +1,7 @@
 # ADR 0001 — Mantener Next.js + Turso/libSQL como stack del sitio
 
 - **Fecha:** 2026-10-16
-- **Estado:** Aceptado
+- **Estado:** Superseded (ver [ADR 0002](./0002-hardening-supabase-2026-11.md), 2026-11-07)
 
 ## Contexto
 
@@ -23,3 +23,7 @@ auditoría en la misma base.
   expiración de sesiones y CSP se implementan a mano (bloques 2 y 4 del endurecimiento).
 - Una futura migración a nonce estricto de CSP o a otro proveedor de BD queda abierta;
   ambos cambios serían locales (next.config.ts / src/db).
+
+**(2026-11-07) Superseded por [ADR 0002](./0002-hardening-supabase-2026-11.md)**: la base
+migró a Supabase PostgreSQL y la rotación de credenciales de 2026-11 sustituyó la posición
+original. Este documento queda como registro histórico del stack de 2026-10.

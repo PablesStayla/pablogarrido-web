@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getCourseBySlug } from "@/lib/data";
 import { renderCourseMarkdown, withoutLeadingTitle } from "@/lib/markdown";
@@ -38,6 +39,7 @@ export async function generateMetadata({
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const course = await getCourseBySlug(slug);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   if (!course) {
     notFound();
   }
@@ -141,6 +143,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       </div>
 
       <script
+        nonce={nonce}
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD de schema.org generado desde datos del curso
         dangerouslySetInnerHTML={{

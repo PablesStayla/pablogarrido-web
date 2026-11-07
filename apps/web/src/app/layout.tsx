@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/inter";
@@ -96,10 +97,13 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const jsonLd = await structuredData();
+  // Nonce emitido por el proxy (producción): sin él, la CSP bloquearía estos scripts.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="es-CL" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script
+          nonce={nonce}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: script inline anti-parpadeo del tema (sin origen externo)
           dangerouslySetInnerHTML={{ __html: themeScript }}
         />
@@ -107,6 +111,7 @@ export default async function RootLayout({
       <body className="bg-bg font-sans text-ink antialiased">
         {children}
         <script
+          nonce={nonce}
           type="application/ld+json"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD de schema.org generado desde la base de datos
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

@@ -80,6 +80,8 @@ export const SCRIPT_DOCS = {
   "docs:sync": "Regenerar los bloques de documentación viva",
   "docs:check": "Verificar la documentación viva (candado de CI)",
   prepare: "Instalar el hook de pre-commit (lefthook)",
+  "test:coverage": "Pruebas unitarias con cobertura (v8, reporte texto)",
+  "totp:generate": "Generar un secreto TOTP base32 + URI para el autenticador del panel",
 };
 
 export const ENV_DOCS = {
@@ -92,6 +94,9 @@ export const ENV_DOCS = {
   RATE_LIMIT_SECRET: "Clave HMAC para rate-limit público; nunca publicar",
   NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
   NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
+  ADMIN_TOTP_SECRET:
+    "Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera)",
+  CRON_SECRET: "Bearer que Vercel Cron usa para la purga diaria de analítica",
 };
 
 export const STACK = [

@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { inputClass } from "@/components/admin/ui";
 import { type LoginState, login } from "@/lib/actions/auth";
 
-export function LoginForm({ from }: { from: string }) {
+export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabled?: boolean }) {
   const [state, formAction] = useActionState<LoginState, FormData>(login, {});
 
   return (
@@ -43,6 +43,25 @@ export function LoginForm({ from }: { from: string }) {
               className={inputClass}
             />
           </label>
+
+          {mfaEnabled ? (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
+                Código de verificación
+              </span>
+              <input
+                name="totp"
+                type="text"
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                autoComplete="one-time-code"
+                placeholder="123456 (app autenticadora)"
+                className={inputClass}
+              />
+            </label>
+          ) : null}
 
           {state.error ? (
             <p role="alert" className="text-sm text-accent">

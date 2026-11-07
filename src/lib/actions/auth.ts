@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { clientIp, consumeRateLimit, rateLimitKey, resetRateLimit } from "@/lib/rate-limit";
+import { verifyTotp } from "@/lib/totp";
 import { loginSchema } from "@/lib/validation";
 
 export type LoginState = { error?: string };
@@ -70,6 +71,28 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "Credenciales inválidas." };
   }
 
+  // Segundo factor (TOTP) solo si el panel está configurado con ADMIN_TOTP_SECRET.
+  // Se evalúa después de validar la contraseña: el código no revela información
+  // sobre credenciales y el rate limit ya consumió un intento igual.
+  const totpSecret = process.env.ADMIN_TOTP_SECRET;
+  if (totpSecret) {
+    const totpCode = String(formData.get("totp") ?? "");
+    if (!verifyTotp(totpSecret, totpCode)) {
+      try {
+        await audit({
+          userEmail: email,
+          action: "código TOTP incorrecto",
+          entity: "sesión",
+          detail: "segundo factor",
+          event: "auth.mfa_failure",
+        });
+      } catch {
+        // la auditoría no debe bloquear la respuesta
+      }
+      return { error: "Código de verificación inválido." };
+    }
+  }
+
   // Login exitoso: limpia el contador de intentos fallidos.
   try {
     await resetRateLimit(key);
@@ -116,6 +139,9 @@ export async function logout() {
       // la auditoría no debe bloquear la salida
     }
   }
-  store.delete(SESSION_COOKIE);
+  // Sobrescribir con cookie caducada y los MISMOS atributos: `cookies().delete()`
+  // no envía Secure ni Path=/, y el navegador rechaza borrar una cookie `__Host-`
+  // sin esos atributos (el prefijo exige Secure + Path=/ + sin Domain).
+  store.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
   redirect("/admin/login");
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -64,6 +64,7 @@ export async function saveSettings(formData: FormData) {
     after: values,
   });
   revalidatePath("/admin/ajustes");
+  updateTag("settings");
   redirect("/admin/ajustes?saved=1");
 }
 
@@ -157,6 +158,7 @@ export async function saveProject(formData: FormData) {
   }
 
   revalidatePath("/admin/proyectos");
+  updateTag("projects");
   redirect("/admin/proyectos?saved=1");
 }
 
@@ -175,6 +177,7 @@ export async function deleteProject(formData: FormData) {
     before,
   });
   revalidatePath("/admin/proyectos");
+  updateTag("projects");
   redirect("/admin/proyectos?deleted=1");
 }
 
@@ -224,6 +227,7 @@ export async function saveExperience(formData: FormData) {
   }
 
   revalidatePath("/admin/experiencia");
+  updateTag("experience");
   redirect("/admin/experiencia?saved=1");
 }
 
@@ -242,6 +246,7 @@ export async function deleteExperience(formData: FormData) {
     before,
   });
   revalidatePath("/admin/experiencia");
+  updateTag("experience");
   redirect("/admin/experiencia?deleted=1");
 }
 
@@ -289,6 +294,9 @@ export async function saveEducation(formData: FormData) {
   }
 
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?saved=1");
 }
 
@@ -307,6 +315,9 @@ export async function deleteEducation(formData: FormData) {
     before,
   });
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?deleted=1");
 }
 
@@ -353,6 +364,9 @@ export async function saveCertification(formData: FormData) {
   }
 
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?saved=1");
 }
 
@@ -373,6 +387,9 @@ export async function deleteCertification(formData: FormData) {
     before,
   });
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?deleted=1");
 }
 
@@ -418,6 +435,9 @@ export async function saveLanguage(formData: FormData) {
   }
 
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?saved=1");
 }
 
@@ -436,6 +456,9 @@ export async function deleteLanguage(formData: FormData) {
     before,
   });
   revalidatePath("/admin/educacion");
+  updateTag("education");
+  updateTag("certifications");
+  updateTag("languages");
   redirect("/admin/educacion?deleted=1");
 }
 
@@ -481,6 +504,7 @@ export async function saveSkill(formData: FormData) {
   }
 
   revalidatePath("/admin/habilidades");
+  updateTag("skills");
   redirect("/admin/habilidades?saved=1");
 }
 
@@ -499,5 +523,6 @@ export async function deleteSkill(formData: FormData) {
     before,
   });
   revalidatePath("/admin/habilidades");
+  updateTag("skills");
   redirect("/admin/habilidades?deleted=1");
 }

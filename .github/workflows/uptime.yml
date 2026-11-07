@@ -1,0 +1,28 @@
+name: Uptime producción
+
+# Sondeo del sitio público cada 15 minutos. Si el job falla, GitHub notifica
+# por correo al autor del último commit. Para monitoreo con SLA y SMS/pager
+# usar además Better Stack/UptimeRobot sobre https://pablogarrido.vercel.app/api/health
+# (ver docs → DEPLOY.md → Monitoreo). Los workflows programados corren en la
+# rama por defecto (main); este archivo cobra vigencia al mergearse.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: /api/health responde OK (app + base de datos)
+        run: |
+          body=$(curl -fsS --max-time 25 https://pablogarrido.vercel.app/api/health)
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+
+      - name: La portada renderiza contenido
+        run: curl -fsS --max-time 25 https://pablogarrido.vercel.app/ | grep -q "Garrido"
