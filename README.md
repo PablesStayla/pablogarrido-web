@@ -90,6 +90,8 @@ pnpm audit --prod --audit-level=high
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
+| `/api/cron/purge-analytics` | API |
+| `/api/health` | API |
 | `/casos/analitica-industrial` | Página |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
@@ -219,6 +221,8 @@ Más comandos del proyecto:
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
 | `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
+| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
+| `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 
 ### Variables de entorno (`.env.local`)
@@ -243,7 +247,10 @@ Más comandos del proyecto:
 
 ## 🔒 Notas de seguridad y despliegue
 
-- Sesiones: JWT HS256 en cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` en producción).
+- Sesiones: JWT HS256 en cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` en producción;
+  nombre `__Host-pk_session` desde 2026-11, ver [ADR 0002](./docs/adr/0002-hardening-supabase-2026-11.md)).
+- Segundo factor opcional del panel: TOTP (`ADMIN_TOTP_SECRET`, `pnpm totp:generate`).
+- CSP con nonce por petición (producción) vía `proxy.ts` en ambas apps.
 - Contraseñas: scrypt con salt aleatorio por usuario (comparación en tiempo constante).
 - Server Actions de administración validan la sesión en cada llamada y dejan
   registro en la auditoría. Next.js valida el origen de las acciones (anti-CSRF).
@@ -254,19 +261,26 @@ Más comandos del proyecto:
   - `NEXT_PUBLIC_SITE_URL` alimenta sitemap, canonical y JSON-LD.
   - Verificación post-deploy: `node scripts/verify-deploy.mjs https://tu-dominio.cl`.
   - Headers de seguridad HTTP activos solo en build de producción.
-  Sin DB remota configurada, el sitio sigue funcionando con SQLite local o el
-  contenido semilla (degradación elegante).
+  Sin DB remota configurada, el sitio sigue funcionando con el contenido semilla
+  (degradación elegante).
 
 ## CI
 
 `.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
-Ubuntu (Node 22, lockfile congelado de pnpm):
+Ubuntu (Node 24, lockfile congelado de pnpm):
 
-- **build**: lint (Biome), documentación viva (`docs:check`), tests unitarios
-  (Vitest), verificación de tipos y build de producción (Next.js + Turbopack).
+- **build**: auditoría de dependencias (informativa), lint (Biome), documentación viva
+  (`docs:check`), tests unitarios (Vitest + cobertura v8), verificación de tipos y
+  build de producción (Next.js + Turbopack).
 - **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto).
 - **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
-  (`check:scripts`) y auditoría de dependencias de producción (nivel alto).
+  (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
+  dependencias de producción (informativa, nivel alto).
+
+Además, dos flujos fuera del CI principal vigilan el entorno real:
+`.github/workflows/uptime.yml` (sondea `/api/health` y la portada cada 15 min) y
+`.github/workflows/backup.yml` (volcado semanal de la BD cifrado con AES-256, como
+artefacto de GitHub Actions).
 
 Endurecimiento: token de solo lectura (`permissions: contents: read`),
 cancelación de corridas obsoletas en PRs (`concurrency`), timeouts por job y

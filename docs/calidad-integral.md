@@ -1,5 +1,11 @@
 # Estándar de calidad integral — PEGM-web
 
+> **Aviso histórico (noviembre 2026):** este documento registra el diagnóstico del
+> 27-10-2026, cuando el stack todavía era SQLite/Turso. La migración a Supabase
+> PostgreSQL, la rotación de credenciales y el endurecimiento de 2026-11-07 lo dejan
+> como línea de base fechada; para el estado vigente ver el `README.md`, `DEPLOY.md` y
+> los ADR 0001 (Superseded) y 0002 (Aceptado).
+
 **Estado:** plan de endurecimiento en progreso. Ninguna puntuación de Lighthouse,
 certificación WCAG, auditoría de seguridad aprobada, ni éxito de CI se declara sin
 una comprobación reproducible y fechada.

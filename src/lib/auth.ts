@@ -6,7 +6,7 @@ import { jwtVerify, SignJWT } from "jose";
  * no importa nada de Node.js ni de la base de datos.
  */
 
-export const SESSION_COOKIE = "pk_session";
+export const SESSION_COOKIE = "__Host-pk_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 días
 
 export type SessionPayload = {
@@ -52,10 +52,16 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
+/**
+ * Prefijo __Host- (RFC 6265bis): el navegador exige Secure + Path=/ + sin
+ * Domain, impidiendo que otro host del dominio pise la cookie. secure: true
+ * siempre: localhost es contexto seguro en Chrome/Firefox, así que el login de
+ * desarrollo sigue funcionando en http://localhost.
+ */
 export const sessionCookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
+  secure: true,
   maxAge: SESSION_MAX_AGE,
   path: "/",
 };

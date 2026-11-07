@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, max } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
@@ -9,12 +10,18 @@ import { quiet } from "@/lib/log";
 export { specialities, stats, techStack } from "@/lib/content";
 
 /**
- * Capa de acceso a datos (libSQL local o Turso remoto).
+ * Capa de acceso a datos (PostgreSQL/Supabase; SQLite solo en legacy/).
  *
- * Las funciones públicas (get*) leen la base de datos y, si no está disponible,
- * caen al contenido semilla de src/lib/content.ts: el sitio público nunca se
- * rompe. Las funciones de administración (admin*) fallan explícitamente.
+ * Las lecturas públicas combinan dos cachés:
+ * - `unstable_cache` (Data Cache de Next): compartido entre peticiones e
+ *   instancias serverless, con TTL de seguridad de 300 s e invalidación fina
+ *   por tags (`revalidateTag` desde el panel al editar contenido). Los errores
+ *   de BD nunca se cachean: el fallback a contenido semilla vive fuera.
+ * - `cache()` de React: deduplica por render (RSC request).
+ * Si la BD no responde, el sitio público nunca se rompe: cae a la semilla.
  */
+
+const PUBLIC_DATA_TTL = 300;
 
 // ── Tipos públicos ──────────────────────────────────────────────────────────
 
@@ -70,11 +77,11 @@ function fallbackSettings(): SiteSettings {
   };
 }
 
-export const getSettings = cache(async (): Promise<SiteSettings> => {
-  try {
+const settingsQuery = unstable_cache(
+  async (): Promise<SiteSettings | null> => {
     const db = await getDb();
     const row = (await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1))[0];
-    if (!row) return fallbackSettings();
+    if (!row) return null; // fila inexistente: el fallback vive fuera del caché
     return {
       name: row.name,
       title: row.title,
@@ -87,18 +94,30 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
       aboutHeading: row.aboutHeading,
       aboutParagraphs: [row.aboutP1, row.aboutP2, row.aboutP3].filter(Boolean),
     };
+  },
+  ["settings"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["settings"] },
+);
+
+export const getSettings = cache(async (): Promise<SiteSettings> => {
+  try {
+    const row = await settingsQuery();
+    return row ?? fallbackSettings();
   } catch (error) {
     quiet(error, "getSettings");
     return fallbackSettings();
   }
 });
 
+const projectsQuery = unstable_cache(async () => getProjectsFromDb(await getDb()), ["projects"], {
+  revalidate: PUBLIC_DATA_TTL,
+  tags: ["projects"],
+});
+
 export const getProjects = cache(async (): Promise<PublicProject[]> => {
   try {
-    const db = await getDb();
-    const rows = await getProjectsFromDb(db);
-    if (rows.length > 0) return rows;
-    return []; // tabla correctamente vacía: resultado válido, no semilla
+    const rows = await projectsQuery();
+    return rows; // [] también es un resultado válido (tabla vacía o caché)
   } catch (error) {
     quiet(error, "getProjects");
     return []; // BD no disponible: devolver vacío, no semilla
@@ -110,12 +129,15 @@ export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
   return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
 }
 
+const experienceQuery = unstable_cache(
+  async () => getExperienceFromDb(await getDb()),
+  ["experience"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["experience"] },
+);
+
 export const getExperience = cache(async (): Promise<PublicExperience[]> => {
   try {
-    const db = await getDb();
-    const rows = await getExperienceFromDb(db);
-    if (rows.length > 0) return rows;
-    return []; // tabla correctamente vacía: resultado válido, no semilla
+    return await experienceQuery();
   } catch (error) {
     quiet(error, "getExperience");
     return []; // BD no disponible: devolver vacío, no semilla
@@ -127,12 +149,15 @@ export async function getExperienceFromDb(db: Db): Promise<PublicExperience[]> {
   return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
+const educationQuery = unstable_cache(
+  async () => getEducationFromDb(await getDb()),
+  ["education"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["education"] },
+);
+
 export const getEducation = cache(async (): Promise<PublicEducation[]> => {
   try {
-    const db = await getDb();
-    const rows = await getEducationFromDb(db);
-    if (rows.length > 0) return rows;
-    return []; // tabla correctamente vacía: resultado válido, no semilla
+    return await educationQuery();
   } catch (error) {
     quiet(error, "getEducation");
     return []; // BD no disponible: devolver vacío, no semilla
@@ -144,12 +169,16 @@ export async function getEducationFromDb(db: Db): Promise<PublicEducation[]> {
   return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
+const certificationsQuery = unstable_cache(
+  async () => getCertificationsFromDb(await getDb()),
+  ["certifications"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["certifications"] },
+);
+
 export const getCertifications = cache(async (): Promise<string[]> => {
   try {
-    const db = await getDb();
-    const rows = await getCertificationsFromDb(db);
-    if (rows.length > 0) return rows.map((row) => row.name);
-    return []; // tabla correctamente vacía: resultado válido, no semilla
+    const rows = await certificationsQuery();
+    return rows.map((row) => row.name);
   } catch (error) {
     quiet(error, "getCertifications");
     return []; // BD no disponible: devolver vacío, no semilla
@@ -164,21 +193,22 @@ export async function getCertificationsFromDb(db: Db): Promise<{ name: string }[
     .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
+const skillsQuery = unstable_cache(async () => getSkillsFromDb(await getDb()), ["skills"], {
+  revalidate: PUBLIC_DATA_TTL,
+  tags: ["skills"],
+});
+
 export const getSkills = cache(
   async (): Promise<{
     software: string[];
     areas: string[];
   }> => {
     try {
-      const db = await getDb();
-      const rows = await getSkillsFromDb(db);
-      if (rows.length > 0) {
-        return {
-          software: rows.filter((r) => r.kind === "software").map((r) => r.name),
-          areas: rows.filter((r) => r.kind === "area").map((r) => r.name),
-        };
-      }
-      return { software: [], areas: [] }; // tabla correctamente vacía: resultado válido, no semilla
+      const rows = await skillsQuery();
+      return {
+        software: rows.filter((r) => r.kind === "software").map((r) => r.name),
+        areas: rows.filter((r) => r.kind === "area").map((r) => r.name),
+      };
     } catch (error) {
       quiet(error, "getSkills");
       return seedSkills; // BD no disponible: degradación elegante (sitio no se rompe)
@@ -191,12 +221,16 @@ export async function getSkillsFromDb(db: Db): Promise<{ kind: string; name: str
   return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
+const languagesQuery = unstable_cache(
+  async () => getLanguagesFromDb(await getDb()),
+  ["languages"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["languages"] },
+);
+
 export const getLanguages = cache(async (): Promise<{ name: string; level: string }[]> => {
   try {
-    const db = await getDb();
-    const rows = await getLanguagesFromDb(db);
-    if (rows.length > 0) return rows.map((row) => ({ name: row.name, level: row.level }));
-    return []; // tabla correctamente vacía: resultado válido, no semilla
+    const rows = await languagesQuery();
+    return rows.map((row) => ({ name: row.name, level: row.level }));
   } catch (error) {
     quiet(error, "getLanguages");
     return []; // BD no disponible: devolver vacío, no semilla
@@ -208,6 +242,33 @@ export async function getLanguagesFromDb(db: Db): Promise<{ name: string; level:
   return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
+const lastModifiedQuery = unstable_cache(
+  async (): Promise<{
+    home?: Date;
+    cv?: Date;
+    projects?: Date;
+  }> => {
+    const db = await getDb();
+    const settingsRow = (
+      await db
+        .select({ updatedAt: t.settings.updatedAt })
+        .from(t.settings)
+        .where(eq(t.settings.id, 1))
+        .limit(1)
+    )[0];
+    const projectsMax = (await db.select({ value: max(t.projects.updatedAt) }).from(t.projects))[0]
+      ?.value;
+    if (!settingsRow && !projectsMax) return {};
+    return {
+      home: settingsRow?.updatedAt,
+      cv: settingsRow?.updatedAt,
+      projects: projectsMax ?? settingsRow?.updatedAt,
+    };
+  },
+  ["content-last-modified"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["settings", "projects"] },
+);
+
 /** Última modificación real por zona del sitio (undefined si la BD no responde). */
 export const contentLastModified = cache(
   async (): Promise<{
@@ -216,23 +277,7 @@ export const contentLastModified = cache(
     projects?: Date;
   }> => {
     try {
-      const db = await getDb();
-      const settingsRow = (
-        await db
-          .select({ updatedAt: t.settings.updatedAt })
-          .from(t.settings)
-          .where(eq(t.settings.id, 1))
-          .limit(1)
-      )[0];
-      const projectsMax = (
-        await db.select({ value: max(t.projects.updatedAt) }).from(t.projects)
-      )[0]?.value;
-      if (!settingsRow && !projectsMax) return {};
-      return {
-        home: settingsRow?.updatedAt,
-        cv: settingsRow?.updatedAt,
-        projects: projectsMax ?? settingsRow?.updatedAt,
-      };
+      return await lastModifiedQuery();
     } catch (error) {
       quiet(error, "contentLastModified");
       return {};
@@ -398,31 +443,47 @@ export async function adminAllTemplates(): Promise<TemplateRow[]> {
 
 // ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────
 
-export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
-  try {
+const publishedCoursesQuery = unstable_cache(
+  async () => {
     const db = await getDb();
     return db
       .select()
       .from(t.courses)
       .where(eq(t.courses.status, "published"))
       .orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
+  },
+  ["published-courses"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["courses"] },
+);
+
+export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
+  try {
+    return await publishedCoursesQuery();
   } catch (error) {
     quiet(error, "getPublishedCourses");
     return []; // BD no disponible: catálogo vacío, el sitio no se rompe
   }
 });
 
-export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | undefined> => {
-  try {
+// Los argumentos de la función forman parte de la clave del caché (slug).
+const courseBySlugQuery = unstable_cache(
+  async (slug: string): Promise<CourseRow | undefined> => {
     const db = await getDb();
-    const row = (
+    return (
       await db
         .select()
         .from(t.courses)
         .where(and(eq(t.courses.status, "published"), eq(t.courses.slug, slug)))
         .limit(1)
     )[0];
-    return row;
+  },
+  ["course-by-slug"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["courses"] },
+);
+
+export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | undefined> => {
+  try {
+    return await courseBySlugQuery(slug);
   } catch (error) {
     quiet(error, "getCourseBySlug");
     return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe

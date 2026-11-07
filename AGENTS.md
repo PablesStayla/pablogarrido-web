@@ -62,6 +62,8 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
 | `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
+| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
+| `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 
 Antes de commitear deben quedar en verde: `lint`, `type-check`, `test` y `docs:check`.
@@ -93,6 +95,8 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 | `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
 | `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
 | `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
+| `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
+| `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
 <!-- END:docs-sync:env -->
 
 ## Convenciones de código

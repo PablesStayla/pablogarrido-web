@@ -1,20 +1,20 @@
 import type { NextConfig } from "next";
 
 /**
- * Headers de seguridad HTTP — solo en build de producción, para no interferir
- * con el modo dev (HMR, previews embebidas, etc.). Vercel añade HSTS
- * automáticamente sobre HTTPS, así que no se duplica aquí.
+ * Headers de seguridad HTTP estáticos — solo en build de producción.
+ * Vercel añade HSTS sobre HTTPS, así que no se duplica aquí.
+ *
+ * Content-Security-Policy NO se define aquí: es por petición y con nonce
+ * (ver apps/web/src/proxy.ts y apps/admin/src/proxy.ts). Definirla como
+ * header estático duplicaría el directiva en cada respuesta (dos CSP = ambas
+ * se aplican = sitio roto).
  */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  {
-    key: "Content-Security-Policy",
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
-  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {

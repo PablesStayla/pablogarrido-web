@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import * as t from "@/db/schema";
@@ -61,6 +61,7 @@ export async function saveCourse(formData: FormData) {
   }
 
   revalidatePath("/admin/cursos");
+  updateTag("courses");
   redirect("/admin/cursos?saved=1");
 }
 
@@ -82,6 +83,7 @@ export async function deleteCourse(formData: FormData) {
   });
 
   revalidatePath("/admin/cursos");
+  updateTag("courses");
   redirect("/admin/cursos?deleted=1");
 }
 
@@ -132,7 +134,9 @@ export async function saveLesson(formData: FormData) {
   }
 
   revalidatePath("/admin/cursos");
+  updateTag("courses");
   revalidatePath(`/admin/cursos/${courseId}`);
+  updateTag("courses");
   redirect(`/admin/cursos/${courseId}?saved=1`);
 }
 
@@ -156,7 +160,9 @@ export async function deleteLesson(formData: FormData) {
   });
 
   revalidatePath("/admin/cursos");
+  updateTag("courses");
   revalidatePath(`/admin/cursos/${courseId}`);
+  updateTag("courses");
   redirect(`/admin/cursos/${courseId}?deleted=1`);
 }
 

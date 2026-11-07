@@ -1,0 +1,56 @@
+name: Backup semanal (Supabase)
+
+# Dump cifrado de la base de producción, cada lunes 05:17 UTC.
+# Requiere dos secretos del repositorio (gh secret set):
+#   PRODUCTION_DATABASE_URL  — Session pooler :5432 con sslmode=require
+#   BACKUP_ENCRYPTION_KEY    — frase de paso para openssl (AES-256-CBC, pbkdf2)
+# Sin ellos el job termina con una advertencia y sin fallar (no rompe la CI).
+# Restauración: ver DEPLOY.md → Backups. Los artefactos cifrados expiran a los 30 días.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verificar secretos
+        id: secrets
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$PRODUCTION_DATABASE_URL" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "::warning::Faltan PRODUCTION_DATABASE_URL y/o BACKUP_ENCRYPTION_KEY; backup omitido. Ver DEPLOY.md → Backups."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar cliente PostgreSQL
+        if: steps.secrets.outputs.skip != 'true'
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: pg_dump cifrado
+        if: steps.secrets.outputs.skip != 'true'
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          stamp=$(date -u +%Y%m%d)
+          pg_dump "$PRODUCTION_DATABASE_URL" --no-owner --no-privileges --format=custom > "pegm-${stamp}.dump"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 \
+            -pass env:BACKUP_ENCRYPTION_KEY \
+            -in "pegm-${stamp}.dump" -out "pegm-${stamp}.dump.enc"
+          rm "pegm-${stamp}.dump"
+
+      - name: Subir artefacto cifrado (30 días)
+        if: steps.secrets.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pegm-backup-${{ github.run_id }}
+          path: pegm-*.dump.enc
+          retention-days: 30

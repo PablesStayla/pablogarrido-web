@@ -45,7 +45,7 @@ Banderas: `--experimento <nombre>` (por defecto el id de la tarea), `--resume
 
 - Clon con `git clone --shared` + `git checkout <base_commit>` + `remote remove origin`.
 - `.env` de prueba: `AUTH_SECRET` efímero por corrida y admin `admin@pablo.cl` /
-  `admin1234`. Nunca se copian credenciales reales de Turso/Vercel: el entorno
+  `admin1234`. Nunca se copian credenciales reales de Postgres/Vercel: el entorno
   de todos los procesos se sanea (ver `sanitizeEnv` en `scripts/evals/run.mjs`).
 - La aceptación se copia al clon **después** de la corrida y de los gates; el
   agente nunca ve los verificadores. Esto solo está garantizado mientras la

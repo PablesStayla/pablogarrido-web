@@ -41,6 +41,8 @@ export default async function LoginPage({
 
   const { from } = await searchParams;
   const target = typeof from === "string" && from.startsWith("/admin") ? from : "/admin";
+  // La variable solo existe en el servidor (admin); nunca se expone al cliente.
+  const mfaEnabled = Boolean(process.env.ADMIN_TOTP_SECRET);
 
-  return <LoginForm from={target} />;
+  return <LoginForm from={target} mfaEnabled={mfaEnabled} />;
 }
