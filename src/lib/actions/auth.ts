@@ -139,6 +139,9 @@ export async function logout() {
       // la auditoría no debe bloquear la salida
     }
   }
-  store.delete(SESSION_COOKIE);
+  // Sobrescribir con cookie caducada y los MISMOS atributos: `cookies().delete()`
+  // no envía Secure ni Path=/, y el navegador rechaza borrar una cookie `__Host-`
+  // sin esos atributos (el prefijo exige Secure + Path=/ + sin Domain).
+  store.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
   redirect("/admin/login");
 }
