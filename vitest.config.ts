@@ -11,7 +11,9 @@ export default defineConfig({
       include: ["src/**"],
       exclude: ["src/**/*.test.ts", "src/components/**"],
       // Suelo de cobertura: por debajo, el job build falla. Solo puede subir.
-      thresholds: { statements: 30, branches: 35, functions: 28, lines: 30 },
+      // 2026-11-07: ratchet 30/35/28/30 → 40/48/40/40 (medido unit-only:
+      // 42.23/51.54/42.96/40.74; en CI, con las suites de integración, es mayor).
+      thresholds: { statements: 40, branches: 48, functions: 40, lines: 40 },
     },
   },
   resolve: {
