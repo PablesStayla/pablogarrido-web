@@ -24,7 +24,7 @@ test("móvil: contenido legible y contacto accesible sin desbordamiento", async 
     "auto",
   );
   await page.getByRole("button", { name: "Abrir menú" }).click();
-  await expect(page.getByRole("dialog", { name: "Buscador del sitio" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navegación principal móvil" })).toBeVisible();
 });
 
 test("la página sigue mostrando contenido sin JavaScript", async ({ browser, baseURL }) => {
@@ -58,4 +58,18 @@ test("el buscador se cierra con Escape y con Ctrl+K, y enfoca el campo", async (
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(dialog).not.toBeVisible();
+});
+
+test("la portada presenta Mi historia y permite leer la biografía completa", async ({ page }) => {
+  await appReady(page, "/");
+  const storyLink = page.getByRole("link", { name: "Leer mi historia" });
+  await expect(storyLink).toHaveAttribute("href", "/mi-historia");
+  await storyLink.click();
+  await expect(page).toHaveURL(/\/mi-historia$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mi historia." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aprender me llevó a enseñar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Ver proyectos/ })).toHaveAttribute(
+    "href",
+    "/proyectos",
+  );
 });

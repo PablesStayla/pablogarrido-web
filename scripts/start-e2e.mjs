@@ -1,36 +1,66 @@
 import { spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { Pool } from "pg";
 
-// La limpieza ocurre antes del servidor, exclusivamente sobre la BD de pruebas.
-const require = createRequire(import.meta.url);
-const dataDirectory = path.resolve("data");
-for (const file of ["e2e.db", "e2e.db-wal", "e2e.db-shm"]) {
-  const target = path.resolve(dataDirectory, file);
-  if (path.dirname(target) !== dataDirectory) throw new Error("Ruta de prueba inválida");
-  rmSync(target, { force: true });
+const root = path.resolve(import.meta.dirname, "..");
+const url =
+  process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e";
+const parsed = new URL(url);
+if (!["localhost", "127.0.0.1"].includes(parsed.hostname) || parsed.pathname !== "/pegm_e2e") {
+  throw new Error("Los E2E solo pueden recrear la BD local pegm_e2e. TEST_DATABASE_URL inválida.");
 }
-const server = spawn(
-  process.execPath,
-  [require.resolve("next/dist/bin/next"), "dev", "-p", process.argv[2] ?? "3100"],
-  {
+
+// Destructive setup is strictly scoped to local disposable pegm_e2e.
+const setupPool = new Pool({ connectionString: url, max: 1 });
+try {
+  await setupPool.query("DROP SCHEMA IF EXISTS public CASCADE");
+  await setupPool.query("CREATE SCHEMA public");
+  const sqlText = readFileSync(path.join(root, "drizzle/0000_supabase_postgres.sql"), "utf8");
+  for (const statement of sqlText
+    .split("--> statement-breakpoint")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    await setupPool.query(statement);
+  }
+} finally {
+  await setupPool.end();
+}
+
+const require = createRequire(import.meta.url);
+const next = require.resolve("next/dist/bin/next");
+const children = [];
+let closing = false;
+function closeAll(signal = "SIGTERM") {
+  if (closing) return;
+  closing = true;
+  for (const child of children) child.kill(signal);
+}
+for (const [app, port] of [
+  ["admin", "3101"],
+  ["web", "3100"],
+]) {
+  const child = spawn(process.execPath, [next, "dev", "-p", port], {
+    cwd: path.join(root, "apps", app),
     stdio: "inherit",
     env: {
       ...process.env,
-      TURSO_DATABASE_URL: "file:./data/e2e.db",
-      // Credenciales semilla de las pruebas fijadas explícitamente: no deben
-      // depender de un .env local (las variables de entorno reales tienen
-      // prioridad sobre los archivos .env en Next.js).
+      PEGM_APP: app,
+      DATABASE_URL: url,
+      TEST_DATABASE_URL: url,
+      AUTH_SECRET: process.env.AUTH_SECRET ?? "integration-test-not-for-production",
+      RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET ?? "integration-test-rate-limit-key",
       ADMIN_EMAIL: process.env.ADMIN_EMAIL ?? "admin@pablo.cl",
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "admin1234",
     },
-  },
-);
-server.on("exit", (code) => {
-  process.exit(code ?? 1);
-});
-for (const signal of ["SIGINT", "SIGTERM"])
-  process.on(signal, () => {
-    server.kill(signal);
   });
+  children.push(child);
+  child.on("exit", (code) => {
+    if (closing) return;
+    console.error(`[e2e] ${app} terminó con código ${code}`);
+    closeAll();
+    process.exitCode = code || 1;
+  });
+}
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => closeAll(signal));

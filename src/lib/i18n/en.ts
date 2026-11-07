@@ -4,6 +4,7 @@ import type { Dictionary } from "@/lib/i18n/es";
 export const en: Dictionary = {
   nav: {
     home: "Home",
+    courses: "Courses",
     projects: "Projects",
     laboratory: "Laboratory",
     cv: "CV",

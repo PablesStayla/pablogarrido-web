@@ -39,6 +39,31 @@ test.describe("Catálogo público de cursos", () => {
     await expect(page.getByText("Venta disponible próximamente — pago en Fase 3")).toBeVisible();
   });
 
+  test("la ficha renderiza el Markdown: títulos y negritas, sin sintaxis a la vista", async ({
+    page,
+  }) => {
+    await appReady(page, "/cursos/fundamentos-de-flotacion");
+
+    // el "# Fundamentos de flotación" del Markdown repite el <h1>: no se duplica
+    await expect(page.getByRole("heading", { name: "Fundamentos de flotación" })).toHaveCount(1);
+    const ficha = page.locator(".course-prose");
+    await expect(ficha.locator("strong", { hasText: "química de superficies" })).toBeVisible();
+    await expect(ficha).not.toContainText("**");
+    await expect(ficha).not.toContainText("# ");
+  });
+
+  test("la imagen og:image de la ficha existe y es un PNG", async ({ page, request }) => {
+    await appReady(page, "/cursos/fundamentos-de-flotacion");
+
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(ogImage).toContain("/cursos/fundamentos-de-flotacion/opengraph-image");
+    // og:image es absoluta contra NEXT_PUBLIC_SITE_URL: pedir solo la ruta al servidor de prueba
+    const { pathname, search } = new URL(ogImage ?? "");
+    const response = await request.get(pathname + search);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  });
+
   test("un slug que no existe devuelve la página 404 de Next.js", async ({ page }) => {
     await appReady(page, "/cursos/slug-inexistente");
 

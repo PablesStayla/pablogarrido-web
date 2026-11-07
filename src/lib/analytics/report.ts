@@ -88,13 +88,13 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
       .limit(15),
     db
       .select({
-        hour: sql<number>`cast(${events.createdAt} / 3600000 as integer) * 3600000`,
+        hour: sql<number>`floor(${events.createdAt} / 3600000.0) * 3600000`,
         value: count(),
       })
       .from(events)
       .where(pageviews)
-      .groupBy(sql`cast(${events.createdAt} / 3600000 as integer)`)
-      .orderBy(sql`cast(${events.createdAt} / 3600000 as integer)`),
+      .groupBy(sql`floor(${events.createdAt} / 3600000.0)`)
+      .orderBy(sql`floor(${events.createdAt} / 3600000.0)`),
     db
       .select({ value: countDistinct(events.sessionId) })
       .from(events)

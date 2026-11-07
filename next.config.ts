@@ -18,8 +18,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   reactStrictMode: true,
-  serverExternalPackages: ["@libsql/client"],
+  serverExternalPackages: ["pg"],
   allowedDevOrigins: ["*.e2b.app"],
   ...(process.env.NODE_ENV === "production"
     ? {

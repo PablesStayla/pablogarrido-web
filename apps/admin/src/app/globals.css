@@ -1,0 +1,4 @@
+@import "../../../../src/styles/globals.css";
+
+/* Tailwind v4 must scan shared React components outside the app root. */
+@source "../../../../src";

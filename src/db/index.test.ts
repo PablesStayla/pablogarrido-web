@@ -1,89 +1,86 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type GetDb = typeof import("./index")["getDb"];
-type SeedCredentialsErrorClass = typeof import("@/lib/seed-credentials").SeedCredentialsError;
-
 let getDb: GetDb;
-let SeedCredentialsError: SeedCredentialsErrorClass;
-let migrateMock: ReturnType<typeof vi.fn>;
+let queryMock: ReturnType<typeof vi.fn>;
+let endMock: ReturnType<typeof vi.fn>;
 let seedMock: ReturnType<typeof vi.fn>;
+let poolConstructor: ReturnType<typeof vi.fn>;
 
-/**
- * `src/db/index.ts` guarda el singleton `dbPromise` en el estado del módulo y
- * encadena libSQL + migrador + semilla: cada prueba registra dobles con
- * `vi.doMock` y reimporta el módulo en fresco (`vi.resetModules`) para partir
- * siempre sin inicialización previa y sin tocar disco ni red.
- */
 beforeEach(async () => {
   vi.resetModules();
-  vi.stubEnv("TURSO_DATABASE_URL", "file::memory:");
-  migrateMock = vi.fn();
-  seedMock = vi.fn(async () => {});
-  vi.doMock("@libsql/client", () => ({
-    createClient: vi.fn(() => ({ execute: vi.fn(async () => ({ rows: [] })) })),
+  vi.stubEnv("DATABASE_URL", "postgresql://test:test@localhost:5432/pegm_e2e");
+  vi.stubEnv("PEGM_APP", "admin");
+  queryMock = vi.fn(async () => ({ rows: [] }));
+  endMock = vi.fn(async () => undefined);
+  seedMock = vi.fn(async () => undefined);
+  poolConstructor = vi.fn(function poolMock() {
+    return { query: queryMock, end: endMock };
+  });
+  vi.doMock("pg", () => ({ Pool: poolConstructor }));
+  vi.doMock("drizzle-orm/node-postgres", () => ({ drizzle: vi.fn(() => ({})) }));
+  vi.doMock("./seed", () => ({
+    seedIfEmpty: seedMock,
+    ensureAdminUser: vi.fn(async () => undefined),
   }));
-  vi.doMock("drizzle-orm/libsql", () => ({ drizzle: vi.fn(() => ({})) }));
-  vi.doMock("drizzle-orm/libsql/migrator", () => ({ migrate: migrateMock }));
-  vi.doMock("./seed", () => ({ seedIfEmpty: seedMock }));
-  // Importar en la misma generación de módulos que `index.ts` para que la
-  // comprobación `instanceof` del fail-fast use la misma identidad de clase.
-  const credentialModule = await import("@/lib/seed-credentials");
-  SeedCredentialsError = credentialModule.SeedCredentialsError;
-  const indexModule = await import("./index");
-  getDb = indexModule.getDb;
+  const db = await import("./index");
+  getDb = db.getDb;
 });
-
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.resetModules();
 });
 
-describe("getDb: arranque tolerante a fallas transitorias", () => {
-  it("no envenena la instancia: tras una falla transitoria, la siguiente llamada reintenta", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    migrateMock.mockRejectedValue(new Error("transitorio"));
-
-    await expect(getDb()).rejects.toThrow("transitorio");
-
-    // El entorno se recupera (red/lock): una llamada nueva debe reintentar
-    // en lugar de devolver para siempre la promesa rechazada cacheada.
-    migrateMock.mockReset();
-    migrateMock.mockResolvedValue(undefined);
-    await expect(getDb()).resolves.toBeDefined();
+describe("getDb: PostgreSQL connection safety", () => {
+  it("rechaza desactivar TLS en una base remota", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://test:test@db.example.com/postgres?sslmode=disable");
+    await expect(getDb()).rejects.toThrow("TLS");
   });
-
-  it("espacia los intentos de migración con una espera real antes de reintentar", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const llamadas: number[] = [];
-    migrateMock.mockImplementation(async () => {
-      llamadas.push(Date.now());
-      if (llamadas.length === 1) throw new Error("lock transitorio");
+  it("verifica CA y hostname para la conexión remota", async () => {
+    vi.stubEnv(
+      "DATABASE_URL",
+      "postgresql://test:test@db.example.com/postgres?sslmode=verify-full",
+    );
+    vi.stubEnv("DATABASE_SSL_CA", "test-ca");
+    await getDb();
+    expect(poolConstructor.mock.calls[0][0]).toMatchObject({
+      ssl: { rejectUnauthorized: true, ca: "test-ca" },
     });
-
-    await expect(getDb()).resolves.toBeDefined();
-    expect(llamadas.length).toBe(2);
-    const primera = llamadas[0] ?? 0;
-    const segunda = llamadas[1] ?? 0;
-    expect(segunda - primera).toBeGreaterThanOrEqual(200);
+    expect(poolConstructor.mock.calls[0][0].connectionString).not.toContain("sslmode");
   });
-
-  it("una única inicialización compartida entre llamadas concurrentes", async () => {
-    migrateMock.mockResolvedValue(undefined);
-
+  it("rechaza el arranque sin DATABASE_URL", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    await expect(getDb()).rejects.toThrow("DATABASE_URL");
+  });
+  it("rechaza DB no migrada antes de crear usuarios", async () => {
+    queryMock.mockRejectedValue(new Error('relation "settings" does not exist'));
+    await expect(getDb()).rejects.toThrow("settings");
+    expect(seedMock).not.toHaveBeenCalled();
+    expect(endMock).toHaveBeenCalled();
+  });
+  it("reintenta en una solicitud nueva después de una caída", async () => {
+    queryMock.mockRejectedValueOnce(new Error("red transitoria"));
+    await expect(getDb()).rejects.toThrow("red transitoria");
+    await expect(getDb()).resolves.toBeDefined();
+    expect(poolConstructor).toHaveBeenCalledTimes(2);
+  });
+  it("comparte el singleton entre solicitudes simultáneas", async () => {
     const p1 = getDb();
     const p2 = getDb();
     expect(p1).toBe(p2);
-    const db1 = await p1;
-    expect(await getDb()).toBe(db1);
-    expect(migrateMock).toHaveBeenCalledTimes(1);
+    expect(await p1).toBe(await getDb());
+    expect(poolConstructor).toHaveBeenCalledTimes(1);
     expect(seedMock).toHaveBeenCalledTimes(1);
   });
-
-  it("propaga SeedCredentialsError sin envolverla (fail-fast de producción)", async () => {
-    migrateMock.mockResolvedValue(undefined);
-    seedMock.mockRejectedValue(new SeedCredentialsError("faltan ADMIN_*"));
-
-    await expect(getDb()).rejects.toBeInstanceOf(SeedCredentialsError);
+  it("no siembra usuarios cuando la app es pública", async () => {
+    vi.stubEnv("PEGM_APP", "web");
+    await getDb();
+    expect(seedMock).not.toHaveBeenCalled();
+  });
+  it("propaga los fallos de inicialización de usuarios", async () => {
+    seedMock.mockRejectedValue(new Error("sin credenciales seguras"));
+    await expect(getDb()).rejects.toThrow("sin credenciales seguras");
+    expect(endMock).toHaveBeenCalled();
   });
 });
