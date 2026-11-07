@@ -91,6 +91,7 @@ pnpm audit --prod --audit-level=high
 | `/admin/proyectos` | Página |
 | `/api/analytics` | API |
 | `/api/assistant` | API |
+| `/api/assistant/feedback` | API |
 | `/api/cron/purge-analytics` | API |
 | `/api/health` | API |
 | `/casos/analitica-industrial` | Página |
@@ -213,6 +214,7 @@ Más comandos del proyecto:
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
 | `pnpm docs:sync` | Regenerar los bloques de documentación viva |
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
+| `pnpm ingest:assistant` | Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks |
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |

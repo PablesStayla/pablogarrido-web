@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * Headers de seguridad HTTP estáticos — solo en build de producción.
@@ -36,4 +37,28 @@ const nextConfig: NextConfig = {
     : {}),
 };
 
-export default nextConfig;
+/**
+ * Sentry (sin DSN configurada es inerte):
+ * - NEXT_PUBLIC_SENTRY_DSN activa SDK + tunnel same-origin /monitoring
+ *   (no toca la CSP estricta con nonce ni depende de CDN externo).
+ * - La subida de sourcemaps exige las TRES variables en el entorno de build
+ *   (SENTRY_AUTH_TOKEN + SENTRY_ORG + SENTRY_PROJECT); sin ellas el build
+ *   avanza tal cual (disable) — nunca rompe ni CI ni CI/e2e.
+ */
+const sentryActive = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN);
+const uploadSourcemaps =
+  sentryActive &&
+  Boolean(process.env.SENTRY_AUTH_TOKEN) &&
+  Boolean(process.env.SENTRY_ORG) &&
+  Boolean(process.env.SENTRY_PROJECT);
+
+export default withSentryConfig(nextConfig, {
+  ...(sentryActive ? { tunnelRoute: "/monitoring" } : {}),
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  sourcemaps: { disable: !uploadSourcemaps },
+  // Un fallo subiendo sourcemaps nunca rompe ni CI ni el deploy.
+  errorHandler: (error) => console.warn("[sentry]", error instanceof Error ? error.message : error),
+});
