@@ -25,8 +25,10 @@ Conectar cada Vercel web/admin al mismo proyecto Supabase del ambiente.
 Las previews nunca deben apuntar a producción. Mantener respaldos y
 conexiones seguras.
 
-Usar PostgreSQL vía cadena de conexión **solo desde el servidor**. Para
-funciones efímeras en Vercel elegir un pooler compatible; `pg` usa una
+Usar PostgreSQL vía cadena de conexión **solo desde el servidor**. En
+Vercel elegir el **Session pooler de Supabase (puerto 5432)**; el
+transaction pooler (6543) rompe las conexiones `pg` y deja al panel en 500,
+y el host directo `db.<ref>.supabase.co` solo tiene DNS IPv6. `pg` usa una
 conexión como máximo por instancia. Para ejecutar migraciones, usar URL
 de sesión o conexión directa con permisos DDL. Configurar claves
 solo en Settings → Environment Variables de Vercel, nunca en Git.

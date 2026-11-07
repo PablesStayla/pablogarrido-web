@@ -44,6 +44,22 @@ En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIM
 y mantener RLS activa en todas las tablas. Jamás exponer password de PG,
 `DATABASE_URL` o credenciales de admin como `NEXT_PUBLIC_*`.
 
+### Conexión Supabase en producción (Vercel)
+
+Configuración verificada en producción (2026-11-07) para ambos proyectos:
+
+```
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-1-<region>.pooler.supabase.com:5432/postgres
+```
+
+- **Session pooler (puerto 5432)**: funciona; la web y el panel están en línea así.
+- **Transaction pooler (puerto 6543)**: rompe `pg` en Vercel — las páginas
+  cuelgan y el panel responde 500. No usarlo en `DATABASE_URL`.
+- **Host directo `db.<project-ref>.supabase.co`**: solo DNS IPv6; Vercel no
+  lo alcanza. Usable únicamente para `drizzle-kit migrate` desde una red IPv6.
+- `DATABASE_MIGRATION_URL`: la misma URL de Session pooler funciona para
+  migraciones si no hay acceso IPv6.
+
 ## Migración inicial y verificación
 
 1. Crear bases de preview y producción independientes en Supabase (autorizar

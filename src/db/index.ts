@@ -7,8 +7,9 @@ export type Db = NodePgDatabase<typeof schema>;
 
 /**
  * Supabase/PostgreSQL with the Node pg driver, exclusively server-side.
- * Session/transaction pooler connection string is stored in DATABASE_URL.
- * Use one connection per serverless instance to avoid exhausting the pool.
+ * DATABASE_URL must be a Session pooler (port 5432) URL for serverless; the
+ * transaction pooler (:6543) breaks pg connections and direct db.<ref>.supabase.co
+ * is IPv6-only. Use one connection per serverless instance.
  * Unlike SQLite, production migrations must run in a controlled step before deploy.
  */
 let client: Pool | undefined;

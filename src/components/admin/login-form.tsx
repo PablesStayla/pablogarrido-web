@@ -27,7 +27,7 @@ export function LoginForm({ from }: { from: string }) {
               type="email"
               required
               autoComplete="email"
-              placeholder="admin@pablo.cl"
+              placeholder="admin@pablogarrido.cl"
               className={inputClass}
             />
           </label>
