@@ -93,9 +93,11 @@ pnpm audit --prod --audit-level=high
 | `/admin/mensajes` | Página |
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
+| `/admin/sugerencias` | Página |
 | `/api/analytics` | API |
 | `/api/assistant` | API |
 | `/api/assistant/feedback` | API |
+| `/api/cron/ai-suggestions` | API |
 | `/api/cron/purge-analytics` | API |
 | `/api/cron/reindex-assistant` | API |
 | `/api/health` | API |

@@ -1,7 +1,7 @@
 /** Postgres integration test fixture: creates a unique isolated schema.
- * Aplica 0000 (esquema base) + 0004 (FK lessons→courses): ambas son DDL
- * vanilla. 0001–0003 asumen roles/policies de Supabase y se excluyen a
- * propósito. */
+ * Aplica 0000 (esquema base) + 0004 (FK lessons→courses) + 0005
+ * (ai_suggestions): todas son DDL vanilla. 0001–0003 asumen roles/policies
+ * de Supabase y se excluyen a propósito. */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -36,11 +36,12 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
     const root = path.join(process.cwd(), "drizzle");
     const base = readFileSync(path.join(root, "0000_supabase_postgres.sql"), "utf8");
     const fkSource = readFileSync(path.join(root, "0004_lessons_course_fk.sql"), "utf8");
+    const aiSource = readFileSync(path.join(root, "0005_ai_suggestions.sql"), "utf8");
     const PUBLIC_REF = '"public"."courses"';
     if (!fkSource.includes(PUBLIC_REF)) {
       throw new Error(`0004 no contiene ${PUBLIC_REF}; ajustar el fixture test-db.ts`);
     }
-    const sources = [base, fkSource.replaceAll(PUBLIC_REF, '"courses"')];
+    const sources = [base, fkSource.replaceAll(PUBLIC_REF, '"courses"'), aiSource];
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

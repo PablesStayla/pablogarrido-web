@@ -253,6 +253,41 @@ export const assistantChunks = pgTable(
   ],
 );
 
+/** Sugerencias editoriales/SEO generadas por IA para el panel admin.
+ * Nada aquí toca producción hasta que un humano las aplica (`applySuggestion`):
+ * la tabla guarda siempre el valor actual y el propuesto para revisión
+ * previa a la publicación. Sin datos personales ni secretos. */
+export const aiSuggestions = pgTable(
+  "ai_suggestions",
+  {
+    id: serial("id").primaryKey(),
+    /** "seo" | "copy" | "structure" | "quality" (validado en la app). */
+    kind: text("kind").notNull(),
+    /** Tabla objetivo: settings, projects, courses, templates, experience,
+     * education, certifications, skills, languages. */
+    target: text("target").notNull(),
+    /** id de la fila objetivo; settings usa 1. */
+    targetId: integer("target_id").notNull().default(1),
+    /** Campo (columna) a mejorar; validado contra whitelist en la app. */
+    field: text("field").notNull(),
+    /** Título corto legible de la propuesta. */
+    title: text("title").notNull(),
+    /** Por qué sirve la mejora (racional). */
+    rationale: text("rationale").notNull(),
+    /** Valor actual (truncado) para detectar derivas antes de aplicar. */
+    currentValue: text("current_value").notNull(),
+    /** Valor propuesto, listo para publicar. */
+    suggestedValue: text("suggested_value").notNull(),
+    /** "pending" | "applied" | "rejected" | "stale". */
+    status: text("status").notNull().default("pending"),
+    resolvedAt: timestamp("resolved_at", { mode: "date", withTimezone: true }),
+    /** Email del admin que aplicó/descartó; vacío en pending. */
+    resolvedBy: text("resolved_by").notNull().default(""),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ai_suggestions_status_idx").on(table.status, table.createdAt)],
+);
+
 // El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.
 for (const table of [
   users,
@@ -271,6 +306,7 @@ for (const table of [
   lessons,
   templates,
   assistantChunks,
+  aiSuggestions,
 ]) {
   table.enableRLS();
 }

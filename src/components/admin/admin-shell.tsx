@@ -18,15 +18,18 @@ const NAV = [
   { href: "/admin/ajustes", label: "Ajustes", icon: icons.settings },
   { href: "/admin/cursos", label: "Cursos", icon: icons.book },
   { href: "/admin/plantillas", label: "Plantillas", icon: icons.download },
+  { href: "/admin/sugerencias", label: "Mejora IA", icon: icons.sparkles },
 ];
 
 export function AdminShell({
   email,
   unread,
+  pendingSuggestions,
   children,
 }: {
   email: string;
   unread: number;
+  pendingSuggestions: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -79,6 +82,11 @@ export function AdminShell({
                   >
                     <Icon path={item.icon} className="size-4 shrink-0" />
                     {item.label}
+                    {item.href === "/admin/sugerencias" && pendingSuggestions > 0 ? (
+                      <span className="ml-auto rounded-full bg-[#d08a55] px-2 py-0.5 text-[10px] font-medium text-[#1c1815]">
+                        {pendingSuggestions}
+                      </span>
+                    ) : null}
                     {item.href === "/admin/mensajes" && unread > 0 ? (
                       <span className="ml-auto rounded-full bg-[#d08a55] px-2 py-0.5 text-[10px] font-medium text-[#1c1815]">
                         {unread}
