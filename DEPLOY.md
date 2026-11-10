@@ -229,6 +229,26 @@ con citas de ruta:
 Sin estos pasos, o si falla cualquier parte del RAG, el asistente responde igual:
 primero LLM solo con brief; si no hay clave o el LLM falla, recuperación local.
 
+### Antes de aplicar 0003 (índice único `assistant_chunks`)
+
+`drizzle/0003_assistant_chunks_kind_locator_title_idx.sql` hace
+`DROP INDEX assistant_chunks_kind_locator_idx` y luego
+`CREATE UNIQUE INDEX … (kind,locator,title)`. Drizzle Kit aplica sentencia por
+sentencia **sin transacción global**: si existen filas duplicadas, el `CREATE`
+fallará después de que el `DROP` ya se haya ejecutado y la tabla se quedaría
+sin índice. Preflight obligatorio contra producción:
+
+```sql
+SELECT kind, locator, title, count(*)
+FROM assistant_chunks
+GROUP BY 1, 2, 3
+HAVING count(*) > 1;
+```
+
+- **Sin filas** → aplicar con `DATABASE_MIGRATION_URL=postgresql://… pnpm exec drizzle-kit migrate`.
+- **Con duplicados** → deduplicar primero (conservar el más reciente con
+  `max(id)`), verificar de nuevo el preflight y solo entonces migrar.
+
 ## Sentry (opcional)
 
 > 2026-11-07: esta sección revierte la decisión del 16-10-2026 ("Sentry: no,

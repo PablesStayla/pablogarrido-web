@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  issues: write # para abrir/avisar un issue automáticamente si la corrida falla
 
 jobs:
   k6:
@@ -76,3 +77,30 @@ jobs:
 
       - name: Ejecutar carga
         run: BASE_URL=http://127.0.0.1:3000 k6 run tests/load/assistant.k6.js
+
+      # Observabilidad: el nocturno fallaba 3 noches y nadie se enteraba.
+      # Dejar el log como artefacto y abrir (sin duplicar) un issue de aviso.
+      - name: Subir log de la web si falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pegm-k6-web-log-${{ github.run_id }}
+          path: /tmp/web.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Abrir issue si falla (sin duplicados)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          existing=$(gh issue list --state open --search 'in:title "Nocturno k6 en rojo"' --json number --jq 'length')
+          if [ "$existing" != "0" ]; then
+            echo "Ya existe un issue abierto para el nocturno k6; no se crea otro."
+            exit 0
+          fi
+          gh issue create \
+            --title "Nocturno k6 en rojo ($(date -u +%F))" \
+            --body "El workflow 'Carga del asistente' falló: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Revisar el job y el artefacto \`pegm-k6-web-log-${{ github.run_id }}\` con el log de la app. Cerrar el issue cuando la corrida vuelva a verde."
