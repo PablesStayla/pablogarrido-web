@@ -1,4 +1,7 @@
-/** Postgres integration test fixture: creates a unique isolated schema. */
+/** Postgres integration test fixture: creates a unique isolated schema.
+ * Aplica 0000 (esquema base) + 0004 (FK lessons→courses): ambas son DDL
+ * vanilla. 0001–0003 asumen roles/policies de Supabase y se excluyen a
+ * propósito. */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,18 +30,20 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
 
   const pool = new Pool({ connectionString: url, max: 1, options: `-c search_path=${schemaName}` });
   try {
-    const source = readFileSync(
-      path.join(process.cwd(), "drizzle/0000_supabase_postgres.sql"),
-      "utf8",
+    const root = path.join(process.cwd(), "drizzle");
+    const sources = ["0000_supabase_postgres.sql", "0004_lessons_course_fk.sql"].map((file) =>
+      readFileSync(path.join(root, file), "utf8"),
     );
-    const pieces = source
-      .split("--> statement-breakpoint")
-      .map((s) => s.trim())
-      .filter(Boolean);
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      for (const statement of pieces) await client.query(statement);
+      for (const source of sources) {
+        const pieces = source
+          .split("--> statement-breakpoint")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        for (const statement of pieces) await client.query(statement);
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

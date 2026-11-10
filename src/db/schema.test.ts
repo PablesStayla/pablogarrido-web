@@ -39,8 +39,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("esquema de cursos: inserción y
   it("lessons: inserta una fila mínima y la lee con sus valores por defecto", async () => {
     const { db, cleanup } = await makeTestDb();
     try {
+      const [course] = await db
+        .insert(t.courses)
+        .values({
+          slug: "curso-fixture",
+          title: "Curso fixture",
+          summary: "Resumen del curso fixture.",
+          landingMd: "# Curso fixture",
+          priceClp: 10000,
+        })
+        .returning({ id: t.courses.id });
       await db.insert(t.lessons).values({
-        courseId: 1,
+        courseId: course.id,
         slug: "introduccion",
         title: "Introducción",
         contentMd: "# Introducción\n\nQué es la flotación.",
@@ -49,7 +59,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("esquema de cursos: inserción y
       const rows = await db.select().from(t.lessons);
       expect(rows).toHaveLength(1);
       const row = rows[0];
-      expect(row.courseId).toBe(1);
+      expect(row.courseId).toBe(course.id);
       expect(row.slug).toBe("introduccion");
       expect(row.title).toBe("Introducción");
       expect(row.contentMd).toBe("# Introducción\n\nQué es la flotación.");

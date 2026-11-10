@@ -55,6 +55,10 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
 | `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
 | `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
+| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
+| `WEB_ORIGIN` | URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin) |
+| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
+| `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL) |
 <!-- END:docs-sync:env -->
 
 En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
@@ -143,6 +147,45 @@ retención vive en `src/lib/purge-analytics.ts` y tiene tests de integración en
 - `.github/workflows/uptime.yml`: cada 15 min sondea `/api/health` (espera
   `"ok":true`) y la portada (busca «Garrido»); un fallo pone el check en rojo.
 - Verificación post-deploy: `node scripts/verify-deploy.mjs https://tu-dominio.cl`.
+
+## Invalidación de caché admin → web (webhook firmado)
+
+El sitio cachea las lecturas públicas con `unstable_cache` (tags `settings`, `projects`, `experience`, `education`, `certifications`, `skills`, `languages`, `courses`) y TTL de seguridad de 300 s. Antes, editar en el panel no invalidaba el sitio (`updateTag` del admin solo alcanza su propio Data Cache). Desde este cambio:
+
+- `apps/web/src/app/api/revalidate/route.ts` — `POST /api/revalidate`, recibe `{ "tags": [...] }` firmado con `x-revalidate-signature` (HMAC-SHA256 hex del cuerpo crudo). Sin `CACHE_REVALIDATE_SECRET` → 503; firma inválida → 401; ninguna etiqueta conocida → 400. Expone solo `revalidateTag` de etiquetas de contenido público (allowlist).
+- Tras cada mutación del panel (`src/lib/actions/`), `updateTagsWithWebhook(...)` actualiza el tag local **y** llama al webhook (4 s de timeout, best-effort: si falla, el web se autocorrige con su TTL de 300 s; el error queda en logs JSON).
+- Configuración (mismos valores en **ambos** proyectos Vercel; `WEB_ORIGIN` solo en admin):
+
+  ```bash
+  openssl rand -base64 32   # pegarlo en ambos
+  # web:   CACHE_REVALIDATE_SECRET=<valor>
+  # admin: CACHE_REVALIDATE_SECRET=<valor>  WEB_ORIGIN=https://pablogarrido.vercel.app
+  ```
+
+- Sin estas variables, todo funciona como antes (TTL 300 s). El webhook **no es autenticación**: solo gatilla expiración de caché pública; no filtra datos ni ejecuta writes.
+
+## Rate-limit con Upstash Redis (opcional, enterprise)
+
+`src/lib/rate-limit.ts` opera con ventanas fijas. Con `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` definidas, el conteo vive en Upstash (INCR + EXPIRE NX atómicos, buckets `rl:{clave}:{ventana}` con TTL, externo a Postgres); sin ellas —o si Upstash falla en caliente, con warning — cae a la tabla `rate_limits` de PostgreSQL (comportamiento actual, fail-open en el llamador). Afecta a login, contacto, asistente y feedback. Las claves siguen siendo HMAC-SHA256 (nunca IPs/correos en claro).
+
+```bash
+# Upstash → Redis → REST API: copiar URL y token (nunca NEXT_PUBLIC_)
+UPSTASH_REDIS_REST_URL=...   # en web y admin
+UPSTASH_REDIS_REST_TOKEN=... # en web y admin
+```
+
+Los buckets se autolimpian (TTL). `resetRateLimit` (tras login exitoso) limpia Postgres y además hace SCAN+DEL de los buckets del ámbito (best-effort).
+
+## FK real lessons → courses
+
+La migración `drizzle/0004_lessons_course_fk.sql` añade `lessons.course_id → courses.id ON DELETE CASCADE` (hoy la tabla va sin FK). Aplicar en producción con el rol de migración:
+
+```bash
+DATABASE_MIGRATION_URL=postgresql://... corepack pnpm exec drizzle-kit migrate
+# o: psql "$DATABASE_MIGRATION_URL" -f drizzle/0004_lessons_course_fk.sql
+```
+
+Verificado hoy contra producción (solo lectura): **0 lecciones huérfanas** (2 lecciones, 2 cursos), por lo que la restricción no rompería nada. El borrado de un curso en el panel elimina sus lecciones en cascada. Los fixtures de test (`src/lib/test-db.ts`) aplican 0000 + 0004.
 
 ## Backups de la base de datos
 
