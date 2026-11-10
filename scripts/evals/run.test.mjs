@@ -12,10 +12,14 @@ import {
   debeOmitirVerificacion,
   inyectarAceptacion,
   notasDe,
+  parseAgentOutput,
   parseClaudeOutput,
+  parseCodexOutput,
   parseComando,
   parseFlags,
   parseNumstat,
+  parseOpenCodeOutput,
+  resolveEffectiveAgent,
   resumenEntorno,
   sanitizeEnv,
   validarToken,
@@ -103,6 +107,13 @@ describe("sanitizeEnv", () => {
     const env = sanitizeEnv({});
     expect(env.AUTH_SECRET).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it("reenvía LLM_API_KEY a GEMINI_API_KEY por defecto si no hay GEMINI_API_KEY ni LLM_BASE_URL", () => {
+    const env = sanitizeEnv({ LLM_API_KEY: "gem-123" });
+    expect(env.GEMINI_API_KEY).toBe("gem-123");
+    const explicit = sanitizeEnv({ LLM_API_KEY: "gem-123", GEMINI_API_KEY: "real-gem" });
+    expect(explicit.GEMINI_API_KEY).toBe("real-gem");
+  });
 });
 
 describe("resumenEntorno", () => {
@@ -160,6 +171,136 @@ describe("buildAgentCommand", () => {
     expect(() => buildAgentCommand({ task, sessionId: "sid-123", resume: "sid;rm -rf /" })).toThrow(
       /no permitido/,
     );
+  });
+
+  it("arma comandos headless y de reanudación para opencode y codex", () => {
+    const opencodeTask = {
+      agente: { tool: "opencode", model: "google/gemini-2.5-flash", flags: ["--auto", "--pure"] },
+      presupuesto: { usd: 5, minutos: 25 },
+    };
+    expect(buildAgentCommand({ task: opencodeTask, sessionId: "unused" })).toEqual({
+      tool: "opencode",
+      args: ["run", "--format", "json", "--model", "google/gemini-2.5-flash", "--auto", "--pure"],
+    });
+    expect(
+      buildAgentCommand({ task: opencodeTask, sessionId: "unused", resume: "ses_123" }),
+    ).toEqual({
+      tool: "opencode",
+      args: [
+        "run",
+        "--format",
+        "json",
+        "--model",
+        "google/gemini-2.5-flash",
+        "--session",
+        "ses_123",
+        "--auto",
+        "--pure",
+      ],
+    });
+
+    const codexTask = {
+      agente: { tool: "codex", model: "gpt-5-codex", flags: ["--sandbox", "workspace-write"] },
+      presupuesto: { usd: 5, minutos: 25 },
+    };
+    expect(buildAgentCommand({ task: codexTask, sessionId: "unused" })).toEqual({
+      tool: "codex",
+      args: ["exec", "--json", "--model", "gpt-5-codex", "--sandbox", "workspace-write"],
+    });
+    expect(buildAgentCommand({ task: codexTask, sessionId: "unused", resume: "thr_1" })).toEqual({
+      tool: "codex",
+      args: [
+        "exec",
+        "resume",
+        "thr_1",
+        "--json",
+        "--model",
+        "gpt-5-codex",
+        "--sandbox",
+        "workspace-write",
+      ],
+    });
+  });
+});
+
+describe("resolveEffectiveAgent", () => {
+  const baseTask = {
+    agente: {
+      tool: "claude",
+      model: "claude-sonnet-4-5",
+      flags: ["--permission-mode", "bypassPermissions", "--permission-prompts", "none"],
+    },
+  };
+
+  it("mantiene tool, model y flags de task.json sin overrides", () => {
+    expect(resolveEffectiveAgent(baseTask, { agentFlags: [] })).toEqual(baseTask.agente);
+  });
+
+  it("reemplaza flags de claude por defaults seguros al cambiar a opencode", () => {
+    expect(
+      resolveEffectiveAgent(baseTask, {
+        tool: "opencode",
+        model: "google/gemini-2.5-flash",
+        agentFlags: [],
+      }),
+    ).toEqual({
+      tool: "opencode",
+      model: "google/gemini-2.5-flash",
+      flags: ["--auto", "--pure"],
+    });
+  });
+});
+
+describe("parseOpenCodeOutput y parseCodexOutput", () => {
+  it("parseOpenCodeOutput suma tokens y costo de múltiples step_finish", () => {
+    const jsonl = [
+      JSON.stringify({ type: "step_start", sessionID: "ses_1" }),
+      JSON.stringify({
+        type: "step_finish",
+        sessionID: "ses_1",
+        part: { reason: "tool-calls", cost: 0.01, tokens: { input: 100, output: 20 } },
+      }),
+      JSON.stringify({
+        type: "step_finish",
+        sessionID: "ses_1",
+        part: { reason: "stop", cost: 0.02, tokens: { input: 200, output: 50 } },
+      }),
+    ].join("\n");
+    const out = parseAgentOutput("opencode", jsonl);
+    expect(out.sessionId).toBe("ses_1");
+    expect(out.tokensEntrada).toBe(300);
+    expect(out.tokensSalida).toBe(70);
+    expect(out.costoUsd).toBeCloseTo(0.03, 6);
+    expect(out.detenidoPor).toBeNull();
+    expect(out.completion).toBe(true);
+    expect(out.json).toBeTruthy();
+  });
+
+  it("parseOpenCodeOutput detecta eventos error como fallo de API/CLI", () => {
+    const jsonl = JSON.stringify({
+      type: "error",
+      sessionID: "ses_err",
+      error: { name: "APIError", data: { message: "Quota exceeded", statusCode: 429 } },
+    });
+    const out = parseOpenCodeOutput(jsonl);
+    expect(out.detenidoPor).toBe("error");
+    expect(out.completion).toBe(false);
+    expect(out.json?.api_error_code).toBe("APIError");
+    expect(out.json?.result).toContain("Quota exceeded");
+  });
+
+  it("parseCodexOutput suma turnos y deja costoUsd en null", () => {
+    const jsonl = [
+      JSON.stringify({ type: "thread.started", thread_id: "thr_9" }),
+      JSON.stringify({ type: "turn.completed", usage: { input_tokens: 500, output_tokens: 80 } }),
+    ].join("\n");
+    const out = parseCodexOutput(jsonl);
+    expect(out.sessionId).toBe("thr_9");
+    expect(out.tokensEntrada).toBe(500);
+    expect(out.tokensSalida).toBe(80);
+    expect(out.costoUsd).toBeNull();
+    expect(out.detenidoPor).toBeNull();
+    expect(out.completion).toBe(true);
   });
 });
 
@@ -433,8 +574,24 @@ describe("parseFlags", () => {
     expect(flags.incidencias).toEqual(["caída de red"]);
   });
 
+  it("parsea overrides --tool, --model y --flag", () => {
+    const flags = parseFlags([
+      "--tool",
+      "opencode",
+      "--model",
+      "google/gemini-2.5-flash",
+      "--flag",
+      "--auto",
+      "--flag",
+      "--pure",
+    ]);
+    expect(flags.tool).toBe("opencode");
+    expect(flags.model).toBe("google/gemini-2.5-flash");
+    expect(flags.agentFlags).toEqual(["--auto", "--pure"]);
+  });
+
   it("sin banderas devuelve listas vacías", () => {
-    expect(parseFlags([])).toEqual({ intervenciones: [], incidencias: [] });
+    expect(parseFlags([])).toEqual({ intervenciones: [], incidencias: [], agentFlags: [] });
   });
 
   it("falla con bandera desconocida o valor faltante", () => {
