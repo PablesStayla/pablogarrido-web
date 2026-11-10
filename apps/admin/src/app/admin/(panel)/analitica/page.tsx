@@ -4,6 +4,7 @@ import { VisitsChart } from "@/components/admin/visits-chart";
 import { requireAdminPage } from "@/lib/admin-session";
 import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
 import { getProjects } from "@/lib/data";
+import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
 
 export const metadata: Metadata = { title: "Analítica", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -437,9 +438,9 @@ export default async function AnalyticsPage({
       </section>
       <p className="mt-6 text-xs leading-relaxed text-muted">
         El identificador diario es un hash rotatorio: no nombra personas ni las sigue entre días.
-        Las sesiones expiran tras 30 minutos de inactividad y se separan por pestaña; retención de
-        180 días. Un clic en correo no prueba el envío del mensaje y la descarga del CV no prueba su
-        lectura. Actualiza esta página para consultar nuevos datos.
+        Las sesiones expiran tras 30 minutos de inactividad y se separan por pestaña; retención de{" "}
+        {ANALYTICS_RETENTION_DAYS} días. Un clic en correo no prueba el envío del mensaje y la
+        descarga del CV no prueba su lectura. Actualiza esta página para consultar nuevos datos.
       </p>
     </>
   );

@@ -242,7 +242,13 @@ export const assistantChunks = pgTable(
     embedding: doublePrecision("embedding").array().notNull(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("assistant_chunks_kind_locator_idx").on(table.kind, table.locator)],
+  (table) => [
+    uniqueIndex("assistant_chunks_kind_locator_title_idx").on(
+      table.kind,
+      table.locator,
+      table.title,
+    ),
+  ],
 );
 
 // El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.

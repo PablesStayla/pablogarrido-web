@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/lib/data";
+import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
 
 export const metadata: Metadata = {
   title: "Privacidad",
@@ -52,7 +53,7 @@ export default async function PrivacidadPage() {
         rotatoria (que cambia a medianoche, hora de Chile) derivada de la IP y el navegador. El hash
         permite contar las visitas del día y nada más — no puede relacionarse con el día siguiente
         ni con ninguna persona. El identificador de sesión es efímero, vive 30 minutos y se separa
-        por pestaña. Los eventos se borran automáticamente a los 180 días.
+        por pestaña. Los eventos se borran automáticamente a los {ANALYTICS_RETENTION_DAYS} días.
       </p>
 
       <h2 className="mt-10 font-serif text-2xl">Señales que respeto</h2>

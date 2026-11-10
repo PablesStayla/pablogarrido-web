@@ -7,7 +7,7 @@ import { makeTestDb } from "@/lib/test-db";
  * se lee de vuelta y los valores por defecto se materializan al insertar.
  */
 
-describe("esquema de cursos: inserción y lectura", () => {
+describe.skipIf(!process.env.TEST_DATABASE_URL)("esquema de cursos: inserción y lectura", () => {
   it("courses: inserta una fila mínima y la lee con sus valores por defecto", async () => {
     const { db, cleanup } = await makeTestDb();
     try {
