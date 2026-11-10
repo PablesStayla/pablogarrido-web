@@ -57,4 +57,3 @@ describe("sendMessage: CONTACT_RATE_LIMIT_PER_HOUR", () => {
     expect(consumeRateLimitMock).toHaveBeenCalledWith(expect.any(String), 5, 60 * 60 * 1000);
   });
 });
-
