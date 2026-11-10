@@ -489,12 +489,12 @@ export function AssistantChat({ email }: { email: string }) {
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <div className="relative min-h-0 flex-1">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               ref={listRef}
               aria-live="polite"
               onScroll={handleListScroll}
-              className="flex h-full max-h-full flex-col gap-2 overflow-y-auto px-4 py-3"
+              className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-3"
             >
               {bubbles.map((bubble) => {
                 const bubbleKey = bubble.id ?? GREETING_ID;
