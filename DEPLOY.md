@@ -51,6 +51,9 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
 | `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
+| `AI_SUGGEST_API_KEY` | Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin) |
+| `AI_SUGGEST_BASE_URL` | Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM) |
+| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash) |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
 | `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
@@ -185,7 +188,75 @@ DATABASE_MIGRATION_URL=postgresql://... corepack pnpm exec drizzle-kit migrate
 # o: psql "$DATABASE_MIGRATION_URL" -f drizzle/0004_lessons_course_fk.sql
 ```
 
-Verificado hoy contra producción (solo lectura): **0 lecciones huérfanas** (2 lecciones, 2 cursos), por lo que la restricción no rompería nada. El borrado de un curso en el panel elimina sus lecciones en cascada. Los fixtures de test (`src/lib/test-db.ts`) aplican 0000 + 0004.
+Verificado hoy contra producción (solo lectura): **0 lecciones huérfanas** (2 lecciones, 2 cursos), por lo que la restricción no rompería nada. El borrado de un curso en el panel elimina sus lecciones en cascada. Los fixtures de test (`src/lib/test-db.ts`) aplican 0000 + 0004 + 0005.
+
+## Mejora IA (asistente editorial, opcional)
+
+`/admin/sugerencias` implementa el bucle **"la IA propone → tú apruebas"** sobre
+el contenido publicado (settings, proyectos, cursos, plantillas, experiencia,
+formación, certificaciones, habilidades e idiomas). La IA **solo escribe filas
+`pending`** en la tabla `ai_suggestions`; el contenido publicado lo toca
+únicamente el botón «Aplicar y publicar», con:
+
+- **Whitelist** de campos editables (`src/lib/assistant/suggest.ts`,
+  `ALLOWED_TARGETS`): nada de precios, emails, contraseñas ni ficheros.
+- **Anti-deriva** al aplicar: si el campo cambió desde que se generó la
+  propuesta, se marca `stale` y NO se sobreescribe a ciegas.
+- **Auditoría** de generaciones/aplicaciones/descartes (`ai.suggestions_*`) e
+  invalidación de caché pública vía el webhook del panel.
+
+### Migración
+
+Requiere `drizzle/0005_ai_suggestions.sql` (`corepack pnpm exec drizzle-kit migrate`
+o `psql "$DATABASE_MIGRATION_URL" -f drizzle/0005_ai_suggestions.sql`). Antes de
+aplicarla el panel **no se rompe**: badge "Mejora IA" oculto y la página muestra
+un aviso accionable (las acciones responden con error controlado, no 500).
+
+### Configuración del proveedor (proyecto admin)
+
+Dos opciones (si defines ambas, gana `AI_SUGGEST_*`):
+
+1. **Reutiliza el asistente del chat/RAG**: `LLM_API_KEY` (default Gemini 2.5
+   Flash; el proveedor se cambia con `LLM_BASE_URL`/`LLM_MODEL`).
+2. **Proveedor independiente solo para Mejora IA** — recomendado para no
+   acoplar la editorial al RAG. Con NVIDIA NIM (API gratis con cuota, claves
+   `nvapi-…` en build.nvidia.com):
+
+   ```
+   AI_SUGGEST_API_KEY=nvapi-…
+   AI_SUGGEST_BASE_URL=https://integrate.api.nvidia.com/v1
+   AI_SUGGEST_MODEL=<modelo instruct del catálogo, p. ej. meta/llama-3.3-70b-instruct>
+   ```
+
+Sin ninguna clave: la página avisa, el cron responde 503 y no se toca nada.
+
+### Operación
+
+- Cron semanal `ai-suggestions` (lunes 07:07 UTC, `apps/admin/vercel.json`).
+  Forzar manualmente:
+
+  ```bash
+  curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+    https://pablogarrido-admin.vercel.app/api/cron/ai-suggestions
+  ```
+
+- Coste esperado: despreciable (una corrida semanal + botón manual; ~12
+  propuestas como máximo; timeout 45 s). Revisa las pendientes y aplica solo
+  lo que publicarías manualmente.
+- Verificación local sin BD: `pnpm test` (los unitarios del núcleo viven en
+  `src/lib/assistant/suggest.test.ts`); el ciclo completo (generar → aplicar →
+  deriva) se prueba contra Postgres en `src/lib/ai-suggestions.db.test.ts`
+  (requiere `TEST_DATABASE_URL`).
+
+## Lighthouse CI (rendimiento y calidad)
+
+`.github/workflows/lighthouse.yml` corre cada lunes 07:23 UTC (y bajo demanda):
+autoría de producción `pablogarrido.vercel.app` (`/`, `/proyectos`, `/cursos`)
+con Lighthouse CI y publicación del informe como artefacto del run + enlace
+temporal público. Es **informativa** (sin asserts): visibilidad continua de
+rendimiento/accesibilidad/SEO/buenas prácticas sin bloquear despliegues ni PRs.
+Para convertirla en guardia, añade umbrales en la acción (`treosh/lighthouse-ci-action`).
+
 
 ## Backups de la base de datos
 

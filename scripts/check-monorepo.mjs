@@ -35,6 +35,7 @@ for (const p of [
 const ADMIN_API_PERMITIDAS = new Set([
   "apps/admin/src/app/api/cron/purge-analytics/route.ts",
   "apps/admin/src/app/api/cron/reindex-assistant/route.ts",
+  "apps/admin/src/app/api/cron/ai-suggestions/route.ts",
 ]);
 function assertAdminApiOnly(rel) {
   for (const entry of readdirSync(path.join(root, rel), { withFileTypes: true })) {

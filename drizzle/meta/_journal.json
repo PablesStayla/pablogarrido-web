@@ -36,6 +36,13 @@
       "when": 1794349454938,
       "tag": "0004_lessons_course_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794351932695,
+      "tag": "0005_ai_suggestions",
+      "breakpoints": true
     }
   ]
 }
