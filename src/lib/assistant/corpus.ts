@@ -36,16 +36,75 @@ const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 const BODY_LIMIT = 1500;
 
 /** Texto acotado y saneado: el embedding gana con parágrafos densos, no largos. */
-function compact(text: string): string {
+export function compact(text: string): string {
   return oneLine(text).slice(0, BODY_LIMIT);
+}
+
+/** Helper compartido para añadir chunks válidos (cuerpo ≥ 12 caracteres). */
+function makeAdd(chunks: CorpusChunk[]) {
+  return (kind: string, locator: string, title: string, body: string) => {
+    const clean = compact(body);
+    if (clean.length >= 12) chunks.push({ kind, locator, title, body: clean });
+  };
+}
+
+/**
+ * Contenido editorial estático que NO vive en la BD: especialidades, CV,
+ * fundamentos de ingeniería y FONDECYT. Lo reutilizan buildCorpus y el
+ * corpus desde BD (--from-db).
+ */
+export function editorialChunks(): CorpusChunk[] {
+  const chunks: CorpusChunk[] = [];
+  const add = makeAdd(chunks);
+  add(
+    "especialidades",
+    "/#especialidades",
+    "Especialidades técnicas",
+    specialities.map((s) => `${s.title}: ${s.description}`).join(" "),
+  );
+  add(
+    "cv",
+    "/cv",
+    "CV descargable",
+    "El CV completo se descarga desde /cv (PDF: cv-pablo-garrido.pdf) e incluye experiencia, proyectos, educación, habilidades, certificaciones e idiomas.",
+  );
+  add(
+    "fundamentos",
+    "/laboratorio",
+    "Flotación por espumas",
+    "Flotación por espumas: separación por hidrofobicidad superficial diferencial. Los colectores vuelven hidrofóbica la superficie útil; los espumantes estabilizan la espuma; pH y modificadores regulan selectividad. Cinética clásica de primer orden: R = R∞(1 − e^(−k·t)). Un k alto indica partículas liberadas e hidrofóbicas; un k bajo sugiere problemas de liberación, granulometría o reactivos.",
+  );
+  add(
+    "fundamentos",
+    "/laboratorio",
+    "Balance de masa de dos productos",
+    "Flotación / concentración, dos productos (concentrado y relave): f = c·R + t·(1 − R) con f alimentación, c concentrado, t relave, R recuperación en masa. Condición de validez: c > f > t. Recuperación de componente: R = c(c − t) / (f(c_c − t_t)) con c, c_c, t, t_t fracciones de mineral útil en cada corriente.",
+  );
+  add(
+    "fundamentos",
+    "/laboratorio",
+    "Diagrama Eh-pH del cobre",
+    "El diagrama Eh-pH muestra las zonas de estabilidad: Cu²⁺ predomina en medios ácidos, Cu₂O (óxido cuproso) aparece en torno a pH 4–7 y CuO (óxido cúprico) a pH más alto. En lixiviación con ácido sulfúrico se estabilizan especies cargadas; la remolienda de minerales oxidados busca liberar y exponer esas fases para su disolución con oxidantes.",
+  );
+  add(
+    "fundamentos",
+    "/laboratorio",
+    "Hidrociclones y separación",
+    "El hidrociclón separa partículas por densidad y tamaño: la fracción gruesa/densa sale por apex (underflow) y la fina/liviana por vórtex finder (overflow). Variables clave: diámetro de ciclón, presión de operación, vortex finder y apex; mayor presión → corte más fino y mayor capacidad. Modelados en serie para escalamiento de segunda etapa asimétrica.",
+  );
+  add(
+    "fondecyt",
+    "/proyectos",
+    "FONDECYT N.º 11220582",
+    "FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones conectados en serie, variando vortex finder y apex, con mallado, condiciones de borde y análisis paramétrico para remoción de caolinita ultrafina.",
+  );
+
+  return chunks;
 }
 
 export function buildCorpus(): CorpusChunk[] {
   const chunks: CorpusChunk[] = [];
-  const add = (kind: string, locator: string, title: string, body: string) => {
-    const clean = compact(body);
-    if (clean.length >= 12) chunks.push({ kind, locator, title, body: clean });
-  };
+  const add = makeAdd(chunks);
 
   add(
     "sitio",
@@ -61,13 +120,6 @@ export function buildCorpus(): CorpusChunk[] {
     "Quién es Pablo",
     `${about.heading}. ${about.paragraphs.join(" ")}`,
   );
-  add(
-    "especialidades",
-    "/#especialidades",
-    "Especialidades técnicas",
-    specialities.map((s) => `${s.title}: ${s.description}`).join(" "),
-  );
-
   for (const item of experience)
     add(
       "experiencia",
@@ -108,12 +160,6 @@ export function buildCorpus(): CorpusChunk[] {
     );
 
   add(
-    "cv",
-    "/cv",
-    "CV descargable",
-    "El CV completo se descarga desde /cv (PDF: cv-pablo-garrido.pdf) e incluye experiencia, proyectos, educación, habilidades, certificaciones e idiomas.",
-  );
-  add(
     "contacto",
     "/#contacto",
     "Contacto y disponibilidad",
@@ -130,36 +176,7 @@ export function buildCorpus(): CorpusChunk[] {
       `${item.descriptionMd} Disponible en /cursos.`,
     );
 
-  add(
-    "fundamentos",
-    "/laboratorio",
-    "Flotación por espumas",
-    "Flotación por espumas: separación por hidrofobicidad superficial diferencial. Los colectores vuelven hidrofóbica la superficie útil; los espumantes estabilizan la espuma; pH y modificadores regulan selectividad. Cinética clásica de primer orden: R = R∞(1 − e^(−k·t)). Un k alto indica partículas liberadas e hidrofóbicas; un k bajo sugiere problemas de liberación, granulometría o reactivos.",
-  );
-  add(
-    "fundamentos",
-    "/laboratorio",
-    "Balance de masa de dos productos",
-    "Flotación / concentración, dos productos (concentrado y relave): f = c·R + t·(1 − R) con f alimentación, c concentrado, t relave, R recuperación en masa. Condición de validez: c > f > t. Recuperación de componente: R = c(c − t) / (f(c_c − t_t)) con c, c_c, t, t_t fracciones de mineral útil en cada corriente.",
-  );
-  add(
-    "fundamentos",
-    "/laboratorio",
-    "Diagrama Eh-pH del cobre",
-    "El diagrama Eh-pH muestra las zonas de estabilidad: Cu²⁺ predomina en medios ácidos, Cu₂O (óxido cuproso) aparece en torno a pH 4–7 y CuO (óxido cúprico) a pH más alto. En lixiviación con ácido sulfúrico se estabilizan especies cargadas; la remolienda de minerales oxidados busca liberar y exponer esas fases para su disolución con oxidantes.",
-  );
-  add(
-    "fundamentos",
-    "/laboratorio",
-    "Hidrociclones y separación",
-    "El hidrociclón separa partículas por densidad y tamaño: la fracción gruesa/densa sale por apex (underflow) y la fina/liviana por vórtex finder (overflow). Variables clave: diámetro de ciclón, presión de operación, vortex finder y apex; mayor presión → corte más fino y mayor capacidad. Modelados en serie para escalamiento de segunda etapa asimétrica.",
-  );
-  add(
-    "fondecyt",
-    "/proyectos",
-    "FONDECYT N.º 11220582",
-    "FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones conectados en serie, variando vortex finder y apex, con mallado, condiciones de borde y análisis paramétrico para remoción de caolinita ultrafina.",
-  );
+  chunks.push(...editorialChunks());
 
   return chunks;
 }

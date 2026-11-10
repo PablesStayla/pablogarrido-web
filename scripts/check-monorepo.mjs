@@ -32,7 +32,10 @@ for (const p of [
 // El panel privado no debe exponer API pública. Única excepción: el endpoint de
 // mantenimiento usado por Vercel Cron (Bearer CRON_SECRET). Cualquier otra ruta
 // bajo apps/admin/src/app/api es una fuga de superficie no autorizada.
-const ADMIN_API_PERMITIDAS = new Set(["apps/admin/src/app/api/cron/purge-analytics/route.ts"]);
+const ADMIN_API_PERMITIDAS = new Set([
+  "apps/admin/src/app/api/cron/purge-analytics/route.ts",
+  "apps/admin/src/app/api/cron/reindex-assistant/route.ts",
+]);
 function assertAdminApiOnly(rel) {
   for (const entry of readdirSync(path.join(root, rel), { withFileTypes: true })) {
     const child = `${rel}/${entry.name}`;

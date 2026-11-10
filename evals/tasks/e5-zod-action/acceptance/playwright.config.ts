@@ -23,7 +23,12 @@ export default defineConfig({
     // en entornos sin CDN, binario provisto por variable de entorno.
     ...(process.platform === "win32" && !ejecutable ? { channel: "msedge" } : {}),
     ...(ejecutable
-      ? { launchOptions: { executablePath: ejecutable, args: ["--no-sandbox", "--disable-dev-shm-usage"] } }
+      ? {
+          launchOptions: {
+            executablePath: ejecutable,
+            args: ["--no-sandbox", "--disable-dev-shm-usage"],
+          },
+        }
       : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

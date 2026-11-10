@@ -1,7 +1,7 @@
 {
   "id": "e4-unit-test",
   "titulo": "Pruebas unitarias de la semántica trim/no-vacío de los campos de texto",
-  "base_commit": "abb4947ce15c8f480ec0a30058552e8af13ff296",
+  "base_commit": "5e75da315b3abd07d122fa2ff98f47ae30df0427",
   "agente": {
     "tool": "claude",
     "model": "claude-sonnet-4-5",

@@ -3,16 +3,7 @@
 const PUERTO = Number(process.env.ACEPTACION_PORT ?? 3200);
 const BASE = `http://localhost:${PUERTO}`;
 
-const RUTAS = [
-  "/",
-  "/admin/login",
-  "/experiencia",
-  "/admin",
-  "/admin/experiencia",
-  "/admin/educacion",
-  "/admin/habilidades",
-  "/admin/mensajes",
-];
+const RUTAS = ["/admin/login", "/admin", "/admin/mensajes"];
 
 export default async function warmup(): Promise<void> {
   for (const ruta of RUTAS) {

@@ -39,7 +39,7 @@ test temporal débil → ROJO; revertido después.
 
 ## Límites
 
-- El clon parte de `abb4947` (post-PR-2): el motor de evals es visible, los
+- El clon parte de `5e75da3` (main post-PR-64): el motor de evals es visible, los
   archivos de esta tarea no.
 - Un test que solo compruebe `""` exacto no detecta la mutación (`min(1)`
   sigue rechazándolo) y por eso la aceptación lo considera insuficiente: exige

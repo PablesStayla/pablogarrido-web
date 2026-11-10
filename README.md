@@ -97,6 +97,7 @@ pnpm audit --prod --audit-level=high
 | `/api/assistant` | API |
 | `/api/assistant/feedback` | API |
 | `/api/cron/purge-analytics` | API |
+| `/api/cron/reindex-assistant` | API |
 | `/api/health` | API |
 | `/casos/analitica-industrial` | Página |
 | `/cursos` | Página |

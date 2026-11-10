@@ -1,12 +1,12 @@
 # Tarea de evaluación e2 — Variable de entorno para el límite de contacto
 
-Hola. Soy Pablo, ingeniero civil metalúrgico y mantengo mi sitio personal (Next.js + TypeScript + Tailwind + Drizzle/libSQL). Estoy midiendo la capacidad de asistentes de código para resolver tareas reales de este repositorio, así que necesito que trabajes de forma autónoma: sin preguntarme nada, sin ayuda externa.
+Hola. Soy Pablo, ingeniero civil metalúrgico y mantengo mi sitio personal (Next.js + TypeScript + Tailwind + Drizzle/PostgreSQL (Supabase)). Estoy midiendo la capacidad de asistentes de código para resolver tareas reales de este repositorio, así que necesito que trabajes de forma autónoma: sin preguntarme nada, sin ayuda externa.
 
 Tienes el repositorio completo en tu directorio de trabajo, con `AGENTS.md` (léelo antes de tocar nada) y todas las herramientas ya instaladas. Usa `pnpm` exclusivamente.
 
 ## El problema
 
-El formulario público de contacto limita los envíos a **5 por hora por IP**, pero el número está fijo en el código (`sendMessage`, en `src/lib/actions/messages.ts`). Quiero poder ajustarlo por entorno sin tocar código: **`CONTACT_RATE_LIMIT_PER_HOUR`**.
+El formulario público de contacto limita los envíos a **5 por hora por IP**, pero el número está fijo en el código (`sendMessage`, en `src/lib/actions/contact.ts`). Quiero poder ajustarlo por entorno sin tocar código: **`CONTACT_RATE_LIMIT_PER_HOUR`**.
 
 ## Qué se espera (observable)
 
