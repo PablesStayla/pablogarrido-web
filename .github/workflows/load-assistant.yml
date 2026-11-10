@@ -50,6 +50,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Sin esto /api/health (fail-fast sobre `settings`) responde 503 y el job
+      # agota los 180s de espera. Solo 0000: 0001-0003 asumen roles Supabase.
+      - name: Aplicar esquema base (drizzle/0000) a pegm_e2e
+        run: node scripts/apply-base-schema.mjs
+
       - name: Build
         run: pnpm run build
 
