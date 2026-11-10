@@ -8,7 +8,10 @@ import { es } from "@/lib/i18n/es";
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
 export const revalidate = 0;
 export const metadata: Metadata = {
-  alternates: { canonical: "/", languages: { "es-CL": "/", en: "/en" } },
+  alternates: {
+    canonical: "/",
+    languages: { "es-CL": "/", en: "/en", "x-default": "/" },
+  },
 };
 
 export default async function HomePage() {

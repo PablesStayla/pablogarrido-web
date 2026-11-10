@@ -96,3 +96,29 @@ El proyecto está **por encima del estándar de un sitio personal** en seguridad
 2. Minimum Release Age cross-manager reference (pnpm default 1440 min, ignora .npmrc en v11) — https://www.devanshuverma.in/blog/minimum-release-age-package-managers-complete-guide
 
 [1] Ver §3 lente 12 y §5 D5.
+
+---
+
+## Addendum — decisiones del autor y cierre de recomendaciones (2026-11-10)
+
+Tras la revisión del informe, el autor autorizó aplicar sus recomendaciones:
+
+- **D1 (LICENSE)** → **Sin LICENSE**: el repo es privado; todos los derechos
+  reservados implícitamente. `SECURITY.md` sí se añadió (canales y alcance).
+- **D2 (backup sin autenticar)** → **Implementado Encrypt-then-MAC** con openssl
+  (misma herramienta/secreto, sin `gpg` en runner y probado en local): el backup
+  firma el ciphertext con HMAC-SHA256 (`.dump.enc.sha256`); `DEPLOY.md` exige
+  verificar el MAC **antes** de descifrar; `BACKUP_MAC_KEY` opcional como clave
+  separada. Verificado en local: roundtrip encrypt→MAC→verify→decrypt OK y
+  **manipulación de 1 byte → MAC no coincide** (restauración abortada).
+- **D3 (audit informativa)** → **Puerta dura**: `continue-on-error` eliminado en
+  `ci.yml` (jobs build y guards); `README`/`DEPLOY.md` actualizados ("auditoría
+  de producción como puerta, nivel alto").
+- **D4 (x-default hreflang)** → aplicado (portada, `/en`, `sitemap.ts`).
+- **D10 (JSON-LD image 1.7 MB)** → `schema.org/Person.image` apunta ahora a
+  `pablo-garrido-800.jpg` (800×800, JPEG progresivo, **54 KB**, derivado del
+  retrato original con `convert`). Los espejos `public/` ≡ `apps/web/public/`
+  se mantienen idénticos. No se usó la OG dinámica para no perder el Person schema.
+- **D12 (2 moderate dev-only)** → **aceptadas y documentadas**: forzar overrides
+  rompería drizzle-kit/madge; la puerta `--audit-level=high` cubre lo explotable.
+- **D5, D6, D7, D8, D9, D11** → informativas/aceptadas, sin cambios.

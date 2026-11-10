@@ -10,7 +10,7 @@ import { SITE_URL } from "@/lib/site";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { home, cv, projects } = await contentLastModified();
   const courses = await getPublishedCourses();
-  const languages = { "es-CL": SITE_URL, en: `${SITE_URL}/en` };
+  const languages = { "es-CL": SITE_URL, en: `${SITE_URL}/en`, "x-default": SITE_URL };
 
   return [
     { url: SITE_URL, lastModified: home, alternates: { languages } },
