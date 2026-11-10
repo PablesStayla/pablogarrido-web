@@ -109,6 +109,12 @@ export const ENV_DOCS = {
   LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash)",
   LLM_EMBEDDING_MODEL:
     "Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001)",
+  CACHE_REVALIDATE_SECRET:
+    "Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s)",
+  WEB_ORIGIN: "URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin)",
+  UPSTASH_REDIS_REST_URL:
+    "Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres)",
+  UPSTASH_REDIS_REST_TOKEN: "Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL)",
   NEXT_PUBLIC_SENTRY_DSN:
     "DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps",
   SENTRY_AUTH_TOKEN:

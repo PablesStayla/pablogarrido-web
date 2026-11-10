@@ -1,13 +1,14 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import * as t from "@/db/schema";
 import { requireAdminSession } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { bool, idOrThrow, num, str } from "@/lib/form-helpers";
+import { updateTagsWithWebhook } from "@/lib/revalidate-web";
 import { courseSchema, lessonSchema, templateSchema } from "@/lib/validation";
 
 /**
@@ -61,7 +62,7 @@ export async function saveCourse(formData: FormData) {
   }
 
   revalidatePath("/admin/cursos");
-  updateTag("courses");
+  await updateTagsWithWebhook("courses");
   redirect("/admin/cursos?saved=1");
 }
 
@@ -83,7 +84,7 @@ export async function deleteCourse(formData: FormData) {
   });
 
   revalidatePath("/admin/cursos");
-  updateTag("courses");
+  await updateTagsWithWebhook("courses");
   redirect("/admin/cursos?deleted=1");
 }
 
@@ -134,9 +135,8 @@ export async function saveLesson(formData: FormData) {
   }
 
   revalidatePath("/admin/cursos");
-  updateTag("courses");
   revalidatePath(`/admin/cursos/${courseId}`);
-  updateTag("courses");
+  await updateTagsWithWebhook("courses");
   redirect(`/admin/cursos/${courseId}?saved=1`);
 }
 
@@ -160,9 +160,8 @@ export async function deleteLesson(formData: FormData) {
   });
 
   revalidatePath("/admin/cursos");
-  updateTag("courses");
   revalidatePath(`/admin/cursos/${courseId}`);
-  updateTag("courses");
+  await updateTagsWithWebhook("courses");
   redirect(`/admin/cursos/${courseId}?deleted=1`);
 }
 

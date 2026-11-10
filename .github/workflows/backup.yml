@@ -9,8 +9,9 @@ name: Backup semanal (Supabase)
 # Encrypt-then-MAC: el artefacto lleva una firma `.sha256`; verificar SIEMPRE
 # antes de descifrar (ver DEPLOY.md → Backups → Restaurar). AES-256-CBC no
 # aporta integridad por sí mismo; el MAC la aporta.
-# Sin los secretos base el job termina con una advertencia y sin fallar (no rompe la CI).
-# Restauración: ver DEPLOY.md → Backups. Los artefactos cifrados expiran a los 30 días.
+# Sin los secretos base el job FALLA con un error explícito: un respaldo que no
+# corre no es un respaldo. No hay "éxito silencioso". Restauración: ver DEPLOY.md
+# → Backups. Los artefactos cifrados expiran a los 30 días.
 on:
   schedule:
     - cron: "17 5 * * 1"
@@ -31,16 +32,14 @@ jobs:
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           if [ -z "$PRODUCTION_DATABASE_URL" ] || [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
-            echo "::warning::Faltan PRODUCTION_DATABASE_URL y/o BACKUP_ENCRYPTION_KEY; backup omitido. Ver DEPLOY.md → Backups."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Faltan PRODUCTION_DATABASE_URL y/o BACKUP_ENCRYPTION_KEY; backup NO ejecutado. Configurar con: gh secret set PRODUCTION_DATABASE_URL / gh secret set BACKUP_ENCRYPTION_KEY (ver DEPLOY.md → Backups)."
+            exit 1
           fi
 
       - name: Instalar cliente PostgreSQL
-        if: steps.secrets.outputs.skip != 'true'
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: pg_dump cifrado (encrypt-then-MAC)
-        if: steps.secrets.outputs.skip != 'true'
         env:
           PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
@@ -57,7 +56,6 @@ jobs:
           openssl dgst -sha256 -hmac "$mac_key" < "pegm-${stamp}.dump.enc" | sed 's/.*= //' > "pegm-${stamp}.dump.enc.sha256"
 
       - name: Subir artefacto cifrado + firma (30 días)
-        if: steps.secrets.outputs.skip != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pegm-backup-${{ github.run_id }}

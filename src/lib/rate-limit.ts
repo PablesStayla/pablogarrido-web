@@ -4,9 +4,20 @@ import { getDb } from "@/db";
 import { rateLimits } from "@/db/schema";
 
 /**
- * Rate limiting con ventanas fijas en la base de datos (compartido entre
- * instancias serverless). Las claves son HMAC-SHA256: nunca se guardan IPs
- * ni correos en claro.
+ * Rate limiting con ventanas fijas. Dos backends:
+ *
+ * 1. **Upstash Redis (REST)** — cuando `UPSTASH_REDIS_REST_URL` y
+ *    `UPSTASH_REDIS_REST_TOKEN` están definidas. Estado externo al proceso
+ *    (enterprise: el límite sobrevive caídas de la BD y escala horizontal
+ *    sin acoplarse a pg). Ventanas fijas por bucket `rl:{clave}:{ventana}`
+ *    con INCR + EXPIRE NX (atómico en Redis, autolimpiezo por TTL).
+ * 2. **PostgreSQL** — respaldo por defecto (tabla `rate_limits`, upsert con
+ *    RETURNING). Compartido entre instancias serverless igual que antes.
+ *
+ * Si Upstash falla en caliente, se cae a Postgres con un warning: una
+ * caída del limitador nunca derriba al sitio (los llamantes, además,
+ * tienen su propio try/catch fail-open). Las claves son HMAC-SHA256:
+ * nunca se guardan IPs ni correos en claro.
  */
 
 export function rateLimitKey(scope: string, value: string): string {
@@ -25,15 +36,75 @@ export function clientIp(header: { get(name: string): string | null }): string {
   return header.get("x-real-ip")?.trim() || "desconocida";
 }
 
+function upstashConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  return { url: url.replace(/\/+$/, ""), token };
+}
+
+type UpstashResult = { result?: unknown; error?: string };
+
+/** POST /pipeline de Upstash (una sola ida y vuelta para varios comandos). */
+async function upstashPipeline(commands: Array<Array<string | number>>): Promise<UpstashResult[]> {
+  const cfg = upstashConfig();
+  if (!cfg) throw new Error("upstash no configurado");
+  const res = await fetch(`${cfg.url}/pipeline`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${cfg.token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(commands),
+    cache: "no-store",
+    signal: AbortSignal.timeout(3_000),
+  });
+  if (!res.ok) throw new Error(`upstash HTTP ${res.status}`);
+  const out = (await res.json()) as UpstashResult[];
+  if (!Array.isArray(out)) throw new Error("upstash: respuesta inesperada");
+  return out;
+}
+
+/** Ventana fija por bucket temporal: INCR + EXPIRE NX (solo el primero fija TTL). */
+async function consumeUpstash(key: string, limit: number, windowMs: number): Promise<boolean> {
+  const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
+  const bucket = `rl:${key}:${Math.floor(Date.now() / windowMs)}`;
+  const [incr, expire] = await upstashPipeline([
+    ["INCR", bucket],
+    ["EXPIRE", bucket, windowSec, "NX"],
+  ]);
+  if (incr?.error) throw new Error(`upstash INCR: ${incr.error}`);
+  if (expire?.error) throw new Error(`upstash EXPIRE: ${expire.error}`);
+  const count = Number(incr?.result ?? 1);
+  return count <= limit;
+}
+
 /**
- * Consume un intento. Devuelve true si está permitido.
- * Upsert atómico con `RETURNING`: la ventana se resetea sola al cambiar.
+ * Consume un intento vía Upstash con caída a Postgres si Upstash falla.
  */
 export async function consumeRateLimit(
   key: string,
   limit: number,
   windowMs: number,
 ): Promise<boolean> {
+  if (upstashConfig()) {
+    try {
+      return await consumeUpstash(key, limit, windowMs);
+    } catch (error) {
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          msg: "rate-limit: Upstash falló; se usa Postgres",
+          err: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+  }
+  return consumePostgres(key, limit, windowMs);
+}
+
+/** Backend Postgres (tabla `rate_limits`, upsert con RETURNING). */
+async function consumePostgres(key: string, limit: number, windowMs: number): Promise<boolean> {
   const db = await getDb();
   const now = Date.now();
   const windowStart = now - (now % windowMs);
@@ -60,8 +131,37 @@ export async function consumeRateLimit(
   return count <= limit;
 }
 
-/** Limpia el contador (p. ej. tras un login exitoso). */
+/** Limpieza best-effort de buckets Upstash de un ámbito (SCAN + DEL, máx. 3 pasadas). */
+async function resetUpstashBuckets(key: string): Promise<void> {
+  try {
+    let cursor = "0";
+    for (let round = 0; round < 3; round += 1) {
+      const [scan] = await upstashPipeline([
+        ["SCAN", cursor, "MATCH", `rl:${key}:*`, "COUNT", 100],
+      ]);
+      if (scan?.error) throw new Error(`upstash SCAN: ${scan.error}`);
+      const [next, keys] = (scan?.result as [string, string[]]) ?? ["0", []];
+      cursor = String(next);
+      if (keys?.length) {
+        await upstashPipeline(keys.map((bucket) => ["DEL", bucket]));
+      }
+      if (cursor === "0") return;
+    }
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        msg: "rate-limit: no se pudieron limpiar los buckets Upstash (best-effort)",
+        err: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  }
+}
+
+/** Limpia el contador (p. ej. tras un login exitoso). Postgres + Upstash (best-effort). */
 export async function resetRateLimit(key: string): Promise<void> {
   const db = await getDb();
   await db.delete(rateLimits).where(eq(rateLimits.key, key));
+
+  if (upstashConfig()) await resetUpstashBuckets(key);
 }

@@ -189,12 +189,14 @@ export const courses = pgTable(
   (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
 );
 
-/** Lecciones de un curso: capítulos ordenables que forman el lector (sin FK por convención). */
+/** Lecciones de un curso: capítulos ordenables del lector (FK real; borrado en cascada con el curso). */
 export const lessons = pgTable(
   "lessons",
   {
     id: serial("id").primaryKey(),
-    courseId: integer("course_id").notNull(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
