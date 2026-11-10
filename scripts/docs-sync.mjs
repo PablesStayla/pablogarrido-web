@@ -97,6 +97,8 @@ export const ENV_DOCS = {
   ADMIN_EMAIL: "Correo administrador inicial; solo el proyecto admin",
   ADMIN_PASSWORD: "Contraseña administrador inicial; solo el proyecto admin",
   RATE_LIMIT_SECRET: "Clave HMAC para rate-limit público; nunca publicar",
+  CONTACT_RATE_LIMIT_PER_HOUR:
+    "Límite por hora de mensajes del formulario de contacto por IP (opcional; entero ≥ 1, defecto 5)",
   NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
   NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
   ADMIN_TOTP_SECRET:

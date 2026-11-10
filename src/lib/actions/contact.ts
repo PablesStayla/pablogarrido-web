@@ -3,7 +3,12 @@
 import { headers } from "next/headers";
 import { getDb } from "@/db";
 import { messages } from "@/db/schema";
-import { clientIp, consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
+import {
+  clientIp,
+  consumeRateLimit,
+  contactRateLimitPerHour,
+  rateLimitKey,
+} from "@/lib/rate-limit";
 import { contactSchema } from "@/lib/validation";
 
 /** Public endpoint: creates messages, never reads or changes their status. */
@@ -27,11 +32,11 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
 
   const { name, email, body } = parsed.data;
 
-  // 5 envíos / hora por IP (después del honeypot: los bots no consumen).
+  // Límite por hora por IP configurable vía CONTACT_RATE_LIMIT_PER_HOUR (defecto: 5).
   const headerList = await headers();
   const allowed = await consumeRateLimit(
     rateLimitKey("contact", clientIp(headerList)),
-    5,
+    contactRateLimitPerHour(),
     60 * 60 * 1000,
   );
   if (!allowed) {
