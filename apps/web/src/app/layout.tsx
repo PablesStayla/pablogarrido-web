@@ -72,7 +72,7 @@ async function structuredData() {
           addressCountry: "CL",
         },
         sameAs: [settings.linkedin, settings.github].filter(Boolean),
-        image: `${SITE_URL}/pablo-garrido-sin-reflejo.png`,
+        image: `${SITE_URL}/pablo-garrido-800.jpg`,
         alumniOf: { "@type": "CollegeOrUniversity", name: "Universidad de Concepción" },
         knowsAbout: [
           "Ingeniería metalúrgica",
