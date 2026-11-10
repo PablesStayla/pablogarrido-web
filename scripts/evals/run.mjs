@@ -158,7 +158,7 @@ export function parseClaudeOutput(stdout) {
     tokensSalida: Number.isInteger(usage.output_tokens) ? usage.output_tokens : null,
     costoUsd: typeof json.total_cost_usd === "number" ? json.total_cost_usd : null,
     detenidoPor,
-    completion: json.subtype === "success",
+    completion: json.subtype === "success" && !json.is_error,
   };
 }
 
@@ -202,6 +202,7 @@ export function computeEstado({ corrida, salida, gates, aceptacion }) {
   const hayInfra = motivosFallidos.some((motivo) => motivo === "spawn" || motivo === "signal");
   if (corrida.error || hayInfra) return "infrastructure_error";
   if (corrida.timedOut || motivosFallidos.includes("timeout")) return "timeout";
+  if (salida.detenidoPor === "error") return "infrastructure_error";
   if (salida.detenidoPor === "presupuesto") return "budget_exceeded";
   if (!salida.completion) return "incomplete";
   if (gates.length === 0 || aceptacion.comandos.length === 0) return "not_executed";
@@ -653,10 +654,22 @@ function reanudacionesDe(flags) {
   return flags.reanudaciones ?? (flags.resume ? 1 : 0);
 }
 
-function notasDe(corrida, salida) {
-  return salida.json === null && corrida.stdout.trim() !== ""
-    ? "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia"
-    : "";
+export function debeOmitirVerificacion({ corrida, detenidoPor }) {
+  return Boolean(corrida?.error || detenidoPor === "error");
+}
+
+export function notasDe(corrida, salida) {
+  if (salida.json === null && corrida.stdout.trim() !== "") {
+    return "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia";
+  }
+  if (salida.detenidoPor === "error") {
+    const codigo =
+      typeof salida.json?.api_error_code === "string" ? salida.json.api_error_code : null;
+    const detalle = typeof salida.json?.result === "string" ? tail(salida.json.result, 300) : "";
+    const prefijo = codigo ? `error del CLI/API (${codigo})` : "error del CLI/API";
+    return detalle ? `${prefijo}: ${detalle}` : prefijo;
+  }
+  return "";
 }
 
 async function modoRun(flags) {
@@ -705,13 +718,25 @@ async function modoRun(flags) {
 
   const diff = await capturarDiff(clon, entorno);
   log(`diff: ${diff.archivos} archivos, +${diff.inserciones}/−${diff.eliminaciones}`);
-  const gates = await correrComandos({
-    comandos: tarea.gates,
-    cwd: clon,
-    env: entorno,
-    timeoutMs: TIMEOUT_GATE_MS,
-  });
-  const aceptacion = await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
+  const omitirVerificacion = debeOmitirVerificacion({ corrida, detenidoPor });
+  if (omitirVerificacion) {
+    log("error de CLI/infraestructura detectado: se omiten gates y aceptación");
+  }
+  const gates = omitirVerificacion
+    ? []
+    : await correrComandos({
+        comandos: tarea.gates,
+        cwd: clon,
+        env: entorno,
+        timeoutMs: TIMEOUT_GATE_MS,
+      });
+  const aceptacion = omitirVerificacion
+    ? {
+        pass: false,
+        detalle: "omitida por error de CLI/API o infraestructura del agente",
+        comandos: [],
+      }
+    : await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
   const reanudaciones = reanudacionesDe(flags);
   const nivel = computeLevel({
     aceptacionPass: aceptacion.pass,

@@ -9,7 +9,9 @@ import {
   computeEstado,
   computeLevel,
   construirLanzamiento,
+  debeOmitirVerificacion,
   inyectarAceptacion,
+  notasDe,
   parseClaudeOutput,
   parseComando,
   parseFlags,
@@ -186,6 +188,18 @@ describe("parseClaudeOutput", () => {
     expect(presupuesto.completion).toBe(false);
     const error = parseClaudeOutput(JSON.stringify({ is_error: true }));
     expect(error.detenidoPor).toBe("error");
+    expect(error.completion).toBe(false);
+    const errorApi = parseClaudeOutput(
+      JSON.stringify({
+        subtype: "success",
+        is_error: true,
+        api_error_status: 403,
+        api_error_code: "oauth_not_allowed_for_organization",
+        result: "Your organization has disabled Claude subscription access",
+      }),
+    );
+    expect(errorApi.detenidoPor).toBe("error");
+    expect(errorApi.completion).toBe(false);
   });
 
   it("tolera líneas de aviso antes del JSON y JSON multilínea", () => {
@@ -322,10 +336,18 @@ describe("computeEstado", () => {
     );
   });
 
-  it("infrastructure_error: error de spawn o señal en cualquier comando", () => {
+  it("infrastructure_error: error de spawn, señal o error CLI/API del agente", () => {
     expect(computeEstado({ ...base(), corrida: { error: "ENOENT", timedOut: false } })).toBe(
       "infrastructure_error",
     );
+    expect(
+      computeEstado({
+        ...base(),
+        salida: { detenidoPor: "error", completion: false },
+        gates: [],
+        aceptacion: { pass: false, comandos: [] },
+      }),
+    ).toBe("infrastructure_error");
     expect(computeEstado({ ...base(), gates: [gateFallido("spawn")] })).toBe(
       "infrastructure_error",
     );
@@ -335,6 +357,33 @@ describe("computeEstado", () => {
         aceptacion: { pass: false, comandos: [{ exit_code: null, motivo: "signal" }] },
       }),
     ).toBe("infrastructure_error");
+  });
+
+  it("omite verificación solo en error CLI/API o fallo de arranque del runner", () => {
+    expect(debeOmitirVerificacion({ corrida: { error: "ENOENT" }, detenidoPor: null })).toBe(true);
+    expect(debeOmitirVerificacion({ corrida: { error: null }, detenidoPor: "error" })).toBe(true);
+    expect(debeOmitirVerificacion({ corrida: { error: null }, detenidoPor: "presupuesto" })).toBe(
+      false,
+    );
+    expect(debeOmitirVerificacion({ corrida: { error: null }, detenidoPor: null })).toBe(false);
+  });
+
+  it("notasDe resume el error CLI/API y conserva el aviso de JSON inválido", () => {
+    expect(
+      notasDe(
+        { stdout: "{}" },
+        {
+          detenidoPor: "error",
+          json: {
+            api_error_code: "oauth_not_allowed_for_organization",
+            result: "OAuth disabled",
+          },
+        },
+      ),
+    ).toContain("oauth_not_allowed_for_organization");
+    expect(notasDe({ stdout: "no es json" }, { detenidoPor: null, json: null })).toMatch(
+      /no pudo interpretarse/,
+    );
   });
 
   it("precedencia: infraestructura > timeout > presupuesto", () => {
