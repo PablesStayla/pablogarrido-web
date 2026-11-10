@@ -249,6 +249,36 @@ HAVING count(*) > 1;
 - **Con duplicados** → deduplicar primero (conservar el más reciente con
   `max(id)`), verificar de nuevo el preflight y solo entonces migrar.
 
+### Reingesta automática del corpus (cron del panel admin)
+
+Además del comando manual, el panel admin reingasta el corpus **a diario**
+(06:37 UTC, `apps/admin/vercel.json`) vía `/api/cron/reindex-assistant`:
+
+- Lee **lo publicado en la BD**: `settings`, experiencia, educación, proyectos,
+  skills, idiomas, certificaciones y cursos/plantillas `published` (merge por
+  slug con las semillas: un draft con el mismo slug oculta la semilla; las
+  semillas publicadas ausentes de la BD se conservan como catálogo).
+- Fallback por sección a las semillas estáticas si la tabla está vacía
+  (mismo criterio que el sitio público).
+- Requiere en el proyecto **admin** de Vercel: `CRON_SECRET` (obligatorio),
+  `LLM_API_KEY` y `DATABASE_URL` (ya existente), y opcionalmente
+  `LLM_BASE_URL`/`LLM_EMBEDDING_MODEL`. Sin `LLM_API_KEY` responde 503 con
+  instrucciones y no toca nada.
+- Mismo patrón que `/api/cron/purge-analytics`: Bearer comparado en tiempo
+  constante; el proxy del panel no cubre `/api`, la defensa es el secreto.
+- Forzar una reingesta manual:
+
+  ```bash
+  curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+    https://pablogarrido-admin.vercel.app/api/cron/reindex-assistant
+  ```
+
+- Si tu plan de Vercel limita los cron (granulosidad diaria), ajusta el
+  horario en `apps/admin/vercel.json`; no es necesario sincronizarlo con el
+  cron de purga.
+- La alternativa manual equivalente sigue siendo `pnpm ingest:assistant`
+  (desde 2026-11-10 usa la BD por defecto; `--static` reproduce el modo anterior).
+
 ## Sentry (opcional)
 
 > 2026-11-07: esta sección revierte la decisión del 16-10-2026 ("Sentry: no,

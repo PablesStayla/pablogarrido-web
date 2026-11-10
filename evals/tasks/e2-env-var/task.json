@@ -1,7 +1,7 @@
 {
   "id": "e2-env-var",
   "titulo": "Hacer configurable el límite del formulario de contacto (variable de entorno)",
-  "base_commit": "abb4947ce15c8f480ec0a30058552e8af13ff296",
+  "base_commit": "5e75da315b3abd07d122fa2ff98f47ae30df0427",
   "agente": {
     "tool": "claude",
     "model": "claude-sonnet-4-5",

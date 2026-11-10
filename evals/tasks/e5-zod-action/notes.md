@@ -2,7 +2,7 @@
 
 ## Defecto (por qué es una tarea real)
 
-En la base `abb4947`, `toggleMessageRead` hace `Number(formData.get("id"))` y
+En la base `5e75da3`, `toggleMessageRead` hace `Number(formData.get("id"))` y
 `if (!id) redirect("/admin/mensajes")`: un id dañado (`"abc"` → `NaN`, o `0`)
 produce una redirección **idéntica a la del camino feliz**, sin error y sin
 tocar la BD — fallo silencioso. `deleteMessage` tiene el mismo patrón con
@@ -43,7 +43,7 @@ comportamiento del formulario.
 
 ## Límites
 
-- El clon parte de `abb4947` (post-PR-2): el motor de evals es visible para el
+- El clon parte de `5e75da3` (main post-PR-64): el motor de evals es visible para el
   agente, pero los archivos de `evals/tasks/` de PR-3 no existen en esa base,
   así que la aceptación permanece oculta.
 - La detección del test unitario exige al menos un `src/**/*.test.ts`

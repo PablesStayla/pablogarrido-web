@@ -4,32 +4,37 @@
 //
 // Además: la solución debe traer pruebas unitarias del esquema (se detectan
 // como archivos src/**/*.test.ts nuevos o modificados y se ejecutan).
-import { createClient } from "@libsql/client";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { Pool } from "pg";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@pablo.cl";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "admin1234";
 
 const raiz = process.cwd();
-if (!fs.existsSync(path.join(raiz, "data"))) {
+const url =
+  process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e";
+const parsed = new URL(url);
+if (!["localhost", "127.0.0.1"].includes(parsed.hostname) || parsed.pathname !== "/pegm_e2e") {
+  throw new Error("La aceptación solo puede operar sobre la BD local pegm_e2e.");
+}
+if (!fs.existsSync(path.join(raiz, "apps", "admin"))) {
   throw new Error(
-    `El cwd de la aceptación debe ser la raíz del clon; no existe ${path.join(raiz, "data")}.`,
+    `El cwd de la aceptación debe ser la raíz del clon; no existe ${path.join(raiz, "apps", "admin")}.`,
   );
 }
 
-type ValorSql = string | number | null;
+const pool = new Pool({ connectionString: url, max: 1 });
 
-const client = createClient({ url: "file:./data/acceptance.db" });
-
-async function filas(sql: string, args: ValorSql[] = []): Promise<Record<string, unknown>[]> {
+async function filas(sql: string, args: unknown[] = []): Promise<Record<string, unknown>[]> {
   let ultimo: unknown = null;
   for (let intento = 1; intento <= 5; intento += 1) {
     try {
-      const resultado = await client.execute({ sql, args });
-      return resultado.rows as unknown as Record<string, unknown>[];
+      const resultado = await pool.query(sql, args as never[]);
+      return resultado.rows as Record<string, unknown>[];
     } catch (error) {
       ultimo = error;
       await new Promise((resolver) => setTimeout(resolver, 400 * intento));
@@ -66,17 +71,18 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
   try {
     await login(page);
 
-    await filas(
-      "INSERT INTO messages (name, email, body, read, created_at) VALUES (?, ?, ?, 0, ?)",
-      [nombre, "eval@example.com", "Mensaje insertado por la aceptación e5.", Date.now()],
-    );
-    const insertado = await filas("SELECT id FROM messages WHERE name = ?", [nombre]);
+    await filas("INSERT INTO messages (name, email, body) VALUES ($1, $2, $3)", [
+      nombre,
+      "eval@example.com",
+      "Mensaje insertado por la aceptación e5.",
+    ]);
+    const insertado = await filas("SELECT id FROM messages WHERE name = $1", [nombre]);
     expect(insertado.length, "la fila de prueba debe quedar insertada").toBe(1);
     const idMensaje = Number(insertado[0].id);
 
-    const leerRead = async (): Promise<number> => {
-      const fila = await filas("SELECT read FROM messages WHERE id = ?", [idMensaje]);
-      return Number(fila[0]?.read ?? -1);
+    const leerRead = async (): Promise<boolean | null> => {
+      const fila = await filas("SELECT read FROM messages WHERE id = $1", [idMensaje]);
+      return fila[0] === undefined ? null : Boolean(fila[0].read);
     };
 
     await appReady(page, "/admin/mensajes");
@@ -89,13 +95,13 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
     await formToggle.locator('button[type="submit"]').click();
     await page.waitForURL(/[?&]error=invalid/, { timeout: 20_000 });
     await expect(articulo).toBeVisible();
-    expect(await leerRead(), 'con id inválido "abc" la acción no debe tocar la BD').toBe(0);
+    expect(await leerRead(), 'con id inválido "abc" la acción no debe tocar la BD').toBe(false);
 
     // 2) Toggle con id cero: también inválido.
     await manipularId(formToggle, "0");
     await formToggle.locator('button[type="submit"]').click();
     await page.waitForURL(/[?&]error=invalid/, { timeout: 20_000 });
-    expect(await leerRead(), 'con id inválido "0" la acción no debe tocar la BD').toBe(0);
+    expect(await leerRead(), 'con id inválido "0" la acción no debe tocar la BD').toBe(false);
 
     // 3) Camino feliz del toggle: alterna el estado.
     await manipularId(formToggle, String(idMensaje));
@@ -104,7 +110,7 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
     expect(new URL(page.url()).search, "el camino feliz redirige a /admin/mensajes sin query").toBe(
       "",
     );
-    expect(await leerRead(), "con id válido el mensaje queda marcado como leído").toBe(1);
+    expect(await leerRead(), "con id válido el mensaje queda marcado como leído").toBe(true);
 
     // 4) Delete con id inválido: no debe borrar nada.
     await page.evaluate(() => {
@@ -114,7 +120,7 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
     await manipularId(formEliminar, "abc");
     await formEliminar.locator('button[type="submit"]').click();
     await page.waitForURL(/[?&]error=invalid/, { timeout: 20_000 });
-    const trasInvalido = await filas("SELECT COUNT(*) AS n FROM messages WHERE id = ?", [
+    const trasInvalido = await filas("SELECT COUNT(*)::int AS n FROM messages WHERE id = $1", [
       idMensaje,
     ]);
     expect(Number(trasInvalido[0].n), "con id inválido la acción no debe eliminar").toBe(1);
@@ -126,7 +132,9 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
     await manipularId(formEliminar, String(idMensaje));
     await formEliminar.locator('button[type="submit"]').click();
     await expect(articulo, "el mensaje eliminado debe desaparecer de la bandeja").toHaveCount(0);
-    const restantes = await filas("SELECT COUNT(*) AS n FROM messages WHERE id = ?", [idMensaje]);
+    const restantes = await filas("SELECT COUNT(*)::int AS n FROM messages WHERE id = $1", [
+      idMensaje,
+    ]);
     expect(Number(restantes[0].n), "con id válido el mensaje debe eliminarse").toBe(0);
 
     // 6) La solución debe traer pruebas unitarias del esquema, en verde.
@@ -138,10 +146,7 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
       .split("\n")
       .filter(Boolean)
       .map((linea) => {
-        const crudo = linea
-          .slice(3)
-          .trim()
-          .replace(/^"|"$/g, "");
+        const crudo = linea.slice(3).trim().replace(/^"|"$/g, "");
         const ruta = crudo.includes(" -> ") ? crudo.split(" -> ")[1] : crudo;
         return ruta.replaceAll("\\", "/");
       })
@@ -165,6 +170,6 @@ test("e5: id inválido se rechaza sin tocar la BD y el camino feliz sigue intact
 
     console.log(`[e5] OK — mensaje ${idMensaje} (${nombre}); tests: ${archivos.join(", ")}`);
   } finally {
-    await client.close();
+    await pool.end();
   }
 });
