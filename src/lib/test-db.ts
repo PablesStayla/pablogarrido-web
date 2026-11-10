@@ -30,10 +30,17 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
 
   const pool = new Pool({ connectionString: url, max: 1, options: `-c search_path=${schemaName}` });
   try {
+    // 0004 (drizzle-kit) califica el FK como "public"."courses" — correcto en
+    // Supabase (producción), pero aquí las tablas viven en el esquema aislado
+    // test_<uuid> vía search_path; reescribimos a referencia sin calificar.
     const root = path.join(process.cwd(), "drizzle");
-    const sources = ["0000_supabase_postgres.sql", "0004_lessons_course_fk.sql"].map((file) =>
-      readFileSync(path.join(root, file), "utf8"),
-    );
+    const base = readFileSync(path.join(root, "0000_supabase_postgres.sql"), "utf8");
+    const fkSource = readFileSync(path.join(root, "0004_lessons_course_fk.sql"), "utf8");
+    const PUBLIC_REF = '"public"."courses"';
+    if (!fkSource.includes(PUBLIC_REF)) {
+      throw new Error(`0004 no contiene ${PUBLIC_REF}; ajustar el fixture test-db.ts`);
+    }
+    const sources = [base, fkSource.replaceAll(PUBLIC_REF, '"courses"')];
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
