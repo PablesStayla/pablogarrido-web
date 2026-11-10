@@ -284,7 +284,8 @@ Más comandos del proyecto:
 `.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
 Ubuntu (Node 24, lockfile congelado de pnpm):
 
-- **build**: auditoría de dependencias (informativa), lint (Biome; incluye la puerta de
+- **build**: auditoría de dependencias de producción como puerta dura (nivel alto;
+  `pnpm audit --prod --audit-level=high`, desde 2026-11-10), lint (Biome; incluye la puerta de
   complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
   ausencia de importaciones circulares (`madge --circular`), duplicación de código
   ≤ 1 % con clones de ≥ 30 líneas (jscpd), documentación viva (`docs:check`),
@@ -297,7 +298,7 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
   `critical`.
 - **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
   (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
-  dependencias de producción (informativa, nivel alto).
+  dependencias de producción (puerta dura, nivel alto).
 
 El suelo de cobertura y los umbrales de duplicación son suelos, no metas: solo
 pueden subir (levantarlos en un PR es bienvenido; bajarlos requiere justificar
