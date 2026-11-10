@@ -61,10 +61,9 @@ function assertIdentical(directory, targetDirectory) {
     }
   }
 }
-assertIdentical("drizzle", "apps/web/drizzle");
-assertIdentical("drizzle", "apps/admin/drizzle");
+// Migraciones vive solo en la raíz: el admin y la web comparten el mismo esquema.
 assertIdentical("public", "apps/web/public");
 const publicContact = readFileSync(path.join(root, "src/lib/actions/contact.ts"), "utf8");
 if (/requireAdminSession|toggleMessageRead|deleteMessage/.test(publicContact))
   fail("acción pública incluye funciones privadas");
-console.log("[split] web y admin aislados; migraciones y activos sincronizados.");
+console.log("[split] web y admin aislados; activos públicos web sincronizados.");

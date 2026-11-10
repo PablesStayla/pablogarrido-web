@@ -5,7 +5,7 @@ credenciales rotadas; la vista previa se eliminó en la rotación. El proyecto a
 se renombró a `pablogarrido-admin` (aliases: `pablogarrido-admin.vercel.app`,
 heredado `pegm-admin.vercel.app`); la web sigue en `pablogarrido.vercel.app`.
 Las variables compartidas `POSTGRES_*` se eliminaron del equipo (cada proyecto tiene
-su propia `DATABASE_URL`). CI en Node 24 con auditoría informativa y cobertura v8.
+su propia `DATABASE_URL`). CI en Node 24 con auditoría de producción como puerta (nivel alto) y cobertura v8.
 Sesiones del panel invalidadas una vez por el renombrado a `__Host-pk_session`.
 Pendientes de activación (responsable): `ADMIN_TOTP_SECRET` (MFA manual), secrets de
 GitHub para el backup (`PRODUCTION_DATABASE_URL`, `BACKUP_ENCRYPTION_KEY`); la purga
@@ -150,29 +150,49 @@ retención vive en `src/lib/purge-analytics.ts` y tiene tests de integración en
 
 1. `pg_dump -Fc` de producción (con `PRODUCTION_DATABASE_URL`; Session pooler :5432
    con `?sslmode=require`).
-2. Cifra el volcado con AES-256-CBC + pbkdf2 (`openssl`), clave `BACKUP_ENCRYPTION_KEY`.
-3. Sube `pegm-<fecha>.dump.enc` como artefacto de GitHub Actions (retención 30 días).
+2. Cifra el volcado con AES-256-CBC + pbkdf2 (`openssl`, `-md sha256`, 100.000
+   iteraciones, clave `BACKUP_ENCRYPTION_KEY`).
+3. **Encrypt-then-MAC**: firma el ciphertext con HMAC-SHA256 y guarda la firma en
+   `pegm-<fecha>.dump.enc.sha256` (hex, sobre el fichero cifrado; sin nombre de
+   fichero ni etiqueta). Clave `BACKUP_MAC_KEY` si existe, o `BACKUP_ENCRYPTION_KEY`
+   si no. AES-256-CBC por sí solo no garantiza integridad; el MAC la garantiza.
+4. Sube `pegm-<fecha>.dump.enc` **y** `pegm-<fecha>.dump.enc.sha256` como artefacto
+   de GitHub Actions (retención 30 días).
 
 El responsable debe crear una sola vez los secrets:
 
 ```bash
 gh secret set PRODUCTION_DATABASE_URL --repo PablesStayla/pablogarrido-web
 gh secret set BACKUP_ENCRYPTION_KEY --repo PablesStayla/pablogarrido-web  # openssl rand -base64 32
+# opcional (recomendado si quieres separar claves):
+gh secret set BACKUP_MAC_KEY --repo PablesStayla/pablogarrido-web          # openssl rand -base64 32
 ```
 
-Sin ambos secrets el workflow no vuelca nada y lo declara en el log. Los artefactos
-caducan a los 30 días: para retención larga, descargar y custodiar el `.dump.enc`
-(sigue cifrado) en almacenamiento propio. **No es recuperación puntual en el tiempo
+Sin los secretos base el workflow no vuelca nada y lo declara en el log. Los artefactos
+caducan a los 30 días: para retención larga, descargar y custodiar el par
+`.dump.enc` + `.dump.enc.sha256` (siguen cifrados) en almacenamiento propio. **No es recuperación puntual en el tiempo
 (PITR)**: es un volcado restaurable; Supabase PITR exige plan superior.
 
 ### Restaurar
 
+**Verificar el MAC siempre, antes de descifrar.** Si la firma no coincide, el
+volcado está corrupto o manipulado: descartarlo y tomar el del lunes anterior.
+
 ```bash
 unset PGPASSWORD
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:BACKUP_ENCRYPTION_KEY \
+# 1) verificar integridad (falla => no continuar)
+mac_key="${BACKUP_MAC_KEY:-$BACKUP_ENCRYPTION_KEY}"
+test "$(openssl dgst -sha256 -hmac "$mac_key" < pegm-YYYY-MM-DD.dump.enc | sed 's/.*= //')" = "$(cat pegm-YYYY-MM-DD.dump.enc.sha256)" \
+  && echo "MAC OK" || { echo "MAC NO COINCIDE — abortar"; exit 1; }
+# 2) descifrar
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -pass env:BACKUP_ENCRYPTION_KEY \
   -in pegm-YYYY-MM-DD.dump.enc -out pegm.dump
+# 3) restaurar
 pg_restore --no-owner --no-privileges --dbname "$DATABASE_URL_DESTINO" pegm.dump
 ```
+
+Artefactos anteriores a 2026-11 no llevan `.sha256` (eran AES-256-CBC sin firmar):
+descifrarlos directamente con `openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass env:BACKUP_ENCRYPTION_KEY`, comprobando a ojo el tamaño/salida del `pg_restore --list`.
 
 Probar siempre la restauración sobre una base vaciada de ensayo antes de tocar
 cualquier entorno real, y verificar conteos de filas (`analytics_events`, `projects`,
@@ -208,6 +228,26 @@ con citas de ruta:
 
 Sin estos pasos, o si falla cualquier parte del RAG, el asistente responde igual:
 primero LLM solo con brief; si no hay clave o el LLM falla, recuperación local.
+
+### Antes de aplicar 0003 (índice único `assistant_chunks`)
+
+`drizzle/0003_assistant_chunks_kind_locator_title_idx.sql` hace
+`DROP INDEX assistant_chunks_kind_locator_idx` y luego
+`CREATE UNIQUE INDEX … (kind,locator,title)`. Drizzle Kit aplica sentencia por
+sentencia **sin transacción global**: si existen filas duplicadas, el `CREATE`
+fallará después de que el `DROP` ya se haya ejecutado y la tabla se quedaría
+sin índice. Preflight obligatorio contra producción:
+
+```sql
+SELECT kind, locator, title, count(*)
+FROM assistant_chunks
+GROUP BY 1, 2, 3
+HAVING count(*) > 1;
+```
+
+- **Sin filas** → aplicar con `DATABASE_MIGRATION_URL=postgresql://… pnpm exec drizzle-kit migrate`.
+- **Con duplicados** → deduplicar primero (conservar el más reciente con
+  `max(id)`), verificar de nuevo el preflight y solo entonces migrar.
 
 ## Sentry (opcional)
 

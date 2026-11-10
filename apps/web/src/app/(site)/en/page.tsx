@@ -10,7 +10,10 @@ export const metadata: Metadata = {
   title: { absolute: "Pablo Garrido — Metallurgical Engineer | CFD & Data Analytics" },
   description:
     "Metallurgical Engineer from Universidad de Concepción. Experimental research at CODELCO, CFD in OpenFOAM and ANSYS Fluent, process simulation and data analytics.",
-  alternates: { canonical: "/en", languages: { "es-CL": "/", en: "/en" } },
+  alternates: {
+    canonical: "/en",
+    languages: { "es-CL": "/", en: "/en", "x-default": "/" },
+  },
   openGraph: {
     locale: "en_US",
     url: "/en",

@@ -51,10 +51,14 @@ El estándar para aprobar cambios de frontend, backend, privacidad, seguridad,
 rendimiento, analítica, documentación y despliegue está en
 [docs/calidad-integral.md](docs/calidad-integral.md).
 
-Validación local del 28 de octubre de 2026: pruebas unitarias, 46 E2E con dos
-apps y PostgreSQL local, builds independientes, 7 pruebas Python, lint, tipos,
-guardas, documentación y auditoría de producción. Esto no atribuye un resultado
-a CI remoto ni una puntuación de Lighthouse sin ejecutarlos.
+Validación del 10 de noviembre de 2026 (rama de auditoría, fusionada en `main`):
+builds independientes web y panel verdes; tipos limpios en ambos; lint y guardas
+(check:split, docs:check) verdes; pruebas unitarias y de BD 350/350 con PostgreSQL
+local (326 pasan y 24 se omiten con `describe.skipIf` sin `TEST_DATABASE_URL`);
+57 tests E2E en 15 archivos Playwright (no ejecutados en este entorno; los corre
+el job `e2e` de CI, incluida la auditoría axe de accesibilidad); 7 pruebas Python;
+`pnpm audit --prod --audit-level=high` → 0 vulnerabilidades. Esto no atribuye un
+resultado a CI remoto ni una puntuación de Lighthouse sin ejecutarlos.
 
 ```bash
 # Comprobaciones locales; no equivalen a pruebas ya ejecutadas
@@ -265,6 +269,7 @@ Más comandos del proyecto:
 - Server Actions de administración validan la sesión en cada llamada y dejan
   registro en la auditoría. Next.js valida el origen de las acciones (anti-CSRF).
 - Formulario de contacto: validación server-side + honeypot anti-bots.
+- Cómo reportar vulnerabilidades: [SECURITY.md](./SECURITY.md).
 - **Despliegue (Vercel + Supabase)**: guía completa paso a paso en
   **[DEPLOY.md](./DEPLOY.md)** (~15 min, costo $0 con free tiers). Incluye:
   - `AUTH_SECRET` es **obligatoria** en producción (el sitio falla a propósito si falta).
@@ -279,12 +284,13 @@ Más comandos del proyecto:
 `.github/workflows/ci.yml` ejecuta en cada push y pull request tres jobs en
 Ubuntu (Node 24, lockfile congelado de pnpm):
 
-- **build**: auditoría de dependencias (informativa), lint (Biome; incluye la puerta de
+- **build**: auditoría de dependencias de producción como puerta dura (nivel alto;
+  `pnpm audit --prod --audit-level=high`, desde 2026-11-10), lint (Biome; incluye la puerta de
   complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
   ausencia de importaciones circulares (`madge --circular`), duplicación de código
   ≤ 1 % con clones de ≥ 30 líneas (jscpd), documentación viva (`docs:check`),
-  tests unitarios (Vitest + cobertura v8 con suelo: líneas/declaraciones ≥ 30 %,
-  ramas ≥ 35 %, funciones ≥ 28 %), verificación de tipos y build de producción
+  tests unitarios (Vitest + cobertura v8 con suelo: líneas/declaraciones ≥ 40 %,
+  ramas ≥ 48 %, funciones ≥ 40 %), verificación de tipos y build de producción
   (Next.js + Turbopack).
 - **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto),
   incluida `tests/e2e/a11y.spec.ts`: auditoría axe-core (WCAG 2.0/2.1 A y AA) de las
@@ -292,7 +298,7 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
   `critical`.
 - **guards**: consistencia multiagente (`check:agents`), sintaxis de scripts
   (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
-  dependencias de producción (informativa, nivel alto).
+  dependencias de producción (puerta dura, nivel alto).
 
 El suelo de cobertura y los umbrales de duplicación son suelos, no metas: solo
 pueden subir (levantarlos en un PR es bienvenido; bajarlos requiere justificar
