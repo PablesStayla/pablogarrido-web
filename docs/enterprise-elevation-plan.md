@@ -113,3 +113,21 @@
 ## Cierre de Sprint 1 (criterio global)
 
 Builds y tests verdes, backup restaurado con evidencia, Mejora IA con ≥ 1 ciclo completo medido, uptime/Sentry activos, Lighthouse baseline registrado, inventario PII y alertas de coste configuradas, y este archivo actualizado con evidencia fechada por área.
+
+## Bitácora de avance
+
+### 2026-11-11 — lote ejecutado por agente (PR #68 #69 #70)
+- Mejora IA desplegada (PR #68); migraciones 0004/0005 aplicadas en Supabase prod por orden explícita del dueño (`20261110234308`, `20261110234314`); RLS ON; FK `lessons_course_id_courses_id_fk` verificada.
+- Plan versionado (PR #69, `b03d005`) y lote CI/docs (PR #70, `ca11748`): `check:secrets` en guards (526 archivos, 0 hallazgos), Dependabot semanal, ADR-0003/0004, runbooks restore/rollback/rotación/incidente.
+- Uptime: añadido sondeo del panel admin (200/3xx/401 = vivo) — solo en esta rama hasta merge.
+- Inventario PII: `docs/privacidad-pii.md` (mensajes = PII directa; analítica se purga a 90 días; `messages` sin auto-purga → decisión del dueño pendiente).
+- FinOps: `docs/runbooks/finops-mensual.md` (revisión mensual 10 min, alertas USD 1 pendientes del dueño).
+
+### Bloqueado por el dueño (no por ingeniería)
+- `PRODUCTION_DATABASE_URL` + `BACKUP_ENCRYPTION_KEY` → restore real (PRA-5).
+- `LLM_API_KEY` en admin Production (+ `LLM_MODEL=gemini-2.5-pro`) + redeploy → Mejora IA operativa (PRA-3).
+- Branch protection de `main`: el token de este entorno recibió **HTTP 403** al consultarla; requiere admin del repo (PRA-4).
+- Decisión reglas determinísticas; decisión purga de `messages`; DSN de Sentry/GlitchTip; Search Console; alertas de facturación.
+
+### Sin afirmar
+Restore real, Lighthouse, WCAG manual, cobertura nueva, evals del asistente, uptime post-cambio — nada se declara verde sin ejecutarlo. Backlog Linear: PRA-5…PRA-17 (proyecto «PEGM-web — Elevación enterprise (Sprint 1)»).
