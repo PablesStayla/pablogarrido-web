@@ -70,6 +70,8 @@ export const SCRIPT_DOCS = {
   "check:scripts":
     "Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados)",
   "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
+  "check:secrets":
+    "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks)",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",

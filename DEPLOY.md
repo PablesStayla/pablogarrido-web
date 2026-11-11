@@ -449,3 +449,10 @@ El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 - **Carga nocturna**: el workflow «Carga del asistente» falla si p95 > 1500 ms o errores
   > 1 % sobre el asistente con postgres efímero (sin tocar prod): es la alarma de latencia
   antes de que un deploy malo llegue a cron de 15 min.
+
+## ADRs y runbooks (2026-11-11)
+
+- [ADR 0003 — Mejora IA: IA propone, humano aprueba](docs/adr/0003-mejora-ia-ia-propone-humano-aprueba.md)
+- [ADR 0004 — Migraciones DDL vía Supabase (post-#68)](docs/adr/0004-migraciones-via-supabase.md)
+- [Runbook — Restore de BD](docs/runbooks/restore.md) · [Rollback Vercel](docs/runbooks/rollback.md) · [Rotación de claves](docs/runbooks/rotacion-claves.md) · [Respuesta a incidentes](docs/runbooks/incidente.md)
+- [Plan enterprise Sprint 1](docs/enterprise-elevation-plan.md) (con estado de verificación por área)

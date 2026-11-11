@@ -29,6 +29,7 @@
     "prepare": "lefthook install",
     "dev:admin": "pnpm --filter @pegm/admin dev",
     "check:split": "node scripts/check-monorepo.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "test:coverage": "vitest run --coverage",
     "madge:circular": "madge --circular --extensions ts,tsx,mts,mjs src apps/web/src apps/admin/src",
     "dup": "jscpd src apps/web/src apps/admin/src --min-lines 30 --min-tokens 100 --threshold 1 --reporters console",
