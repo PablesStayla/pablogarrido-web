@@ -159,6 +159,11 @@ jobs:
       - name: Scripts (sintaxis e importación)
         run: pnpm run check:scripts
 
+      # Patrones de alta precisión sobre archivos versionados; complementa
+      # (no reemplaza) gitleaks. Falla si aparece una clave real en el diff.
+      - name: Escaneo de secretos (check-secrets)
+        run: pnpm run check:secrets
+
       - name: Verificar pipeline de analítica (Python y SQLite)
         run: |
           python3 analytics/industrial/pipeline.py --check

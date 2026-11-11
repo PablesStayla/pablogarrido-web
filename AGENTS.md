@@ -63,6 +63,7 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
 | `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
+| `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
 | `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
 | `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
 | `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
