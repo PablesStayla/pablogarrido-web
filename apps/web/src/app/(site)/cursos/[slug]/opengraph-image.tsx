@@ -32,7 +32,7 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#faf7f2",
+        backgroundColor: "#faf7f0",
         padding: "72px 80px",
         backgroundImage:
           "linear-gradient(135deg, rgba(180,113,82,0.06) 0%, rgba(180,113,82,0) 45%)",
@@ -40,12 +40,12 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#b47152" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#b45a2d" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#b47152",
+            color: "#b45a2d",
             textTransform: "uppercase",
           }}
         >
@@ -65,7 +65,7 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
           }}
         >
           {course.title}
-          <span style={{ color: "#b47152" }}>.</span>
+          <span style={{ color: "#b45a2d" }}>.</span>
         </div>
         <div style={{ fontSize: 28, color: "#57534e", lineHeight: 1.4, maxWidth: 900 }}>
           {course.summary.slice(0, 150) + (course.summary.length > 150 ? "…" : "")}
@@ -78,7 +78,7 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTop: "1px solid #e7e0d8",
+          borderTop: "1px solid #e3dccf",
           paddingTop: 28,
           fontSize: 25,
           color: "#57534e",
