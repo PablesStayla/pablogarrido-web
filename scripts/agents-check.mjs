@@ -115,6 +115,40 @@ function checkSkills(root, report) {
   }
 }
 
+function checkQoderNative(root, report) {
+  const qoderDir = join(root, ".qoder");
+  if (!existsSync(qoderDir)) return;
+  const required = [
+    [".qoder/rules", ["00-project-core.md", "10-frontend-nextjs.md", "20-backend-data.md", "30-ai-data-gis.md", "40-quality-security.md"]],
+    [".qoder/agents", ["orchestrator.md", "software-architect.md", "frontend-engineer.md", "backend-data-engineer.md", "ai-engineer.md", "data-science-gis-engineer.md", "security-reviewer.md", "qa-evaluation-engineer.md"]],
+    [".qoder/commands", ["feature.md", "review.md", "security-audit.md", "release-check.md"]],
+  ];
+  for (const [directory, files] of required) {
+    for (const file of files) {
+      if (existsSync(join(root, directory, file))) report.ok(`Qoder: ${directory}/${file} presente.`);
+      else report.error(`Qoder: falta ${directory}/${file}.`);
+    }
+  }
+
+  const nativeSkills = join(qoderDir, "skills");
+  const portableSkills = join(root, ".agents", "skills");
+  if (!existsSync(nativeSkills) || !existsSync(portableSkills)) {
+    report.error("Qoder: faltan .qoder/skills/ o .agents/skills/; ambas copias deben mantenerse.");
+    return;
+  }
+  for (const entry of readdirSync(portableSkills, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const nativeSkill = join(nativeSkills, entry.name, "SKILL.md");
+    if (existsSync(nativeSkill)) {
+      const content = readFileSync(nativeSkill, "utf8");
+      const frontmatter = FRONTMATTER_RE.exec(content)?.[1] ?? "";
+      if (/^name:[ \\t]*\\S+/m.test(frontmatter) && /^description:[ \\t]*\\S+/m.test(frontmatter)) {
+        report.ok(`Qoder Skill ${entry.name}: copia nativa presente.`);
+      } else report.error(`Qoder Skill ${entry.name}: frontmatter inválido.`);
+    } else report.error(`Qoder Skill ${entry.name}: falta copia .qoder/skills.`);
+  }
+}
+
 export function checkAgentsConfig(root = process.cwd()) {
   const report = createReporter();
   const agents = checkAgentsMd(root, report);
