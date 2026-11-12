@@ -123,7 +123,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
                   }
                 }}
                 placeholder="Buscar en el sitio…"
-                className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted"
+                className="h-12 w-full bg-transparent text-sm placeholder:text-muted"
               />
               <kbd className="hidden border border-line px-1.5 py-0.5 text-[10px] text-muted sm:block">
                 ESC

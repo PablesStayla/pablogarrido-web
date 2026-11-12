@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/fraunces/wght-italic.css";
@@ -6,6 +6,14 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { getSettings } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
+
+export const viewport: Viewport = {
+  // Tinte de la barra del navegador en móvil, acorde a la paleta papel/tinta.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf7f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1f1c" },
+  ],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();

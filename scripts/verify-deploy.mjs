@@ -75,6 +75,7 @@ for (const ruta of [
   "/proyectos",
   "/laboratorio",
   "/casos/analitica-industrial",
+  "/casos/cartografia-minera",
   "/indicadores-mineros",
   "/cv-pablo-garrido.pdf",
   "/llms.txt",
@@ -94,6 +95,15 @@ await comprobar("Caso industrial identifica datos sintéticos", async () => {
     : "falta procedencia o título del caso";
 });
 
+await comprobar("Caso de cartografía declara procedencia y aproximación", async () => {
+  const r = await pedir("/casos/cartografia-minera");
+  if (r.status !== 200) return `HTTP ${r.status}`;
+  const html = await r.text();
+  return html.includes("Natural Earth") && html.includes("±10 km")
+    ? true
+    : "falta la procedencia o la nota de aproximación";
+});
+
 await comprobar("Caso de datos abiertos atribuye fuente oficial", async () => {
   const r = await pedir("/indicadores-mineros");
   if (r.status !== 200) return `HTTP ${r.status}`;
@@ -107,6 +117,10 @@ for (const ruta of [
   "/demos/analitica-industrial/datos_sinteticos.csv",
   "/demos/analitica-industrial/pipeline.py",
   "/demos/datos-mineros/power-query.m",
+  "/demos/cartografia-minera/chile.geojson",
+  "/demos/cartografia-minera/yacimientos.geojson",
+  "/demos/cartografia-minera/yacimientos.csv",
+  "/demos/cartografia-minera/README.md",
 ]) {
   await comprobar(`Artefacto público ${ruta} disponible`, async () => {
     const r = await pedir(ruta);
@@ -135,6 +149,7 @@ await comprobar("Sitemap lista las rutas públicas", async () => {
     "/proyectos",
     "/laboratorio",
     "/casos/analitica-industrial",
+    "/casos/cartografia-minera",
     "/indicadores-mineros",
   ];
   const faltan = rutas.filter((r) => !xml.includes(`${base}${r}<`));

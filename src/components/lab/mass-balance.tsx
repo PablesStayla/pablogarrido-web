@@ -34,7 +34,7 @@ export function MassBalance() {
   const x2 = 520;
 
   const input =
-    "w-full border border-line bg-bg px-3 py-2 text-sm outline-none transition-colors focus:border-accent";
+    "w-full border border-line bg-bg px-3 py-2 text-sm transition-colors focus:border-accent";
 
   return (
     <div className="border border-line bg-bg">

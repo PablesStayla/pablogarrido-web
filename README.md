@@ -103,6 +103,7 @@ pnpm audit --prod --audit-level=high
 | `/api/health` | API |
 | `/api/revalidate` | API |
 | `/casos/analitica-industrial` | Página |
+| `/casos/cartografia-minera` | Página |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
 | `/cv` | Página |
@@ -135,6 +136,16 @@ Cinco herramientas, con SVG puro en los gráficos y sin librerías de visualizac
 Ficha editorial con problema, validaciones, fórmulas, demo integrada, límites y
 archivos públicos sintéticos en `/demos/analitica-industrial/`. Estos archivos
 permiten inspeccionar datos y código, sin publicar información confidencial.
+
+### Cartografía minera con SIG (`/casos/cartografia-minera`)
+Mapa interactivo del cobre chileno (SVG + `d3-geo`, **sin teselas ni servicios
+externos**): geometría de Chile continental desde Natural Earth 50m (**dominio
+público**) vía `world-atlas@2.0.2`, y 14 faenas con coordenadas aproximadas
+(±10 km) del distrito. Las capas se publican en `/demos/cartografia-minera/`
+(GeoJSON + CSV en EPSG:4326 y guía paso a paso para reproducir el mapa en
+**QGIS Desktop**). Generación reproducible: `node scripts/prepare-cartografia-minera.mjs --write`;
+verificación con `--check`. [Metodología y límites](analytics/qgis-chile-mining/README.md).
+**No es cartografía oficial (ver Sernageomin/Cochilco).**
 
 ### Datos públicos de minería (`/indicadores-mineros`)
 Indicador verificable de exportaciones de menas y metales en Chile (Banco Mundial,

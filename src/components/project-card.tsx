@@ -9,7 +9,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
   return (
     <article
       data-analytics-project={project.id}
-      className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8"
+      className="project-lift group flex h-full flex-col border border-line p-6 hover:border-accent md:p-8"
     >
       <div className="flex items-baseline justify-between">
         <p className="font-serif text-sm text-muted">{String(index + 1).padStart(2, "0")}</p>
