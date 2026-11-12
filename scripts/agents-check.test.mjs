@@ -51,6 +51,34 @@ describe("checkAgentsConfig", () => {
     expect(errores().join("\\n")).toMatch(/Qoder: falta \.qoder\/rules\/10-frontend-nextjs\.md/);
   });
 
+  it("acepta una copia Qoder sincronizada con la Skill portable", () => {
+    escribir("AGENTS.md", "# Guía\\n");
+    escribir("package.json", PKG_VALIDO);
+    escribir(".agents/skills/ejemplo/SKILL.md", SKILL_VALIDA);
+    escribir(
+      ".qoder/skills/ejemplo/SKILL.md",
+      SKILL_VALIDA +
+        "\\n\\n> Qoder project-native copy. Canonical portable source: `.agents/skills/ejemplo/SKILL.md`. Keep both copies synchronized when changing this Skill.\\n",
+    );
+
+    const mensajes = checkAgentsConfig(root).map((hallazgo) => hallazgo.mensaje);
+    expect(mensajes).toContain("Qoder Skill ejemplo: copia sincronizada con .agents/skills/.");
+    expect(errores().join("\\n")).not.toMatch(/copia nativa divergente/);
+  });
+
+  it("falla cuando la copia nativa de Qoder diverge de la Skill portable", () => {
+    escribir("AGENTS.md", "# Guía\\n");
+    escribir("package.json", PKG_VALIDO);
+    escribir(".agents/skills/ejemplo/SKILL.md", SKILL_VALIDA);
+    escribir(
+      ".qoder/skills/ejemplo/SKILL.md",
+      SKILL_VALIDA.replace("# Ejemplo", "# Contenido desactualizado") +
+        "\\n\\n> Qoder project-native copy. Canonical portable source: `.agents/skills/ejemplo/SKILL.md`. Keep both copies synchronized when changing this Skill.\\n",
+    );
+
+    expect(errores().join("\\n")).toMatch(/Qoder Skill ejemplo: copia nativa divergente/);
+  });
+
   it("falla si falta el directorio de skills", () => {
     escribir("AGENTS.md", "# Guía\n");
     escribir("package.json", PKG_VALIDO);
