@@ -47,13 +47,13 @@ export function AdminShell({
       ) : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#101f1c] text-[#ece8dc] transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#0e1a2b] text-[#ece8dc] transition-transform lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
           <Link href="/admin" className="font-serif text-lg tracking-tight">
-            Panel<span className="text-[#d98d57]">.</span>
+            Panel<span className="text-[#c6a15b]">.</span>
           </Link>
           <button
             type="button"
@@ -76,19 +76,19 @@ export function AdminShell({
                     onClick={() => setOpen(false)}
                     className={`flex items-center gap-3 px-3 py-2.5 text-sm transition-colors ${
                       active
-                        ? "bg-[#d98d57]/15 text-[#d98d57]"
+                        ? "bg-[#c6a15b]/15 text-[#c6a15b]"
                         : "text-white/65 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     <Icon path={item.icon} className="size-4 shrink-0" />
                     {item.label}
                     {item.href === "/admin/sugerencias" && pendingSuggestions > 0 ? (
-                      <span className="ml-auto rounded-full bg-[#d98d57] px-2 py-0.5 text-[10px] font-medium text-[#101f1c]">
+                      <span className="ml-auto rounded-full bg-[#c6a15b] px-2 py-0.5 text-[10px] font-medium text-[#0e1a2b]">
                         {pendingSuggestions}
                       </span>
                     ) : null}
                     {item.href === "/admin/mensajes" && unread > 0 ? (
-                      <span className="ml-auto rounded-full bg-[#d98d57] px-2 py-0.5 text-[10px] font-medium text-[#101f1c]">
+                      <span className="ml-auto rounded-full bg-[#c6a15b] px-2 py-0.5 text-[10px] font-medium text-[#0e1a2b]">
                         {unread}
                       </span>
                     ) : null}
