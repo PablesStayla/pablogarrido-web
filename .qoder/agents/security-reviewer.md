@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: Revisor adversarial independiente de seguridad, privacidad, permisos y exposición.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 skills:
   - security-review
   - quality-evals
