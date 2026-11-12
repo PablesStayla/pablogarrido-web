@@ -43,6 +43,14 @@ describe("checkAgentsConfig", () => {
     expect(errores().join("\n")).toMatch(/AGENTS\.md/);
   });
 
+  it("exige la estructura nativa de Qoder cuando existe .qoder/", () => {
+    escribir("AGENTS.md", "# Guía\\n");
+    escribir("package.json", PKG_VALIDO);
+    escribir(".agents/skills/ejemplo/SKILL.md", SKILL_VALIDA);
+    escribir(".qoder/rules/00-project-core.md", "# Regla\\n");
+    expect(errores().join("\\n")).toMatch(/Qoder: falta \.qoder\/rules\/10-frontend-nextjs\.md/);
+  });
+
   it("falla si falta el directorio de skills", () => {
     escribir("AGENTS.md", "# Guía\n");
     escribir("package.json", PKG_VALIDO);
