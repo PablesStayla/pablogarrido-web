@@ -145,7 +145,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 
 ## Harness multiagente
 
-- **`AGENTS.md` es la fuente de verdad** para cualquier agente (Codex, Claude Code, Antigravity y OpenCode leen este archivo). No crear adaptadores; si hiciera falta uno, debe delegar (`@AGENTS.md`) — `pnpm run check:agents` lo verifica en CI.
+- **`AGENTS.md` es la fuente canónica** para cualquier agente (Codex, Claude Code, Antigravity, OpenCode y Qoder lo leen). Qoder añade Rules nativas en `.qoder/rules/`; deben ser concisas y no duplicar ni contradecir este contrato. Los demás adaptadores, si hicieran falta, deben delegar (`@AGENTS.md`) — `pnpm run check:agents` lo verifica en CI.
 - Contrato de ingeniería, flujo multiagente y reglas de contexto completos: **[docs/agentes.md](./docs/agentes.md)**.
 - **Una sesión por worktree**: si otra sesión trabaja en el repo, usar `git worktree` con rama propia; nunca dos escritores en el mismo árbol.
 - Transferencias entre modelos/sesiones: skill `task-handoff` (`.agents/skills/task-handoff/SKILL.md`).
@@ -219,6 +219,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   configuración, prompts, logs, fixtures o commits.
 - No conectar agentes a PostgreSQL de producción ni permitir despliegues,
   migraciones, borrados o publicaciones autónomas.
-- Mantener configuración MCP y adaptadores de IDE fuera del repo hasta definir
-  herramienta, versión, servidores y permisos. Documentar solo decisiones
-  portables y no secretas.
+- Versionar adaptadores nativos de IDE solo cuando la herramienta y su alcance
+  estén definidos. Mantener las políticas globales en AGENTS.md y los adaptadores
+  concisos, sin duplicar ni contradecir este contrato.
+- No versionar tokens, settings locales, URLs privadas ni conexiones MCP con
+  credenciales. Añadir un servidor MCP compartido solo tras justificar proveedor,
+  permisos y alcance; por defecto no se conectan servidores.
