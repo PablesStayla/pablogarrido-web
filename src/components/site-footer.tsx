@@ -4,7 +4,7 @@ import type { SiteSettings } from "@/lib/data";
 
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
   return (
-    <footer className="border-t border-line">
+    <footer className="site-footer border-t">
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-serif text-base text-ink">
