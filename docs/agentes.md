@@ -20,15 +20,6 @@ instrucciones; `pnpm run check:agents` (job `guards` del CI) lo verifica.
 Sin verificar aún (no asumir): lectura de `.agents/skills/` por Claude Code,
 Codex y Antigravity; reglas `.agents/rules/` fuera de Antigravity.
 
-## Skills compartidas
-
-Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `description`.
-
-- `modern-web-guidance` — guía web moderna (frontend).
-- `feature-workflow` — flujo end-to-end de funcionalidad (este repo).
-- `security-review` — checklist de revisión de seguridad (este repo).
-- `task-handoff` — empaquetar estado para transferir una tarea a otro modelo.
-
 ## Contrato de ingeniería (resumen operativo)
 
 1. Reconocimiento antes de tocar código: entender archivos, contratos y datos reales.
@@ -90,3 +81,87 @@ Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `descriptio
   (seguridad, mantenimiento y ruido de contexto) — no conectar por inercia.
 - Este documento y `AGENTS.md` son el contexto externo canónico: mantenerlos
   cortos vale más que agregar detalle.
+
+
+## Skills compartidas
+
+Formato: .agents/skills/<nombre>/SKILL.md con frontmatter name y description.
+Las Skills se cargan por tarea; no son reglas globales ni agentes.
+
+| Skill | Cuándo cargarla |
+| --- | --- |
+| feature-workflow | Antes de implementar una funcionalidad o corrección no trivial. |
+| modern-web-guidance | Al cambiar HTML, CSS, UI, interacción o APIs web modernas. |
+| security-review | Antes de integrar cambios sensibles y en auditorías periódicas. |
+| task-handoff | Al transferir una tarea entre sesiones o modelos. |
+| system-architecture | Al modificar límites, dependencias, estructura o decisiones técnicas. |
+| nextjs-app-router | Al trabajar en las apps Next.js, renderizado, routing o Server Actions. |
+| postgres-drizzle | Al tocar esquema, consultas, migraciones o persistencia PostgreSQL. |
+| ai-rag-engineering | Al modificar asistente IA, recuperación, prompts, embeddings o evals. |
+| data-science-gis | Al cambiar pipelines Python, análisis reproducible, mapas o datos espaciales. |
+| quality-evals | Al definir pruebas, criterios de aceptación, regresión o evals de IA. |
+
+Mantener cada Skill enfocada y suficientemente corta para cargarla completa.
+No crear Skills genéricas que repitan todo AGENTS.md.
+
+## Perfiles de agentes reutilizables
+
+Los archivos .agents/roles/*.md describen especializaciones para sesiones o
+subagentes. Son contratos neutrales, no archivos nativos de Claude, Codex,
+Cursor o Antigravity. La activación automática depende de la IDE; no afirmar
+que un rol se ejecutó como subagente si solo se simuló dentro de una sesión.
+
+| Perfil | Responsabilidad principal |
+| --- | --- |
+| orchestrator | Descomponer, asignar, integrar y cerrar el trabajo. |
+| software-architect | Revisar límites, opciones, impactos y ADR. |
+| frontend-engineer | Experiencia pública, panel, accesibilidad y rendimiento. |
+| backend-data-engineer | Server Actions, validación, persistencia y contratos. |
+| ai-engineer | LLM, RAG, seguridad de prompts y evaluación. |
+| data-science-gis-engineer | Pipelines, estadística, datos espaciales y visualización. |
+| security-reviewer | Revisión adversarial, privacidad, secretos y autorización. |
+| qa-evaluation-engineer | Pruebas, aceptación, regresión y evidencias. |
+
+## Rules, Skills, roles, workflows y MCP
+
+| Pieza | Función | Ubicación en este repo |
+| --- | --- | --- |
+| Rules | Política persistente y obligatoria | AGENTS.md |
+| Skills | Procedimientos especializados bajo demanda | .agents/skills/ |
+| Roles | Perfiles para especializar o delegar trabajo | .agents/roles/ |
+| Workflows | Secuencias repetibles y validaciones automáticas | Skills + .github/workflows/ |
+| MCP | Conexiones a herramientas y fuentes externas | Sin configuración propia todavía |
+
+No crear .agents/rules/ como si fuera universal: su descubrimiento depende
+de la herramienta. Si la IDE elegida soporta reglas por ruta, generar un
+adaptador mínimo que remita a AGENTS.md sin duplicarlo.
+
+## MCP e integraciones recomendadas
+
+No se define ningún servidor MCP todavía. La selección debe responder a una
+necesidad concreta, no a acumular conectores:
+
+- GitHub: usar integración disponible, permisos mínimos y ramas/PR frente a
+  escritura directa en main.
+- Documentación técnica: considerar búsqueda de documentación versionada para
+  Next.js, React, TypeScript, Drizzle y PostgreSQL.
+- Navegador/Playwright: solo localhost o previews controladas; nunca operar el
+  panel de producción de forma autónoma.
+- PostgreSQL: únicamente BD local o preview con datos sintéticos y credenciales
+  de solo lectura por defecto.
+- GIS: evaluar integración QGIS/PostGIS solo cuando una tarea lo justifique.
+
+Los nombres de servidores, comandos y archivos de configuración se decidirán
+después de identificar la IDE y validar el proveedor. Los secretos quedan en
+el gestor de credenciales local, nunca en el repositorio.
+
+## Secuencia operativa recomendada
+
+1. Reconocer repo, rama, estado y contratos; elegir Skills pertinentes.
+2. Para varias áreas, invocar perfiles si la IDE permite delegación real.
+3. Definir plan, criterios de aceptación y pruebas antes de implementar.
+4. Implementar en rama aislada; solicitar revisión independiente en cambios
+   sensibles o arquitectónicos.
+5. Ejecutar gates locales y CI; registrar evidencia real.
+6. Actualizar documentación viva y cerrar con cambios, pruebas, riesgos y
+   pendientes.

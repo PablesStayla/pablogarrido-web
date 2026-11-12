@@ -95,6 +95,13 @@ describe("checkAgentsConfig", () => {
     expect(errores()).toEqual([]);
   });
 
+  it("rechaza comandos npx dentro de las skills", () => {
+    escribir("AGENTS.md", "# Guía\\n");
+    escribir("package.json", PKG_VALIDO);
+    escribir(".agents/skills/ejemplo/SKILL.md", SKILL_VALIDA + "\\nnpx herramienta\\n");
+    expect(errores().join("\\n")).toMatch(/estandariza pnpm/);
+  });
+
   it("valida el frontmatter de las skills", () => {
     escribir("AGENTS.md", "# Guía\n");
     escribir("package.json", PKG_VALIDO);

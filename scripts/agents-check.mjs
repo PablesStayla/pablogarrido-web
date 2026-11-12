@@ -93,6 +93,9 @@ function checkSkillFrontmatter(skillPath, nombre, report) {
   } else {
     report.error(`Skill ${nombre}: frontmatter sin name/description válidos.`);
   }
+  if (/\bnpx\b/.test(contenido)) {
+    report.error(`Skill ${nombre}: usa npx; el repositorio estandariza pnpm (usa pnpm dlx/exec).`);
+  }
 }
 
 function checkSkills(root, report) {
