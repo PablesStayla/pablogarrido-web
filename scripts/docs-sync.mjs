@@ -70,6 +70,8 @@ export const SCRIPT_DOCS = {
   "check:scripts":
     "Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados)",
   "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
+  "check:secrets":
+    "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks)",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",
@@ -111,6 +113,18 @@ export const ENV_DOCS = {
   LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash)",
   LLM_EMBEDDING_MODEL:
     "Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001)",
+  AI_SUGGEST_API_KEY:
+    "Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin)",
+  AI_SUGGEST_BASE_URL:
+    "Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM)",
+  AI_SUGGEST_MODEL:
+    "Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash)",
+  CACHE_REVALIDATE_SECRET:
+    "Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s)",
+  WEB_ORIGIN: "URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin)",
+  UPSTASH_REDIS_REST_URL:
+    "Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres)",
+  UPSTASH_REDIS_REST_TOKEN: "Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL)",
   NEXT_PUBLIC_SENTRY_DSN:
     "DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps",
   SENTRY_AUTH_TOKEN:

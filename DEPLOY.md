@@ -52,10 +52,17 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
 | `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
+| `AI_SUGGEST_API_KEY` | Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin) |
+| `AI_SUGGEST_BASE_URL` | Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM) |
+| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash) |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
 | `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
 | `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
+| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
+| `WEB_ORIGIN` | URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin) |
+| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
+| `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL) |
 <!-- END:docs-sync:env -->
 
 En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
@@ -144,6 +151,113 @@ retención vive en `src/lib/purge-analytics.ts` y tiene tests de integración en
 - `.github/workflows/uptime.yml`: cada 15 min sondea `/api/health` (espera
   `"ok":true`) y la portada (busca «Garrido»); un fallo pone el check en rojo.
 - Verificación post-deploy: `node scripts/verify-deploy.mjs https://tu-dominio.cl`.
+
+## Invalidación de caché admin → web (webhook firmado)
+
+El sitio cachea las lecturas públicas con `unstable_cache` (tags `settings`, `projects`, `experience`, `education`, `certifications`, `skills`, `languages`, `courses`) y TTL de seguridad de 300 s. Antes, editar en el panel no invalidaba el sitio (`updateTag` del admin solo alcanza su propio Data Cache). Desde este cambio:
+
+- `apps/web/src/app/api/revalidate/route.ts` — `POST /api/revalidate`, recibe `{ "tags": [...] }` firmado con `x-revalidate-signature` (HMAC-SHA256 hex del cuerpo crudo). Sin `CACHE_REVALIDATE_SECRET` → 503; firma inválida → 401; ninguna etiqueta conocida → 400. Expone solo `revalidateTag` de etiquetas de contenido público (allowlist).
+- Tras cada mutación del panel (`src/lib/actions/`), `updateTagsWithWebhook(...)` actualiza el tag local **y** llama al webhook (4 s de timeout, best-effort: si falla, el web se autocorrige con su TTL de 300 s; el error queda en logs JSON).
+- Configuración (mismos valores en **ambos** proyectos Vercel; `WEB_ORIGIN` solo en admin):
+
+  ```bash
+  openssl rand -base64 32   # pegarlo en ambos
+  # web:   CACHE_REVALIDATE_SECRET=<valor>
+  # admin: CACHE_REVALIDATE_SECRET=<valor>  WEB_ORIGIN=https://pablogarrido.vercel.app
+  ```
+
+- Sin estas variables, todo funciona como antes (TTL 300 s). El webhook **no es autenticación**: solo gatilla expiración de caché pública; no filtra datos ni ejecuta writes.
+
+## Rate-limit con Upstash Redis (opcional, enterprise)
+
+`src/lib/rate-limit.ts` opera con ventanas fijas. Con `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` definidas, el conteo vive en Upstash (INCR + EXPIRE NX atómicos, buckets `rl:{clave}:{ventana}` con TTL, externo a Postgres); sin ellas —o si Upstash falla en caliente, con warning — cae a la tabla `rate_limits` de PostgreSQL (comportamiento actual, fail-open en el llamador). Afecta a login, contacto, asistente y feedback. Las claves siguen siendo HMAC-SHA256 (nunca IPs/correos en claro).
+
+```bash
+# Upstash → Redis → REST API: copiar URL y token (nunca NEXT_PUBLIC_)
+UPSTASH_REDIS_REST_URL=...   # en web y admin
+UPSTASH_REDIS_REST_TOKEN=... # en web y admin
+```
+
+Los buckets se autolimpian (TTL). `resetRateLimit` (tras login exitoso) limpia Postgres y además hace SCAN+DEL de los buckets del ámbito (best-effort).
+
+## FK real lessons → courses
+
+La migración `drizzle/0004_lessons_course_fk.sql` añade `lessons.course_id → courses.id ON DELETE CASCADE` (hoy la tabla va sin FK). Aplicar en producción con el rol de migración:
+
+```bash
+DATABASE_MIGRATION_URL=postgresql://... corepack pnpm exec drizzle-kit migrate
+# o: psql "$DATABASE_MIGRATION_URL" -f drizzle/0004_lessons_course_fk.sql
+```
+
+Verificado hoy contra producción (solo lectura): **0 lecciones huérfanas** (2 lecciones, 2 cursos), por lo que la restricción no rompería nada. El borrado de un curso en el panel elimina sus lecciones en cascada. Los fixtures de test (`src/lib/test-db.ts`) aplican 0000 + 0004 + 0005.
+
+## Mejora IA (asistente editorial, opcional)
+
+`/admin/sugerencias` implementa el bucle **"la IA propone → tú apruebas"** sobre
+el contenido publicado (settings, proyectos, cursos, plantillas, experiencia,
+formación, certificaciones, habilidades e idiomas). La IA **solo escribe filas
+`pending`** en la tabla `ai_suggestions`; el contenido publicado lo toca
+únicamente el botón «Aplicar y publicar», con:
+
+- **Whitelist** de campos editables (`src/lib/assistant/suggest.ts`,
+  `ALLOWED_TARGETS`): nada de precios, emails, contraseñas ni ficheros.
+- **Anti-deriva** al aplicar: si el campo cambió desde que se generó la
+  propuesta, se marca `stale` y NO se sobreescribe a ciegas.
+- **Auditoría** de generaciones/aplicaciones/descartes (`ai.suggestions_*`) e
+  invalidación de caché pública vía el webhook del panel.
+
+### Migración
+
+Requiere `drizzle/0005_ai_suggestions.sql` (`corepack pnpm exec drizzle-kit migrate`
+o `psql "$DATABASE_MIGRATION_URL" -f drizzle/0005_ai_suggestions.sql`). Antes de
+aplicarla el panel **no se rompe**: badge "Mejora IA" oculto y la página muestra
+un aviso accionable (las acciones responden con error controlado, no 500).
+
+### Configuración del proveedor (proyecto admin)
+
+Dos opciones (si defines ambas, gana `AI_SUGGEST_*`):
+
+1. **Reutiliza el asistente del chat/RAG**: `LLM_API_KEY` (default Gemini 2.5
+   Flash; el proveedor se cambia con `LLM_BASE_URL`/`LLM_MODEL`).
+2. **Proveedor independiente solo para Mejora IA** — recomendado para no
+   acoplar la editorial al RAG. Con NVIDIA NIM (API gratis con cuota, claves
+   `nvapi-…` en build.nvidia.com):
+
+   ```
+   AI_SUGGEST_API_KEY=nvapi-…
+   AI_SUGGEST_BASE_URL=https://integrate.api.nvidia.com/v1
+   AI_SUGGEST_MODEL=<modelo instruct del catálogo, p. ej. meta/llama-3.3-70b-instruct>
+   ```
+
+Sin ninguna clave: la página avisa, el cron responde 503 y no se toca nada.
+
+### Operación
+
+- Cron semanal `ai-suggestions` (lunes 07:07 UTC, `apps/admin/vercel.json`).
+  Forzar manualmente:
+
+  ```bash
+  curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+    https://pablogarrido-admin.vercel.app/api/cron/ai-suggestions
+  ```
+
+- Coste esperado: despreciable (una corrida semanal + botón manual; ~12
+  propuestas como máximo; timeout 45 s). Revisa las pendientes y aplica solo
+  lo que publicarías manualmente.
+- Verificación local sin BD: `pnpm test` (los unitarios del núcleo viven en
+  `src/lib/assistant/suggest.test.ts`); el ciclo completo (generar → aplicar →
+  deriva) se prueba contra Postgres en `src/lib/ai-suggestions.db.test.ts`
+  (requiere `TEST_DATABASE_URL`).
+
+## Lighthouse CI (rendimiento y calidad)
+
+`.github/workflows/lighthouse.yml` corre cada lunes 07:23 UTC (y bajo demanda):
+autoría de producción `pablogarrido.vercel.app` (`/`, `/proyectos`, `/cursos`)
+con Lighthouse CI y publicación del informe como artefacto del run + enlace
+temporal público. Es **informativa** (sin asserts): visibilidad continua de
+rendimiento/accesibilidad/SEO/buenas prácticas sin bloquear despliegues ni PRs.
+Para convertirla en guardia, añade umbrales en la acción (`treosh/lighthouse-ci-action`).
+
 
 ## Backups de la base de datos
 
@@ -250,6 +364,36 @@ HAVING count(*) > 1;
 - **Con duplicados** → deduplicar primero (conservar el más reciente con
   `max(id)`), verificar de nuevo el preflight y solo entonces migrar.
 
+### Reingesta automática del corpus (cron del panel admin)
+
+Además del comando manual, el panel admin reingasta el corpus **a diario**
+(06:37 UTC, `apps/admin/vercel.json`) vía `/api/cron/reindex-assistant`:
+
+- Lee **lo publicado en la BD**: `settings`, experiencia, educación, proyectos,
+  skills, idiomas, certificaciones y cursos/plantillas `published` (merge por
+  slug con las semillas: un draft con el mismo slug oculta la semilla; las
+  semillas publicadas ausentes de la BD se conservan como catálogo).
+- Fallback por sección a las semillas estáticas si la tabla está vacía
+  (mismo criterio que el sitio público).
+- Requiere en el proyecto **admin** de Vercel: `CRON_SECRET` (obligatorio),
+  `LLM_API_KEY` y `DATABASE_URL` (ya existente), y opcionalmente
+  `LLM_BASE_URL`/`LLM_EMBEDDING_MODEL`. Sin `LLM_API_KEY` responde 503 con
+  instrucciones y no toca nada.
+- Mismo patrón que `/api/cron/purge-analytics`: Bearer comparado en tiempo
+  constante; el proxy del panel no cubre `/api`, la defensa es el secreto.
+- Forzar una reingesta manual:
+
+  ```bash
+  curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+    https://pablogarrido-admin.vercel.app/api/cron/reindex-assistant
+  ```
+
+- Si tu plan de Vercel limita los cron (granulosidad diaria), ajusta el
+  horario en `apps/admin/vercel.json`; no es necesario sincronizarlo con el
+  cron de purga.
+- La alternativa manual equivalente sigue siendo `pnpm ingest:assistant`
+  (desde 2026-11-10 usa la BD por defecto; `--static` reproduce el modo anterior).
+
 ## Sentry (opcional)
 
 > 2026-11-07: esta sección revierte la decisión del 16-10-2026 ("Sentry: no,
@@ -306,3 +450,10 @@ El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 - **Carga nocturna**: el workflow «Carga del asistente» falla si p95 > 1500 ms o errores
   > 1 % sobre el asistente con postgres efímero (sin tocar prod): es la alarma de latencia
   antes de que un deploy malo llegue a cron de 15 min.
+
+## ADRs y runbooks (2026-11-11)
+
+- [ADR 0003 — Mejora IA: IA propone, humano aprueba](docs/adr/0003-mejora-ia-ia-propone-humano-aprueba.md)
+- [ADR 0004 — Migraciones DDL vía Supabase (post-#68)](docs/adr/0004-migraciones-via-supabase.md)
+- [Runbook — Restore de BD](docs/runbooks/restore.md) · [Rollback Vercel](docs/runbooks/rollback.md) · [Rotación de claves](docs/runbooks/rotacion-claves.md) · [Respuesta a incidentes](docs/runbooks/incidente.md)
+- [Plan enterprise Sprint 1](docs/enterprise-elevation-plan.md) (con estado de verificación por área)

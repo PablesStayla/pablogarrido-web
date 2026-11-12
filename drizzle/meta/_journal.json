@@ -29,6 +29,20 @@
       "when": 1794265446902,
       "tag": "0003_assistant_chunks_kind_locator_title_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794349454938,
+      "tag": "0004_lessons_course_fk",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794351932695,
+      "tag": "0005_ai_suggestions",
+      "breakpoints": true
     }
   ]
 }

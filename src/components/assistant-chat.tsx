@@ -588,7 +588,7 @@ export function AssistantChat({ email }: { email: string }) {
               maxLength={600}
               autoComplete="off"
               placeholder={t.placeholder}
-              className="min-w-0 flex-1 border border-line bg-bg px-3 py-2 text-xs text-ink outline-none placeholder:text-muted focus:border-accent"
+              className="min-w-0 flex-1 border border-line bg-bg px-3 py-2 text-xs text-ink placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"

@@ -26,3 +26,11 @@ jobs:
 
       - name: La portada renderiza contenido
         run: curl -fsS --max-time 25 https://pablogarrido.vercel.app/ | grep -q "Garrido"
+
+      # El panel está detrás de Vercel Authentication: 200/302/401 son "vivo".
+      # Cualquier otra cosa (5xx, DNS, timeout) es caída real.
+      - name: El panel admin responde (vivo detrás de auth)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 https://pablogarrido-admin.vercel.app/admin/login || true)
+          echo "admin HTTP $code"
+          case "$code" in 200|301|302|307|308|401) exit 0 ;; *) exit 1 ;; esac

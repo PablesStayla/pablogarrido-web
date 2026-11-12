@@ -65,3 +65,12 @@ Banderas: `--experimento <nombre>` (por defecto el id de la tarea), `--tool <cla
 `pnpm test` cubre esquemas, formateo de informes, rutas seguras (`assertInside`),
 saneamiento de entorno, parseo de la salida del CLI y cálculo de niveles, sin
 gastar tokens (`scripts/evals/*.test.mjs`).
+
+## Estado de las tareas (addendum 2026-11-10)
+
+- **e1** conserva sus fixtures SQLite/Turso y su `base_commit` histórico: es el
+  experimento ya medido y su evidencia no se reescribe.
+- **e2–e5** se re-anclaron al `main` actual (`5e75da3`) y sus fixtures pasaron a
+  **PostgreSQL** (`pegm_e2e` + `drizzle/0000`), siguiendo el harness del e2e.
+  La aceptación de e5 ya no usa `@libsql/client` ni `TURSO_DATABASE_URL`.
+  Ante duda, verificar con `pnpm evals:run validate --task <id>` (debe dar rojo).

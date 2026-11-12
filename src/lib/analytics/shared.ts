@@ -6,6 +6,7 @@ export const PUBLIC_PATHS = [
   "/proyectos",
   "/laboratorio",
   "/casos/analitica-industrial",
+  "/casos/cartografia-minera",
   "/indicadores-mineros",
 ];
 export const EVENT_NAMES = [
@@ -55,6 +56,7 @@ export const LABELS = [
   "ingenieria-y-datos",
   "analitica",
   "indicadores-mineros",
+  "cartografia-minera",
   "LCP",
   "INP",
   "CLS",

@@ -1,0 +1,78 @@
+{
+  "type": "FeatureCollection",
+  "name": "faenas-cobre-chile",
+  "attribution": "Coordenadas aproximadas (±10 km) recopiladas de literatura y fuentes públicas; con fines ilustrativos. No constituyen cartografía oficial (ver Sernageomin/Cochilco).",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "collahuasi", "name": "Collahuasi", "region": "Tarapacá", "commodity": "Cu-Mo", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-68.55, -20.97] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "el-abra", "name": "El Abra", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-68.75, -21.98] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "chuquicamata", "name": "Chuquicamata", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto y subterránea", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-68.90, -22.32] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "radomiro-tomic", "name": "Radomiro Tomic", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-68.85, -22.22] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "ministro-hales", "name": "Ministro Hales", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-68.72, -22.29] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "spence", "name": "Spence", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-69.20, -22.70] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "escondida", "name": "Escondida", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-69.08, -24.27] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "zaldivar", "name": "Zaldívar", "region": "Antofagasta", "commodity": "Cu", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-68.95, -24.30] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "salvador", "name": "Salvador", "region": "Atacama", "commodity": "Cu", "method": "Rajo abierto y subterránea", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-69.59, -26.24] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "candelaria", "name": "Candelaria", "region": "Atacama", "commodity": "Cu-Au", "method": "Rajo abierto y subterránea", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-70.27, -27.48] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "los-pelambres", "name": "Los Pelambres", "region": "Coquimbo", "commodity": "Cu-Mo", "method": "Rajo abierto", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-70.47, -31.70] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "andina", "name": "Andina (Río Blanco)", "region": "Valparaíso", "commodity": "Cu-Mo", "method": "Subterránea", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-70.30, -32.92] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "los-bronces", "name": "Los Bronces", "region": "Metropolitana", "commodity": "Cu-Mo", "method": "Rajo abierto y subterránea", "operator": "Privada" },
+      "geometry": { "type": "Point", "coordinates": [-70.36, -33.14] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "el-teniente", "name": "El Teniente (Sewell)", "region": "O'Higgins", "commodity": "Cu-Mo", "method": "Subterránea", "operator": "Codelco" },
+      "geometry": { "type": "Point", "coordinates": [-70.37, -34.08] }
+    }
+  ]
+}

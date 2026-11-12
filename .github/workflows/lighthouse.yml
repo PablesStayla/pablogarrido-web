@@ -1,0 +1,29 @@
+name: Lighthouse (rendimiento y calidad)
+
+# Auditoría semanal de rendimiento/accesibilidad/SEO/buenas prácticas sobre la
+# producción real (pablogarrido.vercel.app). Informativa: publica el informe
+# como artefacto y en tmp.public-storage del run; NO bloquea PRs ni despliegues.
+# Para convertirla en guardia, añadir asserts en la config de LHCI (umbrales).
+on:
+  # Lunes 07:23 UTC (después del backup 05:17 y de los crons diarios 06:xx).
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Lighthouse CI (informe, no bloqueante)
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            https://pablogarrido.vercel.app/
+            https://pablogarrido.vercel.app/proyectos
+            https://pablogarrido.vercel.app/cursos
+          uploadArtifacts: true
+          temporaryPublicStorage: true

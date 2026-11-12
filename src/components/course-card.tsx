@@ -17,7 +17,7 @@ export function CourseCard({ course }: CourseCardProps) {
   return (
     <article
       data-analytics-course={course.id}
-      className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8"
+      className="project-lift group flex h-full flex-col border border-line p-6 hover:border-accent md:p-8"
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="inline-block border border-line rounded px-2.5 py-0.5 text-[10px] font-medium tracking-[0.15em] text-muted uppercase">

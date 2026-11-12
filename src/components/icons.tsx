@@ -34,6 +34,8 @@ export const icons = {
   send: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
   book: "M3 5h8v14H3zM13 5h8v14h-8zM12 5v14",
   download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
+  sparkles:
+    "M12 2l2.6 6.2L21 10.8l-6.4 2.8L12 20l-2.6-6.4L3 10.8l6.4-2.6L12 2zM19 3l.7 1.8L21.5 5.5l-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7L19 3z",
 } as const;
 
 export function Icon({ path, className = "size-4" }: { path: string; className?: string }) {

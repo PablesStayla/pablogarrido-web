@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/proyectos`, lastModified: projects },
     { url: `${SITE_URL}/laboratorio` },
     { url: `${SITE_URL}/casos/analitica-industrial`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE_URL}/casos/cartografia-minera`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/indicadores-mineros`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/cursos`, changeFrequency: "weekly", priority: 0.5 },
     ...courses.map((course) => ({

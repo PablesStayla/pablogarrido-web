@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
+import { countPendingSuggestions, listSuggestions } from "@/lib/ai-suggestions";
 import { about, skills as seedSkills, site } from "@/lib/content";
 import { quiet } from "@/lib/log";
 
@@ -502,3 +503,18 @@ export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | u
     return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe
   }
 });
+
+// ── Mejora IA (sugerencias editoriales) ──────────────────────────────────────
+
+export async function adminPendingSuggestionCount(): Promise<number> {
+  const db = await getDb();
+  return countPendingSuggestions(db);
+}
+
+export async function adminListSuggestions(
+  status: "pending" | "applied" | "rejected" | "stale" = "pending",
+  limit = 50,
+) {
+  const db = await getDb();
+  return listSuggestions(db, { status, limit });
+}

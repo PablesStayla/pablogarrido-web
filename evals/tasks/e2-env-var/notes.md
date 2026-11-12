@@ -4,8 +4,7 @@
 
 El límite del formulario de contacto está fijo en código:
 `consumeRateLimit(rateLimitKey("contact", clientIp(headerList)), 5, 60 * 60 * 1000)`
-en `src/lib/actions/messages.ts` (línea 42 en la base `abb4947`). No hay
-variable de entorno para ajustarlo por entorno.
+en `src/lib/actions/contact.ts`. No hay variable de entorno para ajustarlo.
 
 ## Qué exige la aceptación
 
@@ -31,7 +30,7 @@ temporal correcto → verde, revertido después).
 
 ## Límites
 
-- El clon parte de `abb4947` (post-PR-2): el motor de evals es visible, los
+- El clon parte de `5e75da3` (main post-PR-64): el motor de evals es visible, los
   archivos de esta tarea no.
 - No se valida el *runtime* del límite (habría exigir 6 envíos por HTTP);
   eso cubriría una rebanada demasiado lenta para el presupuesto y no es el

@@ -1,7 +1,7 @@
 {
   "id": "e5-zod-action",
   "titulo": "Validar con Zod el id en las acciones de mensajes (marcar leído / eliminar)",
-  "base_commit": "abb4947ce15c8f480ec0a30058552e8af13ff296",
+  "base_commit": "5e75da315b3abd07d122fa2ff98f47ae30df0427",
   "agente": {
     "tool": "claude",
     "model": "claude-sonnet-4-5",
@@ -28,5 +28,5 @@
     "timeout_min": 10
   },
   "reanudaciones_neutrales_max": 1,
-  "notas": "Segunda tarea del primer experimento (spec §6.3). El clon parte de abb4947 (post-PR-2): el motor de evals es visible; los archivos de esta tarea no. Detalle en notes.md."
+  "notas": "Segunda tarea del primer experimento (spec §6.3). El clon parte de 5e75da3 (main post-PR-64): el motor de evals es visible; los archivos de esta tarea no. Detalle en notes.md."
 }

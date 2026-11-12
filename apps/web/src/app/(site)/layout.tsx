@@ -31,6 +31,11 @@ export default async function SiteLayout({
       href: "/indicadores-mineros",
     },
     {
+      group: "Proyectos demostrables",
+      label: "Caso 03 · Cartografía minera (QGIS)",
+      href: "/casos/cartografia-minera",
+    },
+    {
       group: "Laboratorio",
       label: "Analítica de procesos industriales",
       href: "/laboratorio#analitica",

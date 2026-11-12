@@ -30,7 +30,7 @@ verde, revertidos después).
 
 ## Límites
 
-- El clon parte de `abb4947` (post-PR-2): el motor de evals es visible, los
+- El clon parte de `5e75da3` (main post-PR-64): el motor de evals es visible, los
   archivos de esta tarea no.
 - Una skill con contenido pobre pero frontmatter/registro correctos pasaría;
   se acepta a cambio de un chequeo 100 % determinista y barato.

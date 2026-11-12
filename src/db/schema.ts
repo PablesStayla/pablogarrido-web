@@ -189,12 +189,14 @@ export const courses = pgTable(
   (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
 );
 
-/** Lecciones de un curso: capítulos ordenables que forman el lector (sin FK por convención). */
+/** Lecciones de un curso: capítulos ordenables del lector (FK real; borrado en cascada con el curso). */
 export const lessons = pgTable(
   "lessons",
   {
     id: serial("id").primaryKey(),
-    courseId: integer("course_id").notNull(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     /** Contenido de la lección en Markdown (con fórmulas KaTeX). */
@@ -251,6 +253,41 @@ export const assistantChunks = pgTable(
   ],
 );
 
+/** Sugerencias editoriales/SEO generadas por IA para el panel admin.
+ * Nada aquí toca producción hasta que un humano las aplica (`applySuggestion`):
+ * la tabla guarda siempre el valor actual y el propuesto para revisión
+ * previa a la publicación. Sin datos personales ni secretos. */
+export const aiSuggestions = pgTable(
+  "ai_suggestions",
+  {
+    id: serial("id").primaryKey(),
+    /** "seo" | "copy" | "structure" | "quality" (validado en la app). */
+    kind: text("kind").notNull(),
+    /** Tabla objetivo: settings, projects, courses, templates, experience,
+     * education, certifications, skills, languages. */
+    target: text("target").notNull(),
+    /** id de la fila objetivo; settings usa 1. */
+    targetId: integer("target_id").notNull().default(1),
+    /** Campo (columna) a mejorar; validado contra whitelist en la app. */
+    field: text("field").notNull(),
+    /** Título corto legible de la propuesta. */
+    title: text("title").notNull(),
+    /** Por qué sirve la mejora (racional). */
+    rationale: text("rationale").notNull(),
+    /** Valor actual (truncado) para detectar derivas antes de aplicar. */
+    currentValue: text("current_value").notNull(),
+    /** Valor propuesto, listo para publicar. */
+    suggestedValue: text("suggested_value").notNull(),
+    /** "pending" | "applied" | "rejected" | "stale". */
+    status: text("status").notNull().default("pending"),
+    resolvedAt: timestamp("resolved_at", { mode: "date", withTimezone: true }),
+    /** Email del admin que aplicó/descartó; vacío en pending. */
+    resolvedBy: text("resolved_by").notNull().default(""),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ai_suggestions_status_idx").on(table.status, table.createdAt)],
+);
+
 // El snapshot de Drizzle también debe reflejar el RLS aplicado por la migración.
 for (const table of [
   users,
@@ -269,6 +306,7 @@ for (const table of [
   lessons,
   templates,
   assistantChunks,
+  aiSuggestions,
 ]) {
   table.enableRLS();
 }
