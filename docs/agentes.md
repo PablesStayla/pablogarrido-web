@@ -11,7 +11,8 @@ multiagente y reglas de contexto. Mantenerlo corto y sincronizado.
 | OpenAI Codex | `AGENTS.md` (raíz y ancestros) y `~/.codex/AGENTS.md` | Soporta `AGENTS.override.md`; rutas alternativas configurables. |
 | Claude Code | `AGENTS.md` **solo si no existe** `CLAUDE.md` | Si existe `CLAUDE.md`, ese manda (v2.1.277+); puede delegar con `@AGENTS.md`. `CLAUDE.local.md` también lo suprime; el guard solo vigila `CLAUDE.md`. |
 | Antigravity | `AGENTS.md` o `GEMINI.md` (ancestros) | Además `.agents/rules/*.md` con frontmatter; global `~/.gemini/AGENTS.md`. |
-| OpenCode | `AGENTS.md` (raíz y `~/.config/opencode/AGENTS.md`) | Carga skills nativas desde `.agents/skills/` (verificado en esta máquina). |\n| Qoder IDE | `AGENTS.md` + `.qoder/rules/`, `.qoder/skills/`, `.qoder/agents/`, `.qoder/commands/` | Adaptador nativo versionado; activación de Rules se confirma en Settings. Ver `docs/qoder-setup.md`. |
+| OpenCode | `AGENTS.md` (raíz y `~/.config/opencode/AGENTS.md`) | Carga skills nativas desde `.agents/skills/` (verificado en esta máquina). |
+| Qoder IDE | `AGENTS.md` + `.qoder/rules/`, `.qoder/skills/`, `.qoder/agents/`, `.qoder/commands/` | Adaptador nativo versionado; activación de Rules se confirma en Settings. Ver `docs/qoder-setup.md`. |
 
 **Consecuencia:** Qoder ya cuenta con adaptador nativo versionado en `.qoder/`; las demás herramientas mantienen instrucciones portables. Si algún día hace falta otro adaptador
 (p. ej. `CLAUDE.md`), debe **delegar** (`@AGENTS.md`) y nunca duplicar
