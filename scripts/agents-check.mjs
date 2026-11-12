@@ -136,16 +136,41 @@ function checkQoderNative(root, report) {
     report.error("Qoder: faltan .qoder/skills/ o .agents/skills/; ambas copias deben mantenerse.");
     return;
   }
+
   for (const entry of readdirSync(portableSkills, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
+    const portableSkill = join(portableSkills, entry.name, "SKILL.md");
     const nativeSkill = join(nativeSkills, entry.name, "SKILL.md");
-    if (existsSync(nativeSkill)) {
-      const content = readFileSync(nativeSkill, "utf8");
-      const frontmatter = FRONTMATTER_RE.exec(content)?.[1] ?? "";
-      if (/^name:[ \t]*\S+/m.test(frontmatter) && /^description:[ \t]*\S+/m.test(frontmatter)) {
-        report.ok(`Qoder Skill ${entry.name}: copia nativa presente.`);
-      } else report.error(`Qoder Skill ${entry.name}: frontmatter inválido.`);
-    } else report.error(`Qoder Skill ${entry.name}: falta copia .qoder/skills.`);
+    if (!existsSync(portableSkill)) {
+      report.error(`Skill ${entry.name}: falta SKILL.md portable.`);
+      continue;
+    }
+    if (!existsSync(nativeSkill)) {
+      report.error(`Qoder Skill ${entry.name}: falta copia .qoder/skills.`);
+      continue;
+    }
+
+    const nativeContent = readFileSync(nativeSkill, "utf8");
+    const frontmatter = FRONTMATTER_RE.exec(nativeContent)?.[1] ?? "";
+    if (/^name:[ \\t]*\\S+/m.test(frontmatter) && /^description:[ \\t]*\\S+/m.test(frontmatter)) {
+      report.ok(`Qoder Skill ${entry.name}: frontmatter válido.`);
+    } else {
+      report.error(`Qoder Skill ${entry.name}: frontmatter inválido.`);
+      continue;
+    }
+
+    const portableContent = readFileSync(portableSkill, "utf8");
+    const attribution = `\\n\\n> Qoder project-native copy. Canonical portable source: \`.agents/skills/${entry.name}/SKILL.md\`. Keep both copies synchronized when changing this Skill.\\n`;
+    const synchronized =
+      nativeContent.endsWith(attribution) &&
+      nativeContent.slice(0, -attribution.length) === portableContent;
+    if (synchronized) {
+      report.ok(`Qoder Skill ${entry.name}: copia sincronizada con .agents/skills/.`);
+    } else {
+      report.error(
+        `Qoder Skill ${entry.name}: copia nativa divergente de .agents/skills/${entry.name}/SKILL.md; sincronízala antes de integrar.`,
+      );
+    }
   }
 }
 
