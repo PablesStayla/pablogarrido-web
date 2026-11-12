@@ -142,7 +142,7 @@ function checkQoderNative(root, report) {
     if (existsSync(nativeSkill)) {
       const content = readFileSync(nativeSkill, "utf8");
       const frontmatter = FRONTMATTER_RE.exec(content)?.[1] ?? "";
-      if (/^name:[ \\t]*\\S+/m.test(frontmatter) && /^description:[ \\t]*\\S+/m.test(frontmatter)) {
+      if (/^name:[ \t]*\S+/m.test(frontmatter) && /^description:[ \t]*\S+/m.test(frontmatter)) {
         report.ok(`Qoder Skill ${entry.name}: copia nativa presente.`);
       } else report.error(`Qoder Skill ${entry.name}: frontmatter inválido.`);
     } else report.error(`Qoder Skill ${entry.name}: falta copia .qoder/skills.`);
@@ -155,6 +155,7 @@ export function checkAgentsConfig(root = process.cwd()) {
   checkRootAdapters(root, report);
   checkPackageManager(root, agents, report);
   checkSkills(root, report);
+  checkQoderNative(root, report);
   return report.hallazgos;
 }
 
