@@ -125,8 +125,8 @@ html { scroll-padding-top: 6rem; }
 .portfolio-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
 .portfolio-tags li { font-size: 9px; padding: 6px 9px; border: 1px solid var(--color-line); color: var(--color-muted); }
 .mineral-grains { display: flex; gap: 8px; align-items: center; transform: rotate(-15deg); }
-.mineral-grains i { display: block; width: 54px; height: 70px; border: 1px solid #b45a2d; background: #d9a86b55; clip-path: polygon(18% 0, 80% 10%, 100% 70%, 68% 100%, 0 75%); }
-.mineral-grains i:nth-child(even) { height: 100px; background: #b45a2d33; }
+.mineral-grains i { display: block; width: 54px; height: 70px; border: 1px solid #a8542a; background: #d9a86b55; clip-path: polygon(18% 0, 80% 10%, 100% 70%, 68% 100%, 0 75%); }
+.mineral-grains i:nth-child(even) { height: 100px; background: #a8542a33; }
 .cyclone-art { display: flex; gap: 40px; transform: rotate(-15deg); }
 .cyclone-art i { width: 60px; height: 140px; display: block; background: repeating-linear-gradient(90deg, transparent, transparent 6px, #527f6e 7px, transparent 8px); border-top: 2px solid #527f6e; clip-path: polygon(0 0, 100% 0, 100% 35%, 58% 100%, 42% 100%, 0 35%); }
 .data-art { display: flex; gap: 10px; }
@@ -352,3 +352,74 @@ body:has(dialog[data-palette][open]) {
   .case-hero-grid { display: block; }
   .case-content-section { page-break-inside: avoid; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   D1 · «Midnight Executive» — stock oscuro premium sobre papel
+   Héroe, casos y contacto en navy carbón; contenido en papel hueso.
+   Las variables se redefinen en el ámbito de la sección: todo el
+   contenido interior hereda tinta hueso / líneas navy / champagne.
+   ═══════════════════════════════════════════════════════════════ */
+.portfolio-hero,
+.case-hero,
+.portfolio-contact,
+.site-footer {
+  background: #0e1a2b;
+  --color-bg: #0e1a2b;
+  --color-surface: #141f33;
+  --color-ink: #edeae0;
+  --color-muted: #a6b0c0;
+  --color-line: #23324c;
+  --color-accent: #c6a15b;
+  --color-accent-strong: #d9bc82;
+}
+
+/* CTAs: texto navy sobre champagne/hueso dentro del stock oscuro */
+.portfolio-hero .portfolio-button:hover,
+.case-hero .portfolio-button:hover,
+.portfolio-contact .portfolio-button:hover,
+.case-hero .case-cta-primary:hover,
+.case-hero .case-cta-secondary:hover,
+.portfolio-hero .case-cta-primary:hover {
+  color: #0e1a2b;
+}
+.case-hero .case-cta-primary:hover,
+.portfolio-hero .portfolio-button.primary:hover {
+  color: #0e1a2b;
+}
+
+/* Retrato y tarjetas sobre navy: más profundidad y línea navy */
+.portfolio-hero .hero-portrait-card {
+  background: #141f33;
+  border-color: #23324c;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5);
+}
+.portfolio-hero .hero-portrait-meta {
+  background: #0e1a2b;
+  border-color: #23324c;
+}
+.portfolio-hero .portrait-name { color: #edeae0; }
+.portfolio-hero .portrait-title,
+.portfolio-hero .portrait-geo { color: #a6b0c0; }
+
+/* Subrayado del manifiesto en champagne sobre navy */
+.portfolio-hero .hero-manifesto em {
+  background-image: linear-gradient(to top, rgba(198, 161, 91, 0.28) 36%, transparent 36%);
+}
+
+/* Grano de papel clarito dentro del stock oscuro */
+.portfolio-hero::before,
+.case-hero::before,
+.portfolio-contact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(237, 234, 224, 0.05) 1px, transparent 1.15px);
+  background-size: 20px 20px;
+}
+.portfolio-hero, .case-hero, .portfolio-contact { position: relative; }
+.portfolio-hero > *, .case-hero > *, .portfolio-contact > * { position: relative; z-index: 1; }
+
+/* Footer como cierre navy */
+.site-footer { border-color: #23324c; }
+.site-footer .text-ink { color: #edeae0; }
