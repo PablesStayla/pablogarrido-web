@@ -40,12 +40,12 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#b45a2d" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#a8542a" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#b45a2d",
+            color: "#a8542a",
             textTransform: "uppercase",
           }}
         >
@@ -65,7 +65,7 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
           }}
         >
           {course.title}
-          <span style={{ color: "#b45a2d" }}>.</span>
+          <span style={{ color: "#a8542a" }}>.</span>
         </div>
         <div style={{ fontSize: 28, color: "#57534e", lineHeight: 1.4, maxWidth: 900 }}>
           {course.summary.slice(0, 150) + (course.summary.length > 150 ? "…" : "")}

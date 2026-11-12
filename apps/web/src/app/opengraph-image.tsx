@@ -35,12 +35,12 @@ export default async function Image() {
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#b45a2d" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#a8542a" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#b45a2d",
+            color: "#a8542a",
             textTransform: "uppercase",
           }}
         >
@@ -60,7 +60,7 @@ export default async function Image() {
           }}
         >
           {settings.name}
-          <span style={{ color: "#b45a2d" }}>.</span>
+          <span style={{ color: "#a8542a" }}>.</span>
         </div>
         <div style={{ fontSize: 30, color: "#57534e", lineHeight: 1.4, maxWidth: 900 }}>
           {settings.tagline.slice(0, 150) + (settings.tagline.length > 150 ? "…" : "")}
@@ -86,7 +86,7 @@ export default async function Image() {
         <div
           style={{
             backgroundColor: "rgba(180,113,82,0.12)",
-            color: "#b45a2d",
+            color: "#a8542a",
             padding: "10px 24px",
             borderRadius: 999,
             fontSize: 23,
