@@ -4,7 +4,7 @@
  */
 
 export const inputClass =
-  "w-full border border-line bg-bg px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-accent";
+  "w-full border border-line bg-bg px-3 py-2 text-sm text-ink transition-colors placeholder:text-muted focus:border-accent";
 
 export function PageHeader({
   title,

@@ -58,7 +58,7 @@ export function SiteHeader({ name }: { name: string }) {
                   key={link.href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`transition-colors hover:text-accent ${
+                  className={`site-nav-link transition-colors hover:text-accent ${
                     active ? "text-accent font-semibold" : "text-muted"
                   }`}
                 >

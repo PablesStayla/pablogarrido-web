@@ -27,7 +27,7 @@ export function ContactForm() {
   }
 
   const field =
-    "w-full border border-line bg-bg px-4 py-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent";
+    "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent";
 
   return (
     <form action={formAction} className="space-y-4">

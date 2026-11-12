@@ -352,3 +352,190 @@ body:has(dialog[data-palette][open]) {
   .case-hero-grid { display: block; }
   .case-content-section { page-break-inside: avoid; }
 }
+
+/* Caso 03 · Cartografía minera (mapa SVG autoalojado; sin tiles externos) */
+.mining-map { margin-top: 30px; border: 1px solid var(--color-line); background: var(--color-surface); padding: 20px; }
+.mining-map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.mining-map-legend { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; color: var(--color-muted); margin-right: auto; }
+.mining-dot { display: inline-block; width: 12px; height: 12px; border-radius: 999px; }
+.mining-dot-codelco { background: var(--color-accent); }
+.mining-dot-privada { background: var(--color-ink); }
+.mining-filter { min-height: 36px; padding: 6px 14px; border: 1px solid var(--color-line); font-size: 12px; font-weight: 600; color: var(--color-muted); background: transparent; }
+.mining-filter[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-bg); }
+.mining-map-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.mining-map-svg { width: 100%; height: auto; background: var(--color-bg); border: 1px solid var(--color-line); }
+.chile-land { fill: var(--color-surface); stroke: var(--color-muted); stroke-width: 1.1; stroke-opacity: .8; stroke-linejoin: round; }
+.chile-graticule { fill: none; stroke: var(--color-line); stroke-width: .6; }
+.mine-dot { fill: var(--color-ink); fill-opacity: .92; stroke: var(--color-bg); stroke-width: 1.6; cursor: pointer; transition: r .18s ease; }
+.mine-dot[data-operator="codelco"] { fill: var(--color-accent); }
+.mine-dot[aria-pressed="true"] { stroke: var(--color-accent-strong); stroke-width: 2.6; }
+.mine-dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.mining-map-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mining-map-details { border: 1px solid var(--color-line); background: var(--color-bg); padding: 18px; }
+.mining-map-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--color-accent); font-weight: 700; }
+.mining-map-details h3 { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 450; margin-top: 8px; }
+.mining-map-details dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.mining-map-details dt { font-size: 10px; text-transform: uppercase; letter-spacing: .11em; color: var(--color-muted); }
+.mining-map-details dd { font-size: 14px; margin-top: 4px; color: var(--color-ink); }
+.mining-map-note { font-size: 10.5px; line-height: 1.6; color: var(--color-muted); margin-top: 12px; }
+.mining-map-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mining-map-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--color-line); background: transparent; min-height: 44px; }
+.mining-map-list button:hover { border-color: var(--color-accent); }
+.mining-map-list button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-bg); }
+.mining-map-list span { font-size: 13px; font-weight: 650; color: var(--color-ink); }
+.mining-map-list small { font-size: 10.5px; color: var(--color-muted); }
+.mining-map-count { font-size: 11px; color: var(--color-muted); }
+@media (max-width: 860px) {
+  .mining-map-grid { grid-template-columns: 1fr; }
+  .mining-map-svg { max-width: 300px; margin-inline: auto; }
+  .mining-map-details dl { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .mining-map-list { grid-template-columns: 1fr; }
+  .mining-map-details dl { grid-template-columns: 1fr; }
+}
+
+/* ————— Pulido transversal (UI) ————— */
+/* Equilibrio tipográfico en titulares y cadencia legible en lectura ancha */
+h1, h2 { text-wrap: balance; }
+input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: .72; }
+
+/* Barra de scroll discreta, acorde a la paleta papel/tinta */
+html { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* Los anclajes no quedan pegados al header fijo */
+.case-content-section { scroll-margin-top: 96px; }
+
+/* Navegación de escritorio: subrayado cobre animado */
+.site-nav-link { position: relative; padding-block: 6px; }
+.site-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .28s ease;
+}
+.site-nav-link:hover::after,
+.site-nav-link[aria-current="page"]::after { transform: scaleX(1); }
+
+/* Hero institucional de los casos: halo cobre sutil, sin saturar */
+.case-hero {
+  background-image: radial-gradient(900px 420px at 82% -10%, rgba(168, 84, 42, .10), transparent 62%);
+}
+.dark .case-hero {
+  background-image: radial-gradient(900px 420px at 82% -10%, rgba(217, 141, 87, .13), transparent 62%);
+}
+
+/* Tarjetas interactivas: elevación táctil y foco visible */
+.case-download,
+.case-next,
+.project-lift { transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.case-download:hover,
+.case-download:focus-visible,
+.case-next:hover,
+.case-next:focus-visible,
+.project-lift:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(16, 49, 46, .12); }
+
+/* Bloques de proyecto del home: la lámina reacciona al hover */
+.selected-project .project-art { transition: border-color .25s ease; }
+.selected-project:hover .project-art { border-color: var(--color-accent); }
+
+/* Código en línea dentro de fichas y prose: chip discreto y técnico */
+.case-prose code,
+.course-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .88em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 5px;
+  padding: .12em .42em;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+@media (max-width: 560px) { .case-prose code, .course-prose code { white-space: normal; } }
+
+/* ————— Mapa del caso 03 ————— */
+.mining-map-caption {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: .05em;
+  color: var(--color-muted);
+  margin-top: 10px;
+}
+.mining-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.mining-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--color-accent-strong);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  padding: 4px 12px;
+  line-height: 1.5;
+}
+.mining-map-details dl { grid-template-columns: 1fr; }
+.mining-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+.mine-selected-ring {
+  fill: none;
+  stroke: var(--color-accent-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: .95;
+}
+.mine-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+  fill: var(--color-ink);
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+}
+.north-arrow polygon { fill: var(--color-ink); }
+.north-arrow text { font-size: 10px; font-weight: 700; fill: var(--color-ink); font-family: var(--font-sans); }
+.scale-bar line { stroke: var(--color-ink); stroke-width: 1.6; }
+.scale-bar text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  fill: var(--color-muted);
+}
+.mine-dot { transition: r .18s ease, fill .18s ease; }
+
+/* Menor ruido cuando el usuario pide poco movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-link::after,
+  .mine-dot,
+  .case-download,
+  .case-next,
+  .project-lift,
+  .selected-project .project-art { transition: none; }
+  .case-download:hover,
+  .case-next:hover,
+  .project-lift:hover { transform: none; }
+}
+
+/* Skip-link: visible con intención, no solo funcional */
+.skip-link {
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  color: var(--color-accent-strong);
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(16, 49, 46, .18);
+}

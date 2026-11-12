@@ -95,6 +95,17 @@ export default function LabPage() {
         </a>
       </div>
 
+      <div className="mt-4 max-w-3xl border-l-2 border-accent bg-surface px-5 py-4">
+        <p className="text-sm leading-7 text-muted">
+          <strong className="text-ink">Caso 03 · SIG y cartografía:</strong> mapa interactivo de las
+          principales faenas de cobre de Chile, con capas abiertas de Natural Earth y un CSV que
+          puedes abrir en QGIS.
+        </p>
+        <a className="mt-2 inline-block text-link" href="/casos/cartografia-minera">
+          Explorar el mapa ↗
+        </a>
+      </div>
+
       <div className="mt-16 space-y-20 border-t border-line pt-16">
         {TOOLS.map((tool) => (
           <Reveal key={tool.id}>
