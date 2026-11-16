@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+/**
+ * scripts/dev.mjs
+ * Lanza el servidor de desarrollo de apps/web de forma compatible con
+ * cualquier gestor de paquetes (pnpm, npm, bun) y cualquier entorno
+ * (local, CI, Google AI Studio).
+ *
+ * Equivale a: cd apps/web && next dev -H 0.0.0.0 -p 3000
+ */
+import { spawnSync } from "node:child_process";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(__dirname, "..");
+const webDir = resolve(root, "apps", "web");
+
+// Buscar el binario de next en node_modules (raíz del monorepo o apps/web)
+const nextBin = resolve(root, "node_modules", ".bin", "next");
+
+const result = spawnSync(
+  process.execPath,
+  [nextBin, "dev", "-H", "0.0.0.0", "-p", "3000"],
+  {
+    cwd: webDir,
+    stdio: "inherit",
+    env: { ...process.env },
+  },
+);
+
+process.exit(result.status ?? 0);
