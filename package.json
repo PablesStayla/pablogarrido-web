@@ -8,7 +8,7 @@
   "packageManager": "pnpm@11.7.0",
   "description": "Sitio web personal de Pablo — Ingeniero Civil Metalúrgico (panel admin, laboratorio interactivo, Supabase/PostgreSQL, stack SOTA)",
   "scripts": {
-    "dev": "pnpm --filter @pegm/web dev || npm --workspace=@pegm/web run dev",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @pegm/web build && pnpm --filter @pegm/admin build",
     "start": "pnpm --filter @pegm/web start",
     "type-check": "pnpm --filter @pegm/web type-check && pnpm --filter @pegm/admin type-check",
