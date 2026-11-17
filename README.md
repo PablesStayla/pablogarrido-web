@@ -169,18 +169,18 @@ disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 <!-- BEGIN:docs-sync:stack -->
 | Herramienta | Versión | Rol |
 |---|---|---|
-| Next.js | 16.4.5 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
+| Next.js | 16.4.6 | Framework App Router, Server Actions, ISR, proxy (Turbopack) |
 | React | 19.3.1 | UI |
 | TypeScript | 7.0.2 | Tipado estricto (compilador nativo) |
 | Tailwind CSS | 4.3.5 | Estilos con tema claro/oscuro (variables CSS) |
 | Drizzle ORM | 0.45.4 | PostgreSQL tipado, migraciones controladas y semilla admin |
 | node-postgres | 8.13.1 | Driver PostgreSQL para Supabase (solo servidor) |
-| Biome | 2.6.6 | Linter + formatter (un solo binario, sin Babel) |
+| Biome | 2.6.7 | Linter + formatter (un solo binario, sin Babel) |
 | lefthook | 2.2.2 | Hook de pre-commit (docs:check) |
 | Vitest | 5.1.0 | Tests unitarios |
 | Playwright | 1.65.0 | Tests E2E |
 | Zod | 4.6.7 | Validación de entradas en server actions |
-| jose | 6.2.15 | JWT HS256 de sesiones (compatible con proxy runtime) |
+| jose | 6.2.17 | JWT HS256 de sesiones (compatible con proxy runtime) |
 | scrypt | — | Hash de contraseñas sin dependencias (Node crypto) |
 <!-- END:docs-sync:stack -->
 
