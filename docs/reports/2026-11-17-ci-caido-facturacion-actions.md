@@ -137,19 +137,55 @@ importables), `check:split`, `check:agents`, `check:secrets` (0 hallazgos),
 |---|---|---|
 | `main` | `9f9f08e` (tras fusionar #67) | — |
 | `arena/0e4cbc11-pablogarrido-web` | PR #81: fix `next-bin` + bump + docs viva | fusionar cuando Actions vuelva |
-| `pablogarrido-web2-main` | **historia huérfana** (2 commits, 2026-11-17): snapshot paralelo con 40 archivos ausentes en `main` (preview de impresión/CV, búsqueda del panel, gráficos D3 de rendimiento, `analytics/performance`, `assistant/gemini`, `form-validation`, `projects-filter`, `audit-search`, `.github/workflows/deploy.yml`) y 62 archivos comunes divergentes; le faltan `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.nvmrc` y lo aportado por #67 | **pendiente de decisión del dueño** — no es fusionable como PR (sin ancestro común: cada archivo común daría conflicto add/add); requiere integración selectiva |
+| `pablogarrido-web2-main` | **historia huérfana** (2 commits, 2026-11-17): snapshot paralelo basado en `550fc55` con 40 archivos nuevos (preview de impresión/CV, búsqueda del panel, gráficos D3 de rendimiento, `assistant/gemini`, `form-validation`, `request-origin`, `deploy.yml`), 54 editados (incluido un rebrand de `globals.css` y tooling npm) y 3 perdidos (`pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.nvmrc`) | **no borrar**: triaje y plan de integración por etapas en `docs/reports/2026-11-17-rama-pablogarrido-web2-main-triaje.md` |
+
+## Hallazgo derivado — el backup semanal nunca produjo un volcado
+
+Revisado a petición del dueño el 2026-11-17. El problema no es solo que la
+corrida del 16-11 no arrancara: **no existe ningún respaldo off-site de la base
+de producción**.
+
+- `backup.yml` se ha ejecutado **dos veces en su historia**: 2026-11-09 13:52 UTC
+  (`success`, corrida 42629236952) y 2026-11-16 13:37 UTC (`failure`,
+  facturación).
+- Artefactos `pegm-backup-*` en el repositorio: **0** (de 41 artefactos, todos
+  `playwright-report` y logs de k6).
+- La corrida «exitosa» del 09-11 duró **8 segundos** (13:52:03 → 13:52:11). En el
+  commit de esa corrida (`9643a84`) el workflow todavía era la versión blanda:
+  sin secretos emitía `::warning::Faltan PRODUCTION_DATABASE_URL y/o
+  BACKUP_ENCRYPTION_KEY; backup omitido` y marcaba `skip=true`, con lo que el job
+  terminaba en verde sin volcar nada. Ocho segundos no alcanzan para
+  `apt-get install postgresql-client` + `pg_dump` + `openssl` + subida.
+- Conclusión: los secretos `PRODUCTION_DATABASE_URL` y `BACKUP_ENCRYPTION_KEY` no
+  estaban configurados entonces. El workflow actual ya falla de forma ruidosa
+  («un respaldo que no corre no es un respaldo»), pero no puede correr por la
+  facturación y, si corriera, fallaría por los secretos.
+- El proyecto Supabase `pablogarrido-production` (ref `sgcwgvzkavicieorwqqz`,
+  `sa-east-1`) está `ACTIVE_HEALTHY`. El conector de Supabase no expone los
+  respaldos de plataforma, y `DEPLOY.md` ya advierte que el PITR exige un plan
+  superior: hay que comprobarlo en Dashboard → Database → Backups.
+
+Acción (dueño): configurar `PRODUCTION_DATABASE_URL` (Session pooler :5432 con
+`?sslmode=require`) y `BACKUP_ENCRYPTION_KEY` (`openssl rand -base64 32`, y
+opcionalmente `BACKUP_MAC_KEY`), restaurar la facturación, lanzar
+`gh workflow run backup.yml`, y verificar que aparezca el artefacto con su
+`.sha256`. Descargar el par y custodiarlo fuera de GitHub: los artefactos caducan
+a los 30 días.
 
 ## Pendientes
 
 1. **Dueño:** restaurar pago / subir el límite de gasto en **Settings → Billing &
    plans**. Hasta entonces ninguna PR nueva puede fusionarse a `main`.
 2. Reejecutar el CI de la PR #81 (`gh run rerun <id> --failed`) y fusionarla.
-3. **Backup semanal:** confirmar el último backup exitoso de Supabase; si el
-   hueco supera 7 días, lanzar uno manual y registrar el RPO real
-   (`docs/runbooks/restore.md`).
-4. Decidir qué hacer con `pablogarrido-web2-main` (integrar selectivamente los 40
-   archivos nuevos contra `main`, o descartarla). Su `scripts/dev.mjs` sigue con
-   el bug del shim: si se integra, aplicar `scripts/next-bin.mjs`.
+3. **Backup:** no hay ningún volcado off-site (ver «Hallazgo derivado»).
+   Configurar los secretos, restaurar la facturación, lanzar `backup.yml` a mano
+   y custodiar el par `.dump.enc` + `.sha256` fuera de GitHub. Comprobar además
+   los respaldos de plataforma en Supabase (Dashboard → Database → Backups) y
+   anotar el RPO real.
+4. `pablogarrido-web2-main`: triaje completo en
+   `docs/reports/2026-11-17-rama-pablogarrido-web2-main-triaje.md` — integración
+   selectiva en 5 etapas (no es fusionable como PR: historial huérfano). No
+   borrarla antes de integrar; es la única copia de ~5.400 líneas.
 5. Considerar un guard que impida que un bump de dependencias desincronice la
    documentación viva y `bun.lock` (hoy solo lo detecta `docs:check`, que no
    cubre `bun.lock`).
