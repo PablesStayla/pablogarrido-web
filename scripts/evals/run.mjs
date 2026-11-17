@@ -72,6 +72,10 @@ export function sanitizeEnv(base, secreto = crypto.randomBytes(32).toString("hex
   env.AUTH_SECRET = secreto;
   env.ADMIN_EMAIL = CREDENCIALES_PRUEBA.ADMIN_EMAIL;
   env.ADMIN_PASSWORD = CREDENCIALES_PRUEBA.ADMIN_PASSWORD;
+  // Permite usar LLM_API_KEY (contrato de .env.example) con Google Gemini por defecto en OpenCode.
+  if (env.LLM_API_KEY && !env.LLM_BASE_URL && !env.GEMINI_API_KEY && !env.GOOGLE_API_KEY) {
+    env.GEMINI_API_KEY = env.LLM_API_KEY;
+  }
   return env;
 }
 
@@ -86,29 +90,43 @@ export function resumenEntorno() {
   };
 }
 
+/** Resuelve el agente efectivo combinando task.json con overrides --tool/--model/--flag. */
+export function resolveEffectiveAgent(task, flags = {}) {
+  const tool = flags.tool ?? task.agente.tool;
+  const adapter = AGENT_ADAPTERS[tool];
+  if (!adapter) {
+    throw new Error(
+      `agente "${tool}" no soportado (soportados: ${Object.keys(AGENT_ADAPTERS).join(", ")})`,
+    );
+  }
+  const cambioTool = Boolean(flags.tool && flags.tool !== task.agente.tool);
+  const explicitFlags = flags.agentFlags?.length ? flags.agentFlags : null;
+  return {
+    tool,
+    model: flags.model ?? (cambioTool ? adapter.defaultModel : task.agente.model),
+    flags: explicitFlags ?? (cambioTool ? adapter.defaultFlags : task.agente.flags),
+  };
+}
+
 /**
- * Construye la línea de comandos del agente: banderas operativas del runner
- * (--print, JSON, modelo, presupuesto, sesión) + banderas de la tarea.
+ * Construye la línea de comandos del agente a partir del adaptador configurado.
  */
 export function buildAgentCommand({ task, sessionId, resume = null, usdRestante = null }) {
   const tool = validarToken(task.agente.tool, "agente.tool");
   const model = validarToken(task.agente.model, "agente.model");
   for (const flag of task.agente.flags) validarToken(flag, "agente.flags");
   if (resume) validarToken(resume, "--resume");
+  const adapter = AGENT_ADAPTERS[tool];
+  if (!adapter) {
+    throw new Error(
+      `agente "${tool}" no soportado (soportados: ${Object.keys(AGENT_ADAPTERS).join(", ")})`,
+    );
+  }
   const usd = usdRestante ?? task.presupuesto.usd;
-  const args = [
-    "--print",
-    "--output-format",
-    "json",
-    "--model",
-    model,
-    "--max-budget-usd",
-    String(usd),
-  ];
-  if (resume) args.push("--resume", resume);
-  else args.push("--session-id", sessionId);
-  args.push(...task.agente.flags);
-  return { tool, args };
+  return {
+    tool,
+    args: adapter.buildArgs({ model, usd, sessionId, resume, flags: task.agente.flags }),
+  };
 }
 
 /**
@@ -134,20 +152,38 @@ function parseJsonWithFallback(texto) {
   }
 }
 
-export function parseClaudeOutput(stdout) {
-  const vacio = {
-    json: null,
-    sessionId: null,
-    tokensEntrada: null,
-    tokensSalida: null,
-    costoUsd: null,
-    detenidoPor: null,
-    completion: false,
-  };
+const vacioSalida = () => ({
+  json: null,
+  sessionId: null,
+  tokensEntrada: null,
+  tokensSalida: null,
+  costoUsd: null,
+  detenidoPor: null,
+  completion: false,
+});
+
+function parseJsonLines(stdout) {
   const texto = typeof stdout === "string" ? stdout.trim() : "";
-  if (!texto) return vacio;
+  if (!texto) return [];
+  const eventos = [];
+  for (const linea of texto.split(/\r?\n/)) {
+    const limpia = linea.trim();
+    if (!limpia.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(limpia);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) eventos.push(parsed);
+    } catch {
+      // ignorar avisos o texto suelto entre eventos
+    }
+  }
+  return eventos;
+}
+
+export function parseClaudeOutput(stdout) {
+  const texto = typeof stdout === "string" ? stdout.trim() : "";
+  if (!texto) return vacioSalida();
   const json = parseJsonWithFallback(texto);
-  if (!json || typeof json !== "object" || Array.isArray(json)) return vacio;
+  if (!json || typeof json !== "object" || Array.isArray(json)) return vacioSalida();
   const usage = typeof json.usage === "object" && json.usage !== null ? json.usage : {};
   const detenidoPor =
     json.subtype === "error_max_budget_usd" ? "presupuesto" : json.is_error ? "error" : null;
@@ -158,8 +194,164 @@ export function parseClaudeOutput(stdout) {
     tokensSalida: Number.isInteger(usage.output_tokens) ? usage.output_tokens : null,
     costoUsd: typeof json.total_cost_usd === "number" ? json.total_cost_usd : null,
     detenidoPor,
-    completion: json.subtype === "success",
+    completion: json.subtype === "success" && !json.is_error,
   };
+}
+
+function acumularTokens(estado, input, output) {
+  if (Number.isInteger(input)) {
+    estado.tokensEntrada += input;
+    estado.conTokens = true;
+  }
+  if (Number.isInteger(output)) {
+    estado.tokensSalida += output;
+    estado.conTokens = true;
+  }
+}
+
+function acumularPasoOpenCode(estado, part) {
+  if (typeof part.reason === "string") estado.lastStepReason = part.reason;
+  acumularTokens(estado, part.tokens?.input, part.tokens?.output);
+  if (typeof part.cost === "number" && Number.isFinite(part.cost)) {
+    estado.costoTotal += part.cost;
+    estado.conCosto = true;
+  }
+}
+
+function aplicarErrorOpenCode(estado, error) {
+  const codigo = typeof error?.name === "string" ? error.name : "error";
+  estado.lastErrorCode = codigo;
+  estado.lastErrorMsg = error?.data?.message ?? error?.message ?? codigo;
+}
+
+function crearSalidaEventos({ eventos, errorMsg, errorCode, estado, costoUsd, completion }) {
+  const json = { events: eventos };
+  if (errorCode) json.api_error_code = errorCode;
+  if (errorMsg) json.result = errorMsg;
+  return {
+    json,
+    sessionId: estado.sessionId,
+    tokensEntrada: estado.conTokens ? estado.tokensEntrada : null,
+    tokensSalida: estado.conTokens ? estado.tokensSalida : null,
+    costoUsd,
+    detenidoPor: errorMsg ? "error" : null,
+    completion,
+  };
+}
+
+export function parseOpenCodeOutput(stdout) {
+  const eventos = parseJsonLines(stdout);
+  if (eventos.length === 0) return vacioSalida();
+  const estado = {
+    sessionId: null,
+    tokensEntrada: 0,
+    tokensSalida: 0,
+    conTokens: false,
+    costoTotal: 0,
+    conCosto: false,
+    lastStepReason: null,
+    lastErrorCode: null,
+    lastErrorMsg: null,
+  };
+  for (const evt of eventos) {
+    if (typeof evt.sessionID === "string") estado.sessionId = evt.sessionID;
+    if (evt.type === "error") aplicarErrorOpenCode(estado, evt.error);
+    else if (evt.type === "step_finish" && evt.part) acumularPasoOpenCode(estado, evt.part);
+  }
+  return crearSalidaEventos({
+    eventos,
+    errorMsg: estado.lastErrorMsg,
+    errorCode: estado.lastErrorCode,
+    estado,
+    costoUsd: estado.conCosto ? Number(estado.costoTotal.toFixed(6)) : null,
+    completion: estado.lastErrorMsg === null && estado.lastStepReason === "stop",
+  });
+}
+
+function aplicarEventoCodex(estado, evt) {
+  if (evt.type === "thread.started" && typeof evt.thread_id === "string") {
+    estado.sessionId = evt.thread_id;
+    return;
+  }
+  if (evt.type === "turn.completed") {
+    estado.completedTurns += 1;
+    acumularTokens(estado, evt.usage?.input_tokens, evt.usage?.output_tokens);
+    return;
+  }
+  if (evt.type === "turn.failed") {
+    estado.lastError = typeof evt.error?.message === "string" ? evt.error.message : "turn.failed";
+  }
+}
+
+export function parseCodexOutput(stdout) {
+  const eventos = parseJsonLines(stdout);
+  if (eventos.length === 0) return vacioSalida();
+  const estado = {
+    sessionId: null,
+    tokensEntrada: 0,
+    tokensSalida: 0,
+    conTokens: false,
+    completedTurns: 0,
+    lastError: null,
+  };
+  for (const evt of eventos) aplicarEventoCodex(estado, evt);
+  return crearSalidaEventos({
+    eventos,
+    errorMsg: estado.lastError,
+    errorCode: null,
+    estado,
+    costoUsd: null,
+    completion: estado.lastError === null && estado.completedTurns > 0,
+  });
+}
+
+const AGENT_ADAPTERS = {
+  claude: {
+    defaultModel: "claude-sonnet-4-5",
+    defaultFlags: ["--permission-mode", "bypassPermissions", "--permission-prompts", "none"],
+    buildArgs: ({ model, usd, sessionId, resume, flags }) => [
+      "--print",
+      "--output-format",
+      "json",
+      "--model",
+      model,
+      "--max-budget-usd",
+      String(usd),
+      ...(resume ? ["--resume", resume] : ["--session-id", sessionId]),
+      ...flags,
+    ],
+    parseOutput: parseClaudeOutput,
+  },
+  opencode: {
+    defaultModel: "google/gemini-2.5-flash",
+    defaultFlags: ["--auto", "--pure"],
+    buildArgs: ({ model, resume, flags }) => [
+      "run",
+      "--format",
+      "json",
+      "--model",
+      model,
+      ...(resume ? ["--session", resume] : []),
+      ...flags,
+    ],
+    parseOutput: parseOpenCodeOutput,
+  },
+  codex: {
+    defaultModel: "gpt-5-codex",
+    defaultFlags: ["--sandbox", "workspace-write"],
+    buildArgs: ({ model, resume, flags }) => [
+      ...(resume ? ["exec", "resume", resume] : ["exec"]),
+      "--json",
+      "--model",
+      model,
+      ...flags,
+    ],
+    parseOutput: parseCodexOutput,
+  },
+};
+
+export function parseAgentOutput(tool, stdout) {
+  return (AGENT_ADAPTERS[tool]?.parseOutput ?? parseClaudeOutput)(stdout);
 }
 
 /** Totales de `git diff --cached --numstat` (líneas binarias cuentan 0). */
@@ -202,6 +394,7 @@ export function computeEstado({ corrida, salida, gates, aceptacion }) {
   const hayInfra = motivosFallidos.some((motivo) => motivo === "spawn" || motivo === "signal");
   if (corrida.error || hayInfra) return "infrastructure_error";
   if (corrida.timedOut || motivosFallidos.includes("timeout")) return "timeout";
+  if (salida.detenidoPor === "error") return "infrastructure_error";
   if (salida.detenidoPor === "presupuesto") return "budget_exceeded";
   if (!salida.completion) return "incomplete";
   if (gates.length === 0 || aceptacion.comandos.length === 0) return "not_executed";
@@ -366,7 +559,7 @@ const PASO_OK = (nombre, corrida) => {
 };
 
 export function parseFlags(argv) {
-  const flags = { intervenciones: [], incidencias: [] };
+  const flags = { intervenciones: [], incidencias: [], agentFlags: [] };
   for (let i = 0; i < argv.length; i++) {
     const actual = argv[i];
     const siguiente = () => {
@@ -377,6 +570,15 @@ export function parseFlags(argv) {
     switch (actual) {
       case "--task":
         flags.task = siguiente();
+        break;
+      case "--tool":
+        flags.tool = siguiente();
+        break;
+      case "--model":
+        flags.model = siguiente();
+        break;
+      case "--flag":
+        flags.agentFlags.push(siguiente());
         break;
       case "--experimento":
         flags.experimento = siguiente();
@@ -653,15 +855,32 @@ function reanudacionesDe(flags) {
   return flags.reanudaciones ?? (flags.resume ? 1 : 0);
 }
 
-function notasDe(corrida, salida) {
-  return salida.json === null && corrida.stdout.trim() !== ""
-    ? "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia"
-    : "";
+export function debeOmitirVerificacion({ corrida, detenidoPor }) {
+  return Boolean(corrida?.error || detenidoPor === "error");
+}
+
+export function notasDe(corrida, salida) {
+  if (salida.json === null && corrida.stdout.trim() !== "") {
+    return "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia";
+  }
+  if (salida.detenidoPor === "error") {
+    const codigo =
+      typeof salida.json?.api_error_code === "string" ? salida.json.api_error_code : null;
+    const detalle = typeof salida.json?.result === "string" ? tail(salida.json.result, 300) : "";
+    const prefijo = codigo ? `error del CLI/API (${codigo})` : "error del CLI/API";
+    return detalle ? `${prefijo}: ${detalle}` : prefijo;
+  }
+  if (salida.json && salida.costoUsd === null) {
+    return "el CLI no reportó costo en USD";
+  }
+  return "";
 }
 
 async function modoRun(flags) {
   const raiz = resolverRaiz(flags.repo);
   const { tarea, tareaDir } = cargarTarea(raiz, flags.task);
+  const agente = resolveEffectiveAgent(tarea, flags);
+  const tareaEfectiva = { ...tarea, agente };
   const experimento = flags.experimento ?? tarea.id;
   validarRunFlags(flags);
   const prompt = fs.readFileSync(path.join(tareaDir, "prompt.md"), "utf8");
@@ -672,12 +891,18 @@ async function modoRun(flags) {
     path.join(TEMP_ROOT, experimento, `run-${flags.run}`),
     "clon",
   );
-  await prepararClonConReanudacion({ raiz, clon, tarea, entorno, flags });
+  await prepararClonConReanudacion({
+    raiz,
+    clon,
+    tarea: tareaEfectiva,
+    entorno,
+    flags,
+  });
 
-  const version = await versionDelCli(tarea.agente.tool, entorno);
+  const version = await versionDelCli(agente.tool, entorno);
   const sessionId = crypto.randomUUID();
   const { tool, args } = buildAgentCommand({
-    task: tarea,
+    task: tareaEfectiva,
     sessionId,
     resume: flags.resume,
     usdRestante: flags.usdRestante,
@@ -690,14 +915,14 @@ async function modoRun(flags) {
     ...construirLanzamiento(tool, args),
     cwd: clon,
     env: entorno,
-    timeoutMs: tarea.presupuesto.minutos * 60 * 1000,
+    timeoutMs: tareaEfectiva.presupuesto.minutos * 60 * 1000,
     entrada: prompt,
   });
   if (corrida.error && /ENOENT/.test(corrida.error)) {
     throw new Error(`no se encontró el CLI "${tool}" en PATH (${corrida.error})`);
   }
   const duracionMin = (Date.now() - t0) / 60000;
-  const salida = parseClaudeOutput(corrida.stdout);
+  const salida = parseAgentOutput(tool, corrida.stdout);
   const detenidoPor = detenidoPorDe(corrida, salida);
   log(
     `agente terminado: exit=${corrida.exitCode ?? "—"} · detenido_por=${detenidoPor ?? "—"} · costo=${salida.costoUsd ?? "—"} USD`,
@@ -705,13 +930,25 @@ async function modoRun(flags) {
 
   const diff = await capturarDiff(clon, entorno);
   log(`diff: ${diff.archivos} archivos, +${diff.inserciones}/−${diff.eliminaciones}`);
-  const gates = await correrComandos({
-    comandos: tarea.gates,
-    cwd: clon,
-    env: entorno,
-    timeoutMs: TIMEOUT_GATE_MS,
-  });
-  const aceptacion = await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
+  const omitirVerificacion = debeOmitirVerificacion({ corrida, detenidoPor });
+  if (omitirVerificacion) {
+    log("error de CLI/infraestructura detectado: se omiten gates y aceptación");
+  }
+  const gates = omitirVerificacion
+    ? []
+    : await correrComandos({
+        comandos: tarea.gates,
+        cwd: clon,
+        env: entorno,
+        timeoutMs: TIMEOUT_GATE_MS,
+      });
+  const aceptacion = omitirVerificacion
+    ? {
+        pass: false,
+        detalle: "omitida por error de CLI/API o infraestructura del agente",
+        comandos: [],
+      }
+    : await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
   const reanudaciones = reanudacionesDe(flags);
   const nivel = computeLevel({
     aceptacionPass: aceptacion.pass,
@@ -726,7 +963,7 @@ async function modoRun(flags) {
     run: flags.run,
     task_id: tarea.id,
     base_commit: tarea.base_commit,
-    agente: { tool, version, model: tarea.agente.model, flags: tarea.agente.flags },
+    agente: { tool, version, model: agente.model, flags: agente.flags },
     inicio,
     fin: new Date().toISOString(),
     duracion_min: Number(duracionMin.toFixed(2)),
@@ -846,6 +1083,9 @@ const USO = `uso: node scripts/evals/run.mjs <run|validate|baseline|report> [opc
 
 opciones:
   --task <id>                 tarea en evals/tasks/<id> (run, validate, baseline)
+  --tool <nombre>             sobrescribe el CLI del agente: claude, opencode o codex (run)
+  --model <modelo>            sobrescribe el modelo del agente, p. ej. google/gemini-2.5-flash (run)
+  --flag <bandera>            bandera extra del CLI (repetible, reemplaza defaults; run)
   --experimento <nombre>      carpeta de resultados (por defecto: id de la tarea)
   --run <n>                   número de corrida ≥ 1 (run)
   --resume <session-id>       reanudación neutral de una corrida en curso (run)

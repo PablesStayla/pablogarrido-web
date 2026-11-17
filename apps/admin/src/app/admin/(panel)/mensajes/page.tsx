@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/admin/confirm-button";
-import { PageHeader } from "@/components/admin/ui";
+import { errorText, Flash, PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
 import { requireAdminPage } from "@/lib/admin-session";
@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 export default async function AdminMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; error?: string }>;
 }) {
   await requireAdminPage();
-  const { filter } = await searchParams;
+  const { filter, error } = await searchParams;
   const all = await adminAllMessages();
   const messages = filter === "unread" ? all.filter((m) => !m.read) : all;
   const unreadCount = all.filter((m) => !m.read).length;
@@ -53,6 +53,7 @@ export default async function AdminMessagesPage({
           </Link>
         </div>
       </PageHeader>
+      <Flash error={errorText(error)} />
 
       <div className="space-y-4">
         {messages.length === 0 ? (

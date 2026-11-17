@@ -96,6 +96,12 @@ export const changePasswordSchema = z.object({
   next: z.string().min(8, "La contraseña nueva debe tener al menos 8 caracteres."),
 });
 
+export const messageIdSchema = z.coerce
+  .number()
+  .int("Identificador inválido.")
+  .positive("Identificador inválido.")
+  .max(2_147_483_647, "Identificador inválido.");
+
 // ── Esquemas para cursos, lecciones y plantillas ────────────────────────────
 
 const slugSchema = z
