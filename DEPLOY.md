@@ -456,4 +456,6 @@ El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 - [ADR 0004 — Migraciones DDL vía Supabase (post-#68)](docs/adr/0004-migraciones-via-supabase.md)
 - [Runbook — Restore de BD](docs/runbooks/restore.md) · [Rollback Vercel](docs/runbooks/rollback.md) · [Rotación de claves](docs/runbooks/rotacion-claves.md) · [Respuesta a incidentes](docs/runbooks/incidente.md) · [CI/Actions en rojo](docs/runbooks/ci-actions.md)
 - [Informe 2026-11-17 — CI caído por facturación de Actions](docs/reports/2026-11-17-ci-caido-facturacion-actions.md) (cómo se cuela código roto en `main` cuando los checks no corren)
+- [Informe 2026-11-17 — Inspección del codebase](docs/reports/2026-11-17-inspeccion-codebase.md) (el candado de circulares solo veía el 16 % del grafo; 1.735 líneas de acciones de servidor sin tests unitarios)
+- [Informe 2026-11-17 — Triaje de la rama huérfana `pablogarrido-web2-main`](docs/reports/2026-11-17-rama-pablogarrido-web2-main-triaje.md) (qué conservar, qué rechazar y plan de integración en 5 etapas)
 - [Plan enterprise Sprint 1](docs/enterprise-elevation-plan.md) (con estado de verificación por área)
