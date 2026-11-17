@@ -454,5 +454,6 @@ El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 
 - [ADR 0003 — Mejora IA: IA propone, humano aprueba](docs/adr/0003-mejora-ia-ia-propone-humano-aprueba.md)
 - [ADR 0004 — Migraciones DDL vía Supabase (post-#68)](docs/adr/0004-migraciones-via-supabase.md)
-- [Runbook — Restore de BD](docs/runbooks/restore.md) · [Rollback Vercel](docs/runbooks/rollback.md) · [Rotación de claves](docs/runbooks/rotacion-claves.md) · [Respuesta a incidentes](docs/runbooks/incidente.md)
+- [Runbook — Restore de BD](docs/runbooks/restore.md) · [Rollback Vercel](docs/runbooks/rollback.md) · [Rotación de claves](docs/runbooks/rotacion-claves.md) · [Respuesta a incidentes](docs/runbooks/incidente.md) · [CI/Actions en rojo](docs/runbooks/ci-actions.md)
+- [Informe 2026-11-17 — CI caído por facturación de Actions](docs/reports/2026-11-17-ci-caido-facturacion-actions.md) (cómo se cuela código roto en `main` cuando los checks no corren)
 - [Plan enterprise Sprint 1](docs/enterprise-elevation-plan.md) (con estado de verificación por área)
