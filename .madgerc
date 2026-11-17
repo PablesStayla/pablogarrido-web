@@ -1,0 +1,26 @@
+// Configuración de madge (pnpm madge:circular / check:metrics).
+//
+// Por qué existe este archivo: madge 8 resuelve los alias de TypeScript llamando a
+// `ts.readJsonConfigFile(..., ts.sys.readFile)`, y TypeScript 7 (el de este repo)
+// ya no exporta `ts.sys`. El resultado era doble:
+//   - con `--ts-config tsconfig.json` madge revienta (TypeError: undefined 'readFile');
+//   - sin él, madge no entiende `@/*` y descarta esas rutas: procesaba 182 módulos
+//     pero solo veía 58 aristas de las 358 reales (81 archivos "skipped"), es decir,
+//     el 84 % del grafo era invisible y el candado de circulares no custodiaba nada.
+//
+// La salida es pasar `tsConfig` como objeto ya parseado, que madge acepta tal cual
+// sin tocar `ts.sys`. Los tres tsconfig (raíz, apps/web, apps/admin) mapean `@/*`
+// al mismo `src/` de la raíz, así que una única tabla de alias es correcta.
+//
+// Verificado el 2026-11-17: 183 módulos, 358 aristas, 1 archivo omitido
+// (`tailwindcss`, importado desde CSS: fuera del alcance de madge) y 0 circulares.
+{
+  "tsConfig": {
+    "compilerOptions": {
+      "baseUrl": ".",
+      "paths": {
+        "@/*": ["src/*"]
+      }
+    }
+  }
+}
