@@ -5,30 +5,25 @@
  * compatible con cualquier gestor de paquetes (pnpm, npm, bun).
  *
  * Equivale a: pnpm --filter @pegm/web build && pnpm --filter @pegm/admin build
+ *
+ * El binario de Next se resuelve con `scripts/next-bin.mjs`: nunca se ejecuta
+ * el shim de shell `node_modules/.bin/next` con Node (ver ese módulo).
  */
 import { spawnSync } from "node:child_process";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
+import path from "node:path";
+import { nextInvoker } from "./next-bin.mjs";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dirname, "..");
+const root = path.resolve(import.meta.dirname, "..");
 
 function runNext(appDir, ...args) {
-  // Buscar next en root/node_modules o en el propio app/node_modules
-  const candidates = [
-    resolve(root, "node_modules", ".bin", "next"),
-    resolve(appDir, "node_modules", ".bin", "next"),
-    resolve(root, "node_modules", "next", "dist", "bin", "next"),
-    resolve(appDir, "node_modules", "next", "dist", "bin", "next"),
-  ];
-  const nextBin = candidates.find(existsSync);
-  if (!nextBin) {
+  const next = nextInvoker(appDir, root);
+  if (!next) {
     console.error(`[build.mjs] No se encontró el binario de next en ${appDir}`);
     process.exit(1);
   }
   console.log(`[build.mjs] Building ${appDir}...`);
-  const result = spawnSync(process.execPath, [nextBin, ...args], {
+  const result = spawnSync(next.command, [...next.args, ...args], {
     cwd: appDir,
     stdio: "inherit",
     env: { ...process.env },
@@ -40,11 +35,11 @@ function runNext(appDir, ...args) {
 }
 
 // Build web
-runNext(resolve(root, "apps", "web"), "build");
+runNext(path.join(root, "apps", "web"), "build");
 
 // Build admin (si existe)
-const adminDir = resolve(root, "apps", "admin");
-if (existsSync(resolve(adminDir, "package.json"))) {
+const adminDir = path.join(root, "apps", "admin");
+if (existsSync(path.join(adminDir, "package.json"))) {
   runNext(adminDir, "build");
 }
 

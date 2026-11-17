@@ -6,37 +6,27 @@
  * (local, CI, Google AI Studio).
  *
  * Equivale a: cd apps/web && next dev -H 0.0.0.0 -p 3000
+ *
+ * El binario de Next se resuelve con `scripts/next-bin.mjs`: nunca se ejecuta
+ * el shim de shell `node_modules/.bin/next` con Node (ver ese módulo).
  */
 import { spawnSync } from "node:child_process";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { existsSync } from "node:fs";
+import path from "node:path";
+import { nextInvoker } from "./next-bin.mjs";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dirname, "..");
-const webDir = resolve(root, "apps", "web");
+const root = path.resolve(import.meta.dirname, "..");
+const webDir = path.join(root, "apps", "web");
 
-// Buscar el binario de next en node_modules (raíz del monorepo o apps/web)
-const candidates = [
-  resolve(root, "node_modules", ".bin", "next"),
-  resolve(webDir, "node_modules", ".bin", "next"),
-  resolve(root, "node_modules", "next", "dist", "bin", "next"),
-  resolve(webDir, "node_modules", "next", "dist", "bin", "next"),
-];
-const nextBin = candidates.find(existsSync);
-if (!nextBin) {
+const next = nextInvoker(webDir, root);
+if (!next) {
   console.error("[dev.mjs] No se encontró el binario de next. ¿Se instalaron las dependencias?");
   process.exit(1);
 }
 
-const result = spawnSync(
-  process.execPath,
-  [nextBin, "dev", "-H", "0.0.0.0", "-p", "3000"],
-  {
-    cwd: webDir,
-    stdio: "inherit",
-    env: { ...process.env },
-  },
-);
+const result = spawnSync(next.command, [...next.args, "dev", "-H", "0.0.0.0", "-p", "3000"], {
+  cwd: webDir,
+  stdio: "inherit",
+  env: { ...process.env },
+});
 
 process.exit(result.status ?? 0);

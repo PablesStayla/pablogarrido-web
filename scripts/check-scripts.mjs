@@ -25,6 +25,7 @@ export const IMPORTABLES = [
   "scripts/evals/schema.mjs",
   "scripts/evals/report.mjs",
   "scripts/evals/run.mjs",
+  "scripts/next-bin.mjs",
 ];
 
 /** Recolecta recursivamente los `.mjs` de un directorio (vacío si no existe). */
