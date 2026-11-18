@@ -34,6 +34,16 @@ Mensaje literal en la anotación:
 > spending limit needs to be increased. Please check the 'Billing & plans'
 > section in your settings`
 
+Desde el 2026-11-17 el mismo bloqueo aparece con una segunda redacción, cuando lo
+que se agota es el **presupuesto mensual** y no un pago fallido:
+
+> `The job was not started because an Actions budget is preventing further use.`
+
+Ambas significan lo mismo a efectos prácticos. La diferencia importa para el
+plazo: un pago fallido se arregla al instante, mientras que un presupuesto
+mensual agotado **se repone solo el día 1 del mes siguiente** si no se sube el
+límite en `Settings → Billing & plans → Usage this month`.
+
 Ningún job llega a ejecutarse: no hay logs, solo la anotación. **No es un
 problema de código** y ningún cambio en el repo lo arregla.
 
@@ -114,3 +124,32 @@ una validación externa real del build aunque el CI esté ciego. Dos trampas:
 - Anotar en la PR o en `docs/reports/` la causa, la ventana de la caída y qué
   entró a `main` sin validar.
 - No declarar resuelto sin una corrida de CI verde posterior a la restauración.
+
+## Estado abierto — presupuesto agotado (actualizado 2026-11-18)
+
+- **Ventana:** ningún job arranca desde el 2026-11-16. Última evidencia verificada:
+  la corrida programada «Uptime producción» del 2026-11-18 01:55 UTC falló con
+  `an Actions budget is preventing further use`.
+- **PR #81** (rama `arena/0e4cbc11-pablogarrido-web`, head `aa66af8`) queda
+  `MERGEABLE` / `BLOCKED`. `gh pr merge 81 --merge` responde «base branch policy
+  prohibits the merge» y `--merge --admin` responde «Repository rule violations
+  found — 3 of 3 required status checks are failing»: el ruleset declara
+  `bypass_actors: []`, así que **ni el modo administrador lo salta**, y el token
+  de la integración puede leerlo pero no modificarlo (403 `integration`).
+- **Decisión del dueño (2026-11-18):** no tocar facturación ni el ruleset;
+  **esperar a la reposición del presupuesto mensual el 1 de diciembre** y fusionar
+  entonces, con los tres checks en verde.
+- La espera **no pudre la PR**: `main` está bajo el mismo ruleset, de modo que
+  ninguna otra PR puede entrar tampoco. No hay deriva que rebasear.
+- `gh run rerun <RUN_ID> --failed` **no sirve** sobre corridas cuyos jobs nunca
+  arrancaron («cannot be rerun; its workflow file may be broken»). Para reintentar
+  hay que provocar un evento nuevo (push) o esperar al `schedule`.
+- **Efecto colateral vigente:** `backup.yml` sigue sin volcar nada (0 artefactos
+  `pegm-backup-*`; ver el hallazgo en
+  `docs/reports/2026-11-17-ci-caido-facturacion-actions.md`), así que el hueco de
+  respaldos crece cada lunes. Si se quiere cerrar antes del 1 de diciembre, la vía
+  es un backup manual desde Supabase → **Database → Backups** (y anotar el RPO
+  real), no esperar al workflow.
+- **Al reanudarse:** provocar una corrida nueva sobre la PR, exigir `build`, `e2e`
+  y `guards` en verde, fusionar con merge commit y borrar la rama. Solo entonces
+  declarar cerrado el incidente.
