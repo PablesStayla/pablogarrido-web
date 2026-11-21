@@ -65,9 +65,9 @@ export default async function SiteLayout({
     { group: "Secciones", label: "Trayectoria", href: "/#trayectoria" },
     { group: "Secciones", label: "Contacto", href: "/#contacto" },
     ...projects.map((project) => ({
-      group: "Proyectos",
+      group: "Proyectos / MVPs",
       label: project.title,
-      href: `/proyectos#${slugify(project.title)}`,
+      href: `/proyectos/${project.slug || slugify(project.title)}`,
     })),
   ];
 

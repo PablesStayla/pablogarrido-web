@@ -122,6 +122,7 @@ pnpm audit --prod --audit-level=high
 | `/mi-historia` | Página |
 | `/privacidad` | Página |
 | `/proyectos` | Página |
+| `/proyectos/[slug]` | Página |
 <!-- END:docs-sync:routes -->
 
 Extras: **modo oscuro** (con persistencia y sin parpadeo), **paleta de

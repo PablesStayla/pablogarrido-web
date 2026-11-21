@@ -47,7 +47,7 @@ export default async function HomePage() {
     .filter((project) => project.featured)
     .map((project) => ({
       id: String(project.id),
-      href: `/proyectos#${slugify(project.title)}`,
+      href: `/proyectos/${project.slug || slugify(project.title)}`,
       meta: `${project.category} / ${project.year}`,
       title: project.title,
       summary: project.summary,
