@@ -189,7 +189,7 @@ export function AdminShell({
               <DensityToggle className="text-[var(--admin-rail-muted)] hover:text-white" />
               <div className="flex items-center justify-between px-2">
                 <span className="text-xs text-[var(--admin-rail-muted)]">Tema</span>
-                <ThemeToggle />
+                <ThemeToggle className="border-[var(--admin-rail-line)] text-[var(--admin-rail-muted)] hover:border-[var(--admin-rail-active)] hover:text-white" />
               </div>
             </div>
             <form action={logout}>

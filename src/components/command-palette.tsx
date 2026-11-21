@@ -1,8 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, icons } from "@/components/icons";
+import {
+  parseInternalNavigation,
+  queuePendingHashNavigation,
+  scrollToElementId,
+  scrollToTop,
+} from "@/lib/smooth-scroll";
 
 export type PaletteItem = {
   group: string;
@@ -19,6 +25,7 @@ export function openCommandPalette() {
 
 export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -74,7 +81,22 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   }, [active]);
 
   function go(href: string) {
+    // Cerrar el dialog antes de desplazar libera `body:has(dialog[data-palette][open]) { overflow: hidden }`.
+    if (dialogRef.current?.open) dialogRef.current.close();
     setOpen(false);
+    const nav = parseInternalNavigation(href, pathname);
+    if (!nav.isExternal && nav.isSamePage) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (nav.hashId) scrollToElementId(nav.hashId, { updateHash: true });
+          else scrollToTop(true);
+        });
+      });
+      return;
+    }
+    if (!nav.isExternal) {
+      queuePendingHashNavigation(nav.targetPathname, nav.hashId);
+    }
     router.push(href);
   }
 

@@ -62,6 +62,7 @@ function clientIp(request: NextRequest): string {
 async function perimeterRejection(request: NextRequest): Promise<Response | null> {
   if (process.env.ANALYTICS_DISABLED === "true") return empty();
   if (!isSameOrigin(request)) return reject(403);
+  if (!process.env.DATABASE_URL?.trim()) return empty();
   if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return empty();
   if (isLocalHostname(request.nextUrl.hostname) && process.env.ANALYTICS_ALLOW_LOCALHOST !== "true")
     return empty();

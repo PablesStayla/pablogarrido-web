@@ -21,7 +21,27 @@ const nextConfig: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
-  allowedDevOrigins: ["*.e2b.app"],
+  allowedDevOrigins: [
+    "*.e2b.app",
+    "**.e2b.app",
+    "*.run.app",
+    "**.run.app",
+    "*.usercontent.goog",
+    "**.usercontent.goog",
+    "127.0.0.1",
+  ],
+  experimental: {
+    serverActions: {
+      allowedOrigins: [
+        "*.run.app",
+        "**.run.app",
+        "*.usercontent.goog",
+        "**.usercontent.goog",
+        "localhost:3000",
+        "127.0.0.1:3000",
+      ],
+    },
+  },
   ...(process.env.NODE_ENV === "production"
     ? {
         async headers() {

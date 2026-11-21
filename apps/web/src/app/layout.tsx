@@ -6,6 +6,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { getSettings } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
+import { buildThemeInitScript } from "@/lib/theme";
 
 export const viewport: Viewport = {
   // Tinte de la barra del navegador en móvil, acorde a la paleta papel/azul.
@@ -95,9 +96,9 @@ async function structuredData() {
 }
 
 /**
- * Script anti-parpadeo: aplica el tema guardado antes de hidratar React.
+ * Script anti-parpadeo: aplica el tema guardado en `localStorage.theme` antes de hidratar React.
  */
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.classList.toggle("dark",t==="dark");}catch(e){}})();`;
+const themeScript = buildThemeInitScript();
 
 export default async function RootLayout({
   children,

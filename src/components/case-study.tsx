@@ -32,7 +32,7 @@ export function CaseStudyHeader({
         <nav aria-label="Ruta de navegación" className="case-breadcrumb">
           <Link href="/">Inicio</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/#ingenieria-y-datos">Ingeniería y Datos</Link>
+          <Link href="/#proyectos">Ingeniería y Datos</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">Caso {number}</span>
         </nav>

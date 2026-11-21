@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* Paleta: papel cálido + tinta azul + azul real del traje, con carmesí de corbata como señal */
@@ -22,6 +23,8 @@
   --motion-base: 0.22s;
   --motion-slow: 0.6s;
   --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* Encabezado fijo (72–73 px en escritorio) + respiro visual (20 px); SmoothHashScroll lo sincroniza en vivo. */
+  --scroll-offset: 5.75rem;
 }
 
 /* Tema oscuro: se redefinen las mismas variables de color */
@@ -39,14 +42,25 @@
 html {
   scroll-behavior: smooth;
   color-scheme: light;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
 }
 
 html.dark {
   color-scheme: dark;
 }
 
-body {
-  transition: background-color 0.25s ease, color 0.25s ease;
+/* Evita el parpadeo del icono del botón de tema entre el script inline y la hidratación. */
+.theme-icon-sun {
+  display: none;
+}
+
+html.dark .theme-icon-sun {
+  display: block;
+}
+
+html.dark .theme-icon-moon {
+  display: none;
 }
 
 ::selection {
@@ -66,8 +80,9 @@ body {
   }
 }
 
-/* Portafolio editorial: el desplazamiento es siempre nativo. */
-html { scroll-padding-top: 6rem; }
+/* Portafolio editorial: el desplazamiento respeta el encabezado fijo en todas las resoluciones. */
+html { scroll-padding-top: var(--scroll-offset); }
+main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 5px; }
 .portfolio { overflow: clip; }
 .portfolio-container { width: min(1184px, calc(100% - 96px)); margin-inline: auto; }
@@ -187,6 +202,10 @@ html { scroll-padding-top: 6rem; }
   .hero-title { font-size: clamp(42px, 5.5vw, 64px); }
   .selected-project-body { gap: 35px; }
 }
+@media (max-width: 639px) {
+  /* Bajo el breakpoint sm (640 px) el encabezado envuelve en dos filas (~105 px + 20 px de respiro). */
+  :root { --scroll-offset: 7.8125rem; }
+}
 @media (max-width: 760px) {
   .portfolio-container { width: calc(100% - 40px); }
   .portfolio-hero { padding-top: 35px; }
@@ -287,7 +306,7 @@ body:has(dialog[data-palette][open]) {
 .case-aside a > span { font-family: ui-monospace, monospace; color: var(--color-accent); font-size: 10px; }
 .case-aside a:hover, .case-aside a:focus-visible { color: var(--color-accent); }
 .case-study-content { min-width: 0; }
-.case-content-section { padding-top: 10px; padding-bottom: 68px; margin-bottom: 68px; border-bottom: 1px solid var(--color-line); scroll-margin-top: 105px; }
+.case-content-section { padding-top: 10px; padding-bottom: 68px; margin-bottom: 68px; border-bottom: 1px solid var(--color-line); scroll-margin-top: var(--scroll-offset); }
 .case-content-section:last-child { padding-bottom: 0; margin-bottom: 0; border: 0; }
 .case-section-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; line-height: 1.6; color: var(--color-accent); }
 .case-content-section > h2 { font-family: var(--font-serif); font-weight: 430; letter-spacing: -.045em; font-size: clamp(34px, 3.5vw, 51px); line-height: 1.13; margin-top: 14px; max-width: 800px; text-wrap: balance; }
@@ -350,7 +369,7 @@ body:has(dialog[data-palette][open]) {
   .case-aside-eyebrow { padding-block: 11px 5px; }
   .case-aside ol { flex-direction: row; gap: 16px; width: max-content; }
   .case-aside a { border: 0; white-space: nowrap; min-height: 42px; }
-  .case-content-section { scroll-margin-top: 94px; padding-bottom: 42px; margin-bottom: 42px; }
+  .case-content-section { scroll-margin-top: var(--scroll-offset); padding-bottom: 42px; margin-bottom: 42px; }
   .case-reading-grid { grid-template-columns: 1fr 1fr; }
   .case-reading-grid > div { padding: 18px 12px; }
   .case-reading-grid > div:nth-child(3) { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: 1px solid var(--color-line); }

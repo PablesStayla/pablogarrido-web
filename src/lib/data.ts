@@ -24,6 +24,18 @@ import * as t from "@/db/schema";
 import { countPendingSuggestions, listSuggestions } from "@/lib/ai-suggestions";
 import { about, skills as seedSkills, site } from "@/lib/content";
 import { parseVersionDiff, type VersionRecord } from "@/lib/content-history";
+import {
+  fallbackCertifications,
+  fallbackCourseBySlug,
+  fallbackEducation,
+  fallbackExperience,
+  fallbackLanguages,
+  fallbackProjectBySlug,
+  fallbackProjects,
+  fallbackPublishedCourses,
+  fallbackPublishedTemplates,
+  isUnconfiguredDatabaseError,
+} from "@/lib/fallback-content";
 import { quiet } from "@/lib/log";
 import { hashPurchaseToken } from "@/lib/purchase-token";
 import type { PurchaseStatus } from "@/lib/purchases";
@@ -153,7 +165,7 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
     const row = await settingsQuery();
     return row ?? fallbackSettings();
   } catch (error) {
-    quiet(error, "getSettings");
+    if (!isUnconfiguredDatabaseError(error)) quiet(error, "getSettings");
     return fallbackSettings();
   }
 });
@@ -168,8 +180,9 @@ export const getProjects = cache(async (): Promise<PublicProject[]> => {
     const rows = await projectsQuery();
     return rows; // [] también es un resultado válido (tabla vacía o caché)
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackProjects();
     quiet(error, "getProjects");
-    return []; // BD no disponible: devolver vacío, no semilla
+    return []; // BD configurada pero caída: devolver vacío, no semilla
   }
 });
 
@@ -212,6 +225,7 @@ export const getProjectBySlug = cache(async (slug: string): Promise<PublicProjec
   try {
     return await getProjectBySlugFromDb(await getDb(), slug);
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackProjectBySlug(slug);
     quiet(error, `getProjectBySlug:${slug}`);
     return null;
   }
@@ -263,6 +277,7 @@ export const getExperience = cache(async (): Promise<PublicExperience[]> => {
   try {
     return await experienceQuery();
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackExperience();
     quiet(error, "getExperience");
     return []; // BD no disponible: devolver vacío, no semilla
   }
@@ -298,6 +313,7 @@ export const getEducation = cache(async (): Promise<PublicEducation[]> => {
   try {
     return await educationQuery();
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackEducation();
     quiet(error, "getEducation");
     return []; // BD no disponible: devolver vacío, no semilla
   }
@@ -323,6 +339,7 @@ export const getCertifications = cache(async (): Promise<string[]> => {
     const rows = await certificationsQuery();
     return rows.map((row) => row.name);
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackCertifications();
     quiet(error, "getCertifications");
     return []; // BD no disponible: devolver vacío, no semilla
   }
@@ -354,7 +371,7 @@ export const getSkills = cache(
         areas: rows.filter((r) => r.kind === "area").map((r) => r.name),
       };
     } catch (error) {
-      quiet(error, "getSkills");
+      if (!isUnconfiguredDatabaseError(error)) quiet(error, "getSkills");
       return seedSkills; // BD no disponible: degradación elegante (sitio no se rompe)
     }
   },
@@ -379,6 +396,7 @@ export const getLanguages = cache(async (): Promise<{ name: string; level: strin
     const rows = await languagesQuery();
     return rows.map((row) => ({ name: row.name, level: row.level }));
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackLanguages();
     quiet(error, "getLanguages");
     return []; // BD no disponible: devolver vacío, no semilla
   }
@@ -1009,6 +1027,7 @@ export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
   try {
     return await publishedCoursesQuery();
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackPublishedCourses();
     quiet(error, "getPublishedCourses");
     return []; // BD no disponible: catálogo vacío, el sitio no se rompe
   }
@@ -1042,6 +1061,7 @@ export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | u
   try {
     return await courseBySlugQuery(slug);
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackCourseBySlug(slug);
     quiet(error, "getCourseBySlug");
     return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe
   }
@@ -1073,6 +1093,7 @@ export const getPublishedTemplates = cache(async (): Promise<TemplateRow[]> => {
   try {
     return await publishedTemplatesQuery();
   } catch (error) {
+    if (isUnconfiguredDatabaseError(error)) return fallbackPublishedTemplates();
     quiet(error, "getPublishedTemplates");
     return [];
   }

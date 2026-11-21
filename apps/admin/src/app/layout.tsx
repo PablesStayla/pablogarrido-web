@@ -5,6 +5,7 @@ import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { getDb } from "@/db";
+import { buildThemeInitScript } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
  * Script anti-parpadeo: aplica tema y densidad guardados antes de hidratar.
  * El panel comparte la clave `theme` del sitio público, pero no su origen.
  */
-const prefsScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}d.classList.toggle("dark",t==="dark");var s=localStorage.getItem("admin-density");if(s==="compact"||s==="comfortable"){d.dataset.density=s;}}catch(e){}})();`;
+const themeScript = buildThemeInitScript({ includeAdminDensity: true });
 
 export default async function AdminRootLayout({
   children,
@@ -45,7 +46,7 @@ export default async function AdminRootLayout({
         <script
           nonce={nonce}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: script inline anti-parpadeo (sin origen externo)
-          dangerouslySetInnerHTML={{ __html: prefsScript }}
+          dangerouslySetInnerHTML={{ __html: themeScript }}
         />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">{children}</body>

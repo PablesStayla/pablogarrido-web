@@ -84,7 +84,7 @@ export const en: Dictionary = {
     items: [
       {
         id: "en-1",
-        href: "/proyectos#mojabilidad-e-infiltracion-en-minerales-oxidados",
+        href: "/proyectos/mojabilidad-infiltracion-minerales-oxidados",
         meta: "CODELCO · Undergraduate thesis · 2022–2023",
         title: "Wetting and infiltration in oxidized copper minerals",
         summary:
@@ -95,7 +95,7 @@ export const en: Dictionary = {
       },
       {
         id: "en-2",
-        href: "/proyectos#minihidrociclones-en-serie-geometria-y-separacion",
+        href: "/proyectos/minihidrociclones-en-serie",
         meta: "Universidad de Concepción · FONDECYT · 2024–2025",
         title: "Minihydrocyclones in series: geometry and separation",
         summary:
@@ -106,7 +106,7 @@ export const en: Dictionary = {
       },
       {
         id: "en-3",
-        href: "/proyectos#software-e-integracion-de-herramientas-con-ia",
+        href: "/proyectos/software-integracion-herramientas-ia",
         meta: "Independent development · 2026–present",
         title: "Software and AI tool integration",
         summary:

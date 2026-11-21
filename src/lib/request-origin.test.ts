@@ -69,4 +69,66 @@ describe("isSameOrigin", () => {
       ),
     ).toBe(true);
   });
+
+  it("acepta proxy TLS sin X-Forwarded-Proto o con salto interno HTTP cuando coincide el Host", () => {
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://ais-dev-demo.us-east5.run.app",
+          host: "ais-dev-demo.us-east5.run.app",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://ais-dev-demo.us-east5.run.app",
+          "x-forwarded-host": "ais-dev-demo.us-east5.run.app",
+          "x-forwarded-proto": "http",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("normaliza puertos por defecto (:443 / :80) en Host y X-Forwarded-Host", () => {
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://ais-dev-demo.us-east5.run.app",
+          "x-forwarded-host": "ais-dev-demo.us-east5.run.app:443",
+          "x-forwarded-proto": "https",
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("acepta proxy loopback con Sec-Fetch-Site: same-origin y rechaza cross-site", () => {
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://ais-dev-demo.us-east5.run.app",
+          host: "localhost:3000",
+          "sec-fetch-site": "same-origin",
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://evil.example",
+          host: "localhost:3000",
+          "sec-fetch-site": "cross-site",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isSameOrigin(
+        request({
+          origin: "https://pablogarrido.cl",
+          host: "pablogarrido.cl",
+          "sec-fetch-site": "cross-site",
+        }),
+      ),
+    ).toBe(false);
+  });
 });

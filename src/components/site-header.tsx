@@ -104,12 +104,12 @@ export function SiteHeader({ name }: { name: string }) {
               CV <span aria-hidden="true">↓</span>
             </a>
 
-            <a
+            <Link
               href={english ? "/en#contacto" : "/#contacto"}
               className="hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
             >
               {dict.nav.contact}
-            </a>
+            </Link>
           </div>
 
           {/* Menú móvil */}
