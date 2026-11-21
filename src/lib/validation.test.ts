@@ -40,6 +40,33 @@ describe("projectSchema", () => {
     });
     expect(parsed.success).toBe(false);
   });
+  it("acepta campos extendidos de ficha de producto MVP", () => {
+    const parsed = projectSchema.safeParse({
+      ...baseProject,
+      slug: "mi-producto-mvp",
+      problem: "Problema técnico resuelto",
+      features: ["Característica 1", "Característica 2"],
+      demoUrl: "https://demo.example.com",
+      repoUrl: "https://github.com/PablesStayla/repo",
+      developmentStatus: "mvp",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.slug).toBe("mi-producto-mvp");
+      expect(parsed.data.features).toHaveLength(2);
+      expect(parsed.data.developmentStatus).toBe("mvp");
+    }
+  });
+  it("asigna valores por defecto a campos de producto no proporcionados", () => {
+    const parsed = projectSchema.safeParse(baseProject);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.slug).toBe("");
+      expect(parsed.data.problem).toBe("");
+      expect(parsed.data.features).toEqual([]);
+      expect(parsed.data.developmentStatus).toBe("completado");
+    }
+  });
 });
 
 const baseExperience = {

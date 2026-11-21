@@ -63,10 +63,21 @@ const publishAtSchema = z
 
 export const projectSchema = z.object({
   title: nonEmptyString("título").max(200),
+  slug: z.string().trim().max(200).default(""),
   category: nonEmptyString("categoría").max(200),
   year: z.string().trim().min(1, "El año es obligatorio.").max(20),
   summary: nonEmptyString("resumen").max(2000),
   outcome: z.string().trim().max(400).default(""),
+  problem: z.string().trim().max(4000).default(""),
+  features: z
+    .array(z.string().trim().nonempty("La funcionalidad no puede estar vacía."))
+    .max(50, "Máximo 50 funcionalidades.")
+    .default([]),
+  demoUrl: z.string().trim().max(1000).default(""),
+  repoUrl: z.string().trim().max(1000).default(""),
+  developmentStatus: z
+    .enum(["completado", "mvp", "en_desarrollo", "prototipo"])
+    .default("completado"),
   tags: z
     .array(z.string().trim().nonempty("La etiqueta no puede estar vacía."))
     .max(50, "Máximo 50 etiquetas.")
@@ -82,6 +93,9 @@ export const experienceSchema = z.object({
   role: nonEmptyString("rol").max(200),
   company: nonEmptyString("empresa").max(200),
   highlights: z.array(z.string().trim().nonempty("El destacado no puede estar vacío.")).default([]),
+  responsibilities: z.array(z.string().trim()).default([]),
+  achievements: z.array(z.string().trim()).default([]),
+  skillsUsed: z.array(z.string().trim()).default([]),
   sortOrder: sortable,
 });
 

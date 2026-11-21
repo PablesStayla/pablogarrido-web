@@ -65,6 +65,13 @@
       "when": 1794614400000,
       "tag": "0008_carrito_compras",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794700800000,
+      "tag": "0009_project_product_mvp_fields",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,7 @@ import { parseVersionDiff, type VersionRecord } from "@/lib/content-history";
 import { quiet } from "@/lib/log";
 import { hashPurchaseToken } from "@/lib/purchase-token";
 import type { PurchaseStatus } from "@/lib/purchases";
+import { slugify } from "@/lib/slug";
 import type { TrashTable } from "@/lib/trash";
 
 // Contenido estático (no administrado desde el panel)
@@ -78,11 +79,17 @@ export type SiteSettings = {
 
 export type PublicProject = {
   id: number;
+  slug: string;
   title: string;
   category: string;
   year: string;
   summary: string;
   outcome: string;
+  problem: string;
+  features: string[];
+  demoUrl: string;
+  repoUrl: string;
+  developmentStatus: string;
   tags: string[];
   featured: boolean;
   sortOrder: number;
@@ -94,6 +101,9 @@ export type PublicExperience = {
   role: string;
   company: string;
   highlights: string[];
+  responsibilities: string[];
+  achievements: string[];
+  skillsUsed: string[];
   sortOrder: number;
 };
 
@@ -166,7 +176,7 @@ export const getProjects = cache(async (): Promise<PublicProject[]> => {
 /** Consulta de proyectos sin caché: inyectable para pruebas. */
 export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
   const now = new Date();
-  return db
+  const rows = await db
     .select()
     .from(t.projects)
     .where(
@@ -177,6 +187,70 @@ export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
       ),
     )
     .orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
+
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug || slugify(row.title),
+    title: row.title,
+    category: row.category,
+    year: row.year,
+    summary: row.summary,
+    outcome: row.outcome,
+    problem: row.problem,
+    features: row.features,
+    demoUrl: row.demoUrl,
+    repoUrl: row.repoUrl,
+    developmentStatus: row.developmentStatus,
+    tags: row.tags,
+    featured: row.featured,
+    sortOrder: row.sortOrder,
+  }));
+}
+
+/** Consulta de un proyecto individual por slug. */
+export const getProjectBySlug = cache(async (slug: string): Promise<PublicProject | null> => {
+  try {
+    return await getProjectBySlugFromDb(await getDb(), slug);
+  } catch (error) {
+    quiet(error, `getProjectBySlug:${slug}`);
+    return null;
+  }
+});
+
+export async function getProjectBySlugFromDb(db: Db, slug: string): Promise<PublicProject | null> {
+  const now = new Date();
+  const rows = await db
+    .select()
+    .from(t.projects)
+    .where(
+      and(
+        eq(t.projects.slug, slug),
+        eq(t.projects.status, "published"),
+        isNull(t.projects.deletedAt),
+        or(isNull(t.projects.publishAt), lte(t.projects.publishAt, now)),
+      ),
+    )
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    slug: row.slug || slugify(row.title),
+    title: row.title,
+    category: row.category,
+    year: row.year,
+    summary: row.summary,
+    outcome: row.outcome,
+    problem: row.problem,
+    features: row.features,
+    demoUrl: row.demoUrl,
+    repoUrl: row.repoUrl,
+    developmentStatus: row.developmentStatus,
+    tags: row.tags,
+    featured: row.featured,
+    sortOrder: row.sortOrder,
+  };
 }
 
 const experienceQuery = cachePublic(
@@ -196,11 +270,23 @@ export const getExperience = cache(async (): Promise<PublicExperience[]> => {
 
 /** Consulta de experiencia sin caché: inyectable para pruebas. */
 export async function getExperienceFromDb(db: Db): Promise<PublicExperience[]> {
-  return db
+  const rows = await db
     .select()
     .from(t.experience)
     .where(isNull(t.experience.deletedAt))
     .orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
+
+  return rows.map((row) => ({
+    id: row.id,
+    period: row.period,
+    role: row.role,
+    company: row.company,
+    highlights: row.highlights,
+    responsibilities: row.responsibilities ?? [],
+    achievements: row.achievements ?? [],
+    skillsUsed: row.skillsUsed ?? [],
+    sortOrder: row.sortOrder,
+  }));
 }
 
 const educationQuery = cachePublic(async () => getEducationFromDb(await getDb()), ["education"], {

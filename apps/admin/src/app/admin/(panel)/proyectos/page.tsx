@@ -46,11 +46,69 @@ function ProjectForm({ project }: { project?: Project }) {
       <div className="sm:col-span-2">
         <Field label="Título" name="title" defaultValue={project?.title} required />
       </div>
+      <Field
+        label="Slug (URL)"
+        name="slug"
+        defaultValue={project?.slug}
+        placeholder="ej: mi-producto-tecnico"
+        hint="Identificador en /proyectos/slug. Opcional: si se omite, se genera del título."
+      />
+      <div>
+        <label
+          htmlFor="project-developmentStatus"
+          className="block text-xs font-medium tracking-wider uppercase text-muted"
+        >
+          Estado de desarrollo
+        </label>
+        <select
+          id="project-developmentStatus"
+          name="developmentStatus"
+          defaultValue={project?.developmentStatus ?? "completado"}
+          className="mt-1.5 w-full border border-line bg-surface px-3 py-2 text-sm text-ink transition-colors focus:border-accent focus:outline-hidden"
+        >
+          <option value="completado">Completado</option>
+          <option value="mvp">MVP Funcional</option>
+          <option value="en_desarrollo">En desarrollo</option>
+          <option value="prototipo">Prototipo</option>
+        </select>
+      </div>
       <Field label="Categoría" name="category" defaultValue={project?.category} />
       <Field label="Año" name="year" defaultValue={project?.year} />
       <div className="sm:col-span-2">
         <TextArea label="Resumen" name="summary" defaultValue={project?.summary} rows={3} />
       </div>
+      <div className="sm:col-span-2">
+        <TextArea
+          label="Problema que resuelve"
+          name="problem"
+          defaultValue={project?.problem}
+          rows={2}
+          placeholder="Describe la necesidad técnica o industrial que este producto o desarrollo aborda…"
+          hint="Aparece en la ficha individual de producto."
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <TextArea
+          label="Funcionalidades clave"
+          name="features"
+          defaultValue={project?.features ? project.features.join("\n") : ""}
+          rows={3}
+          placeholder="Una funcionalidad por línea…"
+          hint="Lista de capacidades y características del MVP."
+        />
+      </div>
+      <Field
+        label="Demo desplegada (URL)"
+        name="demoUrl"
+        defaultValue={project?.demoUrl}
+        placeholder="https://… o vacío si usa el visor interno"
+      />
+      <Field
+        label="Repositorio GitHub (URL)"
+        name="repoUrl"
+        defaultValue={project?.repoUrl}
+        placeholder="https://github.com/PablesStayla/…"
+      />
       <div className="sm:col-span-2">
         <TextArea
           label="Resultado"

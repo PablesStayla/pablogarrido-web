@@ -45,25 +45,35 @@ export const settings = pgTable("settings", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-export const projects = pgTable("projects", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  category: text("category").notNull(),
-  year: text("year").notNull(),
-  summary: text("summary").notNull(),
-  outcome: text("outcome").notNull().default(""),
-  tags: jsonb("tags").$type<string[]>().notNull(),
-  featured: boolean("featured").notNull().default(false),
-  /** "draft" | "published": solo los publicados aparecen en el sitio. */
-  status: text("status").notNull().default("published"),
-  /** Publicación programada; null = visible de inmediato (si status es published). */
-  publishAt: timestamp("publish_at", { mode: "date", withTimezone: true }),
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
-});
+export const projects = pgTable(
+  "projects",
+  {
+    id: serial("id").primaryKey(),
+    slug: text("slug").notNull().default(""),
+    title: text("title").notNull(),
+    category: text("category").notNull(),
+    year: text("year").notNull(),
+    summary: text("summary").notNull(),
+    outcome: text("outcome").notNull().default(""),
+    problem: text("problem").notNull().default(""),
+    features: jsonb("features").$type<string[]>().notNull().default([]),
+    demoUrl: text("demo_url").notNull().default(""),
+    repoUrl: text("repo_url").notNull().default(""),
+    developmentStatus: text("development_status").notNull().default("completado"),
+    tags: jsonb("tags").$type<string[]>().notNull(),
+    featured: boolean("featured").notNull().default(false),
+    /** "draft" | "published": solo los publicados aparecen en el sitio. */
+    status: text("status").notNull().default("published"),
+    /** Publicación programada; null = visible de inmediato (si status es published). */
+    publishAt: timestamp("publish_at", { mode: "date", withTimezone: true }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    /** Borrado suave: null = activo; con fecha vive en la papelera. */
+    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [index("projects_slug_idx").on(table.slug)],
+);
 
 export const experience = pgTable("experience", {
   id: serial("id").primaryKey(),
@@ -71,6 +81,9 @@ export const experience = pgTable("experience", {
   role: text("role").notNull(),
   company: text("company").notNull(),
   highlights: jsonb("highlights").$type<string[]>().notNull(),
+  responsibilities: jsonb("responsibilities").$type<string[]>().notNull().default([]),
+  achievements: jsonb("achievements").$type<string[]>().notNull().default([]),
+  skillsUsed: jsonb("skills_used").$type<string[]>().notNull().default([]),
   sortOrder: integer("sort_order").notNull().default(0),
   /** Borrado suave: null = activo; con fecha vive en la papelera. */
   deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),

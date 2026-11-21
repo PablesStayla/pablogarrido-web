@@ -66,7 +66,15 @@ export const specialities = [
       "Desarrollo con TypeScript y Python, integración de servicios y servidores MCP. Fundamentos de evaluación de modelos.",
   },
 ];
-export type Experience = { period: string; role: string; company: string; highlights: string[] };
+export type Experience = {
+  period: string;
+  role: string;
+  company: string;
+  highlights: string[];
+  responsibilities?: string[];
+  achievements?: string[];
+  skillsUsed?: string[];
+};
 export const experience: Experience[] = [
   {
     period: "Enero 2026 — Actualidad",
@@ -179,12 +187,18 @@ export const languages = [
   { name: "Inglés", level: "B2 estimado · lectura técnica alta" },
 ];
 export type Project = {
+  slug?: string;
   title: string;
   category: string;
   year: string;
   summary: string;
   /** Evidencia breve del resultado; vacía si no aplica. */
   outcome?: string;
+  problem?: string;
+  features?: string[];
+  demoUrl?: string;
+  repoUrl?: string;
+  developmentStatus?: "completado" | "mvp" | "en_desarrollo" | "prototipo";
   tags: string[];
   featured: boolean;
 };

@@ -14,6 +14,7 @@ import { adminGetSettings } from "@/lib/data";
 import { bool, csv, idOrThrow, lines, num, str } from "@/lib/form-helpers";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { updateTagsWithWebhook } from "@/lib/revalidate-web";
+import { slugify } from "@/lib/slug";
 import {
   certificationSchema,
   changePasswordSchema,
@@ -119,12 +120,19 @@ export async function changePassword(formData: FormData) {
 export async function saveProject(formData: FormData) {
   const user = await requireAdminSession();
   const id = num(formData, "id");
+  const title = str(formData, "title");
   const raw = {
-    title: str(formData, "title"),
+    title,
+    slug: str(formData, "slug") || slugify(title),
     category: str(formData, "category"),
     year: str(formData, "year"),
     summary: str(formData, "summary"),
     outcome: str(formData, "outcome"),
+    problem: str(formData, "problem"),
+    features: lines(formData, "features"),
+    demoUrl: str(formData, "demoUrl"),
+    repoUrl: str(formData, "repoUrl"),
+    developmentStatus: str(formData, "developmentStatus") || "completado",
     tags: csv(formData, "tags"),
     featured: bool(formData, "featured"),
     status: bool(formData, "published") ? "published" : "draft",
@@ -196,6 +204,9 @@ export async function saveExperience(formData: FormData) {
     role: str(formData, "role"),
     company: str(formData, "company"),
     highlights: lines(formData, "highlights"),
+    responsibilities: lines(formData, "responsibilities"),
+    achievements: lines(formData, "achievements"),
+    skillsUsed: csv(formData, "skillsUsed"),
     sortOrder: num(formData, "sortOrder"),
   };
   const parsed = experienceSchema.safeParse(raw);
