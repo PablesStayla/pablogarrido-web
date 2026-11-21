@@ -81,7 +81,7 @@ test.describe("Panel: cursos y plantillas", () => {
     await expect(page.getByRole("heading", { name: "Balance de masa — plantilla" })).toBeVisible();
   });
 
-  test("crear una plantilla de prueba y eliminarla con confirmación → ?deleted=1 y fila ausente", async ({
+  test("crear una plantilla y enviarla a papelera con confirmación → ?trashed=1 y fila ausente", async ({
     page,
   }) => {
     await login(page);
@@ -110,7 +110,10 @@ test.describe("Panel: cursos y plantillas", () => {
       })
       .getByRole("button", { name: "Eliminar" })
       .click();
-    await page.waitForURL("**/admin/plantillas?deleted=1");
+    await page.waitForURL("**/admin/plantillas?trashed=1");
     await expect(page.getByRole("heading", { name: plantillaTitulo })).toHaveCount(0);
+
+    await appReady(page, "/admin/papelera");
+    await expect(page.getByRole("heading", { name: plantillaTitulo })).toBeVisible();
   });
 });

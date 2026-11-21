@@ -10,15 +10,15 @@ test.describe("Catálogo público de cursos", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Cursos/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fundamentos de flotación" })).toBeVisible();
     await expect(page.getByText("$49.990")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Balance de masa — plantilla" })).toBeVisible();
+    await expect(page.getByText("$9.990")).toBeVisible();
 
-    // sólo el curso publicado se renderiza; el borrador queda fuera del catálogo público
-    await expect(page.locator("article")).toHaveCount(1);
+    // sólo los productos publicados se renderizan; el borrador queda fuera del catálogo público
+    await expect(page.locator("article")).toHaveCount(2);
     await expect(page.getByText("Curso en borrador")).not.toBeVisible();
   });
 
-  test("abrir la ficha del curso renderiza título, precio, resumen y compra deshabilitada", async ({
-    page,
-  }) => {
+  test("abrir la ficha del curso renderiza título, precio, resumen y compra", async ({ page }) => {
     await appReady(page, "/cursos");
     await page
       .getByRole("link", { name: /Ver ficha/ })
@@ -34,9 +34,31 @@ test.describe("Catálogo público de cursos", () => {
       ),
     ).toBeVisible();
 
-    const comprar = page.getByRole("button", { name: "Comprar curso" });
-    await expect(comprar).toBeDisabled();
-    await expect(page.getByText("Venta disponible próximamente — pago en Fase 3")).toBeVisible();
+    const add = page.getByRole("button", { name: "Añadir al carrito" });
+    await expect(add).toBeEnabled();
+    await add.click();
+
+    await expect(page.getByRole("link", { name: /En el carrito/ })).toBeVisible();
+    await page.getByRole("link", { name: "Carrito, 1 producto" }).click();
+
+    await expect(page).toHaveURL(/\/carrito$/);
+    await expect(page.getByRole("heading", { level: 1, name: /Carrito/ })).toBeVisible();
+    await expect(page.getByText("Fundamentos de flotación")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Pagar \$49\.990/ })).toBeVisible();
+  });
+
+  test("el checkout avisa cuando Mercado Pago no está configurado", async ({ page }) => {
+    await appReady(page, "/cursos/fundamentos-de-flotacion");
+    await page.getByRole("button", { name: "Añadir al carrito" }).click();
+    await page.getByRole("link", { name: "Carrito, 1 producto" }).click();
+
+    await page.getByLabel("Nombre completo").fill("Ana Prueba");
+    await page.getByLabel("Correo electrónico").fill("ana@example.com");
+    await page.getByRole("button", { name: /Pagar/ }).click();
+
+    await expect(
+      page.getByRole("region", { name: "Datos de compra" }).getByRole("alert"),
+    ).toContainText("aún no está configurado");
   });
 
   test("la ficha renderiza el Markdown: títulos y negritas, sin sintaxis a la vista", async ({
@@ -69,6 +91,15 @@ test.describe("Catálogo público de cursos", () => {
 
     await expect(page).toHaveURL(/\/cursos\/slug-inexistente/);
     await expect(page.getByRole("heading", { name: /404/ })).toBeVisible();
+  });
+
+  test("la página de gracias sin compra válida no expone datos", async ({ page }) => {
+    await appReady(page, "/cursos/gracias");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: /Compra no encontrada/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ver cursos y plantillas" })).toBeVisible();
   });
 
   test("el sitemap y el robots.txt exponen las rutas públicas del catálogo", async ({ page }) => {

@@ -1,5 +1,6 @@
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AssistantChat } from "@/components/assistant-chat";
+import { CartProvider } from "@/components/cart/cart-provider";
 import { CommandPalette, type PaletteItem } from "@/components/command-palette";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -61,7 +62,7 @@ export default async function SiteLayout({
       href: "/laboratorio#planta",
     },
     { group: "Secciones", label: "Sobre mí", href: "/#sobre-mi" },
-    { group: "Secciones", label: "Especialidades", href: "/#especialidades" },
+    { group: "Secciones", label: "Trayectoria", href: "/#trayectoria" },
     { group: "Secciones", label: "Contacto", href: "/#contacto" },
     ...projects.map((project) => ({
       group: "Proyectos",
@@ -71,7 +72,7 @@ export default async function SiteLayout({
   ];
 
   return (
-    <>
+    <CartProvider>
       <SiteHeader name={settings.name} />
       <CommandPalette items={paletteItems} />
       <a href="#contenido" className="skip-link">
@@ -84,6 +85,6 @@ export default async function SiteLayout({
         allowLocal={process.env.ANALYTICS_ALLOW_LOCALHOST === "true"}
         disabled={process.env.ANALYTICS_DISABLED === "true"}
       />
-    </>
+    </CartProvider>
   );
 }

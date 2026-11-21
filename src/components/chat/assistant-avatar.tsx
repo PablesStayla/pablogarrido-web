@@ -2,7 +2,7 @@ import { useId } from "react";
 
 /**
  * Avatar del asistente: burbuja de chat vectorial sobre círculo degradado
- * tinta→nogal. Sin nodos de texto (el FAB conserva su nombre accesible
+ * tinta→azul. Sin nodos de texto (el FAB conserva su nombre accesible
  * íntegro, WCAG 2.5.3 / axe label-content-name-mismatch) y con degradado de
  * id único por instancia (url(#…) nunca colisiona al saltar la burbuja del
  * stream). Seguro a cualquier tamaño (FAB 56px, burbuja 22px).
@@ -31,8 +31,8 @@ export function AssistantAvatar({
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#0e1a2b" />
-          <stop offset="1" stopColor="#1d2f4d" />
+          <stop offset="0" stopColor="#141c2a" />
+          <stop offset="1" stopColor="#244a86" />
         </linearGradient>
       </defs>
       <circle cx="24" cy="24" r="22" fill={`url(#${id})`} />
@@ -57,7 +57,7 @@ export function AssistantAvatar({
       <circle cx="24" cy="21" r="1.55" fill="#fafaf8" />
       <circle cx="29.4" cy="21" r="1.55" fill="#fafaf8" />
       {active ? (
-        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#faf7f0" strokeWidth="2.5" />
+        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f5f4f0" strokeWidth="2.5" />
       ) : null}
     </svg>
   );

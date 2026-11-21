@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Icon, icons } from "@/components/icons";
 import { type ContactState, sendMessage } from "@/lib/actions/contact";
 
@@ -8,13 +8,37 @@ const initial: ContactState = {};
 
 export function ContactForm() {
   const [state, formAction, pending] = useActionState<ContactState, FormData>(sendMessage, initial);
+  const successRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
   useEffect(() => {
     if (state.ok) window.dispatchEvent(new Event("pegm-contact-success"));
   }, [state.ok]);
 
+  // Lleva el foco al campo inválido (o al aviso) para que el error no pase inadvertido.
+  useEffect(() => {
+    if (state.ok) {
+      successRef.current?.focus();
+      return;
+    }
+    if (!state.error) return;
+    const fields = { name: nameRef, email: emailRef, body: bodyRef };
+    const target = state.field ? fields[state.field] : errorRef;
+    target.current?.focus();
+  }, [state.ok, state.error, state.field]);
+
   if (state.ok) {
     return (
-      <div className="flex h-full min-h-64 flex-col items-center justify-center border border-line bg-surface p-8 text-center">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        aria-live="polite"
+        className="flex h-full min-h-64 flex-col items-center justify-center border border-line bg-surface p-8 text-center"
+      >
         <span className="flex size-11 items-center justify-center rounded-full border border-accent text-accent">
           <Icon path={icons.check} className="size-5" />
         </span>
@@ -27,7 +51,7 @@ export function ContactForm() {
   }
 
   const field =
-    "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent";
+    "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-signal";
 
   return (
     <form action={formAction} className="space-y-4">
@@ -40,11 +64,14 @@ export function ContactForm() {
             Nombre
           </label>
           <input
+            ref={nameRef}
             id="nombre"
             name="name"
             required
             autoComplete="name"
             placeholder="Tu nombre"
+            aria-invalid={state.field === "name" || undefined}
+            aria-describedby={state.field === "name" ? "contacto-error" : undefined}
             className={field}
           />
         </div>
@@ -56,12 +83,15 @@ export function ContactForm() {
             Correo
           </label>
           <input
+            ref={emailRef}
             id="correo"
             name="email"
             type="email"
             required
             autoComplete="email"
             placeholder="tu@correo.cl"
+            aria-invalid={state.field === "email" || undefined}
+            aria-describedby={state.field === "email" ? "contacto-error" : undefined}
             className={field}
           />
         </div>
@@ -75,12 +105,15 @@ export function ContactForm() {
           Mensaje
         </label>
         <textarea
+          ref={bodyRef}
           id="mensaje"
           name="body"
           required
           rows={5}
           minLength={10}
           placeholder="Cuéntame sobre tu proyecto o consulta…"
+          aria-invalid={state.field === "body" || undefined}
+          aria-describedby={state.field === "body" ? "contacto-error" : undefined}
           className={`${field} resize-y`}
         />
       </div>
@@ -97,8 +130,11 @@ export function ContactForm() {
 
       {state.error ? (
         <p
+          ref={errorRef}
+          id="contacto-error"
           role="alert"
-          className="border border-accent/40 bg-accent/5 px-4 py-3 text-sm text-accent"
+          tabIndex={-1}
+          className="border border-signal/40 bg-signal/5 px-4 py-3 text-sm text-signal"
         >
           {state.error}
         </p>

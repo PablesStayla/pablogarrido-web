@@ -85,7 +85,7 @@ const REGIONS: Region[] = [
       [14, E_MAX],
       [14, -0.185],
     ],
-    fill: "#a8542a",
+    fill: "#9c4a1a",
     labelAt: [10.4, 1.0],
   },
 ];

@@ -8,10 +8,10 @@ import { getSettings } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 
 export const viewport: Viewport = {
-  // Tinte de la barra del navegador en móvil, acorde a la paleta papel/tinta.
+  // Tinte de la barra del navegador en móvil, acorde a la paleta papel/azul.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1f1c" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf9f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1116" },
   ],
 };
 

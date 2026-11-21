@@ -11,8 +11,10 @@ import {
 } from "@/lib/rate-limit";
 import { contactSchema } from "@/lib/validation";
 
+export type ContactField = "name" | "email" | "body";
+
 /** Public endpoint: creates messages, never reads or changes their status. */
-export type ContactState = { ok?: boolean; error?: string };
+export type ContactState = { ok?: boolean; error?: string; field?: ContactField };
 
 export async function sendMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const honeypot = String(formData.get("empresa") ?? "").trim();
@@ -27,7 +29,10 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+    const issue = parsed.error.issues[0];
+    const path = issue?.path[0];
+    const field = path === "name" || path === "email" || path === "body" ? path : undefined;
+    return { error: issue?.message ?? "Datos inválidos.", field };
   }
 
   const { name, email, body } = parsed.data;

@@ -1,110 +1,95 @@
-import { and, count, countDistinct, desc, eq, gte, lt, sql, sum } from "drizzle-orm";
-import { getDb } from "@/db";
+import { and, count, countDistinct, desc, eq, gte, lt, type SQL, sql, sum } from "drizzle-orm";
+import { type Db, getDb } from "@/db";
 import { analyticsEvents as events } from "@/db/schema";
 import { chileDayRange } from "@/lib/chile-time";
-import { channelOf, percentile } from "./shared";
+import {
+  calcularCampanas,
+  calcularCanales,
+  calcularFunnel,
+  calcularVitals,
+  completarDiario,
+  primeraSesion,
+  promedioSegundos,
+  tasa,
+} from "./aggregate";
 
 export type Ranking = { label: string; value: number }[];
 const DAY = 86400000;
 
-export async function getAnalyticsReport(days: number, now = Date.now()) {
-  const db = await getDb();
+type Condicion = SQL<unknown> | undefined;
+type Columna =
+  | typeof events.path
+  | typeof events.source
+  | typeof events.device
+  | typeof events.browser
+  | typeof events.country
+  | typeof events.campaign;
+
+type Filtros = {
+  start: number;
+  prevStart: number;
+  now: number;
+  period: Condicion;
+  pageviews: Condicion;
+  conversions: Condicion;
+};
+
+function filtrosDe(days: number, now: number): Filtros {
   const start = now - days * DAY;
   const period = and(gte(events.createdAt, start), lt(events.createdAt, now));
-  const pageviews = and(period, eq(events.name, "pageview"));
-  const conversions = and(
+  return {
+    start,
+    prevStart: start - days * DAY,
+    now,
     period,
-    sql`${events.name} IN ('cv_download','email_click','contact_success')`,
-  );
-  const summary = async (from: number, to: number) => {
-    const [row] = await db
-      .select({
-        views: count(),
-        visitors: countDistinct(events.visitorId),
-        sessions: countDistinct(events.sessionId),
-        active: sum(events.activeSeconds),
-        depth: sql<number>`coalesce(avg(${events.scrollDepth}), 0)`,
-      })
-      .from(events)
-      .where(
-        and(gte(events.createdAt, from), lt(events.createdAt, to), eq(events.name, "pageview")),
-      );
-    return { ...row, active: Number(row.active ?? 0), depth: Number(row.depth) };
+    pageviews: and(period, eq(events.name, "pageview")),
+    conversions: and(
+      period,
+      sql`${events.name} IN ('cv_download','email_click','contact_success')`,
+    ),
   };
-  const rank = async (
-    column:
-      | typeof events.path
-      | typeof events.source
-      | typeof events.device
-      | typeof events.browser
-      | typeof events.country
-      | typeof events.campaign,
-  ): Promise<Ranking> =>
-    db
-      .select({ label: column, value: count() })
-      .from(events)
-      .where(pageviews)
-      .groupBy(column)
-      .orderBy(desc(count()))
-      .limit(10);
-  // Páginas de entrada y de salida: primera y última página de cada sesión.
-  const firstPv = db.$with("first_pv").as(
-    db
-      .select({
-        path: events.path,
-        session: events.sessionId,
-        rn: sql<number>`row_number() over (partition by ${events.sessionId} order by ${events.createdAt} asc)`.as(
-          "rn",
-        ),
-      })
-      .from(events)
-      .where(pageviews),
-  );
-  const lastPv = db.$with("last_pv").as(
-    db
-      .select({
-        path: events.path,
-        session: events.sessionId,
-        rn: sql<number>`row_number() over (partition by ${events.sessionId} order by ${events.createdAt} desc)`.as(
-          "rn",
-        ),
-      })
-      .from(events)
-      .where(pageviews),
-  );
-  const [
-    current,
-    previous,
-    pages,
-    sources,
-    devices,
-    browsers,
-    countries,
-    campaignTotals,
-    campaignConversions,
-    actions,
-    sections,
-    dailyRows,
-    live,
-    vitalRows,
-    engaged,
-    converted,
-    channelRows,
-    scrollRows,
-    entries,
-    exits,
-    funnelTotal,
-    funnelScroll,
-    funnelIntent,
-    funnelContact,
-  ] = await Promise.all([
-    summary(start, now),
-    summary(start - days * DAY, start),
-    rank(events.path),
-    rank(events.source),
-    rank(events.device),
-    rank(events.browser),
-    rank(events.country),
+}
+
+async function resumen(db: Db, desde: number, hasta: number) {
+  const [row] = await db
+    .select({
+      views: count(),
+      visitors: countDistinct(events.visitorId),
+      sessions: countDistinct(events.sessionId),
+      active: sum(events.activeSeconds),
+      depth: sql<number>`coalesce(avg(${events.scrollDepth}), 0)`,
+    })
+    .from(events)
+    .where(
+      and(gte(events.createdAt, desde), lt(events.createdAt, hasta), eq(events.name, "pageview")),
+    );
+  return { ...row, active: Number(row.active ?? 0), depth: Number(row.depth) };
+}
+
+function ranking(db: Db, column: Columna, where: Condicion): Promise<Ranking> {
+  return db
+    .select({ label: column, value: count() })
+    .from(events)
+    .where(where)
+    .groupBy(column)
+    .orderBy(desc(count()))
+    .limit(10);
+}
+
+async function consultasBase(db: Db, f: Filtros) {
+  return Promise.all([
+    resumen(db, f.start, f.now),
+    resumen(db, f.prevStart, f.start),
+    ranking(db, events.path, f.pageviews),
+    ranking(db, events.source, f.pageviews),
+    ranking(db, events.device, f.pageviews),
+    ranking(db, events.browser, f.pageviews),
+    ranking(db, events.country, f.pageviews),
+  ]);
+}
+
+async function consultasActividad(db: Db, f: Filtros) {
+  return Promise.all([
     // UTM por reclutador: páginas vistas, sesiones y conversión por campaña.
     db
       .select({
@@ -113,21 +98,21 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
         sessions: countDistinct(events.sessionId),
       })
       .from(events)
-      .where(and(pageviews, sql`${events.campaign} <> ''`))
+      .where(and(f.pageviews, sql`${events.campaign} <> ''`))
       .groupBy(events.campaign)
       .orderBy(desc(count()))
       .limit(10),
     db
       .select({ label: events.campaign, conversions: countDistinct(events.sessionId) })
       .from(events)
-      .where(and(conversions, sql`${events.campaign} <> ''`))
+      .where(and(f.conversions, sql`${events.campaign} <> ''`))
       .groupBy(events.campaign),
     db
       .select({ label: events.name, value: count() })
       .from(events)
       .where(
         and(
-          period,
+          f.period,
           sql`${events.name} NOT IN ('pageview','section_view','performance','client_error')`,
         ),
       )
@@ -136,10 +121,15 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     db
       .select({ label: events.label, value: count() })
       .from(events)
-      .where(and(period, eq(events.name, "section_view")))
+      .where(and(f.period, eq(events.name, "section_view")))
       .groupBy(events.label)
       .orderBy(desc(count()))
       .limit(15),
+  ]);
+}
+
+async function consultasSeries(db: Db, f: Filtros) {
+  return Promise.all([
     // Agregación directa por día de Chile: vistas, visitantes únicos y
     // sesiones por día (evita la doble cuenta de visitantes entre horas).
     db
@@ -150,7 +140,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
         sessions: countDistinct(events.sessionId),
       })
       .from(events)
-      .where(pageviews)
+      .where(f.pageviews)
       .groupBy(
         sql`to_char(to_timestamp(${events.createdAt} / 1000.0) AT TIME ZONE 'America/Santiago', 'YYYY-MM-DD')`,
       )
@@ -160,17 +150,38 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     db
       .select({ value: countDistinct(events.sessionId) })
       .from(events)
-      .where(and(gte(events.updatedAt, now - 5 * 60000), eq(events.name, "pageview"))),
+      .where(and(gte(events.updatedAt, f.now - 5 * 60000), eq(events.name, "pageview"))),
     db
       .select({ label: events.label, value: events.value })
       .from(events)
-      .where(and(period, eq(events.name, "performance")))
+      .where(and(f.period, eq(events.name, "performance")))
       .orderBy(desc(events.createdAt))
       .limit(10000),
+  ]);
+}
+
+/** CTE con la primera o última página de cada sesión. */
+function ctePagina(db: Db, f: Filtros, nombre: "first_pv" | "last_pv", orden: "asc" | "desc") {
+  return db.$with(nombre).as(
+    db
+      .select({
+        path: events.path,
+        session: events.sessionId,
+        rn: sql<number>`row_number() over (partition by ${events.sessionId} order by ${events.createdAt} ${sql.raw(orden)})`.as(
+          "rn",
+        ),
+      })
+      .from(events)
+      .where(f.pageviews),
+  );
+}
+
+async function consultasEngagement(db: Db, f: Filtros) {
+  return Promise.all([
     db
       .select({ session: events.sessionId })
       .from(events)
-      .where(pageviews)
+      .where(f.pageviews)
       .groupBy(events.sessionId)
       .having(
         sql`count(*) > 1 OR sum(${events.activeSeconds}) >= 10 OR max(${events.scrollDepth}) >= 75`,
@@ -178,7 +189,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     db
       .select({ value: countDistinct(events.sessionId) })
       .from(events)
-      .where(and(period, sql`${events.name} IN ('cv_download','email_click','contact_success')`)),
+      .where(and(f.period, sql`${events.name} IN ('cv_download','email_click','contact_success')`)),
     // Canales: agrupación JS de la procedencia cruda.
     db
       .select({
@@ -187,8 +198,16 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
         sessions: countDistinct(events.sessionId),
       })
       .from(events)
-      .where(pageviews)
+      .where(f.pageviews)
       .groupBy(events.source),
+  ]);
+}
+
+/** Scroll por página y páginas de entrada/salida de cada sesión. */
+async function consultasNavegacion(db: Db, f: Filtros) {
+  const firstPv = ctePagina(db, f, "first_pv", "asc");
+  const lastPv = ctePagina(db, f, "last_pv", "desc");
+  return Promise.all([
     // Mapa de scroll por página: sesiones que alcanzan cada umbral.
     db
       .select({
@@ -208,7 +227,7 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
         ),
       })
       .from(events)
-      .where(pageviews)
+      .where(f.pageviews)
       .groupBy(events.path)
       .orderBy(desc(count()))
       .limit(8),
@@ -228,82 +247,51 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
       .groupBy(lastPv.path)
       .orderBy(desc(count()))
       .limit(10),
-    db
-      .select({ value: countDistinct(events.sessionId) })
-      .from(events)
-      .where(pageviews),
-    db
-      .select({ value: countDistinct(events.sessionId) })
-      .from(events)
-      .where(and(pageviews, gte(events.scrollDepth, 75))),
-    db
-      .select({ value: countDistinct(events.sessionId) })
-      .from(events)
-      .where(and(period, sql`${events.name} IN ('cv_download','email_click','outbound_click')`)),
-    db
-      .select({ value: countDistinct(events.sessionId) })
-      .from(events)
-      .where(and(period, eq(events.name, "contact_success"))),
   ]);
-  const [errors] = await db
-    .select({ value: count() })
-    .from(events)
-    .where(and(period, eq(events.name, "client_error")));
-  const daily = new Map(
-    chileDayRange(start, now).map((key) => [key, { views: 0, visitors: 0, sessions: 0 }]),
-  );
-  for (const row of dailyRows) {
-    const slot = daily.get(row.day);
-    if (slot) {
-      slot.views = row.views;
-      slot.visitors = row.visitors;
-      slot.sessions = row.sessions;
-    }
-  }
-  const vitals = ["LCP", "INP", "CLS", "TTFB", "FCP"].map((label) => {
-    const values = vitalRows.filter((item) => item.label === label).map((item) => item.value);
-    return { label, samples: values.length, p75: percentile(values) };
-  });
-  const campaignConversionsByLabel = new Map(
-    campaignConversions.map((row) => [row.label, row.conversions]),
-  );
-  const campaigns = campaignTotals.map((row) => ({
-    label: row.label,
-    value: row.value,
-    sessions: row.sessions,
-    conversions: campaignConversionsByLabel.get(row.label) ?? 0,
-    rate: row.sessions
-      ? ((campaignConversionsByLabel.get(row.label) ?? 0) / row.sessions) * 100
-      : null,
-  }));
-  const channelsAgg = new Map<string, { views: number; sessions: number }>();
-  for (const row of channelRows) {
-    const key = channelOf(row.source);
-    const slot = channelsAgg.get(key) ?? { views: 0, sessions: 0 };
-    slot.views += row.value;
-    slot.sessions += row.sessions;
-    channelsAgg.set(key, slot);
-  }
-  const channels = [...channelsAgg.entries()]
-    .map(([label, totals]) => ({ label, value: totals.views, sessions: totals.sessions }))
-    .sort((a, b) => b.value - a.value);
-  const funnelSessions = [
-    funnelTotal[0]?.value ?? 0,
-    funnelScroll[0]?.value ?? 0,
-    funnelIntent[0]?.value ?? 0,
-    funnelContact[0]?.value ?? 0,
-  ];
-  const funnelLabels = [
-    "Sesiones totales",
-    "Scroll profundo (≥ 75 %)",
-    "Clic en CV, correo o perfil",
-    "Formulario enviado",
-  ];
-  const funnel = funnelLabels.map((label, index) => ({
-    label,
-    sessions: funnelSessions[index],
-    pctOfFirst: funnelSessions[0] ? (funnelSessions[index] / funnelSessions[0]) * 100 : null,
-  }));
+}
+
+async function consultasEmbudo(db: Db, f: Filtros) {
+  return Promise.all([
+    db
+      .select({ value: countDistinct(events.sessionId) })
+      .from(events)
+      .where(f.pageviews),
+    db
+      .select({ value: countDistinct(events.sessionId) })
+      .from(events)
+      .where(and(f.pageviews, gte(events.scrollDepth, 75))),
+    db
+      .select({ value: countDistinct(events.sessionId) })
+      .from(events)
+      .where(and(f.period, sql`${events.name} IN ('cv_download','email_click','outbound_click')`)),
+    db
+      .select({ value: countDistinct(events.sessionId) })
+      .from(events)
+      .where(and(f.period, eq(events.name, "contact_success"))),
+    db
+      .select({ value: count() })
+      .from(events)
+      .where(and(f.period, eq(events.name, "client_error"))),
+  ]);
+}
+
+export async function getAnalyticsReport(days: number, now = Date.now(), db?: Db) {
+  const database = db ?? (await getDb());
+  const f = filtrosDe(days, now);
+  const [base, actividad, series, engagement, navegacion, embudo] = await Promise.all([
+    consultasBase(database, f),
+    consultasActividad(database, f),
+    consultasSeries(database, f),
+    consultasEngagement(database, f),
+    consultasNavegacion(database, f),
+    consultasEmbudo(database, f),
+  ]);
+  const [current, previous, pages, sources, devices, browsers, countries] = base;
+  const [campaignTotals, campaignConversions, actions, sections] = actividad;
+  const [dailyRows, live, vitalRows] = series;
+  const [engaged, converted, channelRows] = engagement;
+  const [scrollRows, entries, exits] = navegacion;
+  const [funnelTotal, funnelScroll, funnelIntent, funnelContact, errors] = embudo;
   return {
     current,
     previous,
@@ -312,21 +300,23 @@ export async function getAnalyticsReport(days: number, now = Date.now()) {
     devices,
     browsers,
     countries,
-    campaigns,
-    channels,
+    campaigns: calcularCampanas(campaignTotals, campaignConversions),
+    channels: calcularCanales(channelRows),
     scrollmap: scrollRows,
     entries,
     exits,
-    funnel,
+    funnel: calcularFunnel(
+      [funnelTotal, funnelScroll, funnelIntent, funnelContact].map(primeraSesion),
+    ),
     actions,
     sections,
-    daily: [...daily].map(([label, values]) => ({ label, ...values })),
+    daily: completarDiario(chileDayRange(f.start, f.now), dailyRows),
     live: live[0].value,
-    errors: errors.value,
-    vitals,
+    errors: errors[0].value,
+    vitals: calcularVitals(vitalRows),
     vitalSampleCapped: vitalRows.length === 10000,
-    engagementRate: current.sessions ? (engaged.length / current.sessions) * 100 : null,
-    conversionRate: current.sessions ? (converted[0].value / current.sessions) * 100 : null,
-    averageSeconds: current.views ? current.active / current.views : null,
+    engagementRate: tasa(engaged.length, current.sessions),
+    conversionRate: tasa(converted[0].value, current.sessions),
+    averageSeconds: promedioSegundos(current.active, current.views),
   };
 }
