@@ -3,7 +3,6 @@ import { Portfolio } from "@/components/portfolio";
 import { previousAboutSeed, about as seededAbout } from "@/lib/content";
 import { getExperience, getProjects, getSettings } from "@/lib/data";
 import { es } from "@/lib/i18n/es";
-import { slugify } from "@/lib/slug";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
@@ -47,11 +46,9 @@ export default async function HomePage() {
     .filter((project) => project.featured)
     .map((project) => ({
       id: String(project.id),
-      href: `/proyectos#${slugify(project.title)}`,
       meta: `${project.category} / ${project.year}`,
       title: project.title,
       summary: project.summary,
-      outcome: project.outcome,
       tags: project.tags,
     }));
 
@@ -67,6 +64,7 @@ export default async function HomePage() {
         period: item.period,
         role: item.role,
         company: item.company,
+        highlight: item.highlights[0] ?? "",
       }))}
     />
   );

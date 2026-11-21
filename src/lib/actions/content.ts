@@ -9,7 +9,6 @@ import * as t from "@/db/schema";
 import { requireAdminSession } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
-import { chileLocalToDate } from "@/lib/chile-time";
 import { adminGetSettings } from "@/lib/data";
 import { bool, csv, idOrThrow, lines, num, str } from "@/lib/form-helpers";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -124,11 +123,8 @@ export async function saveProject(formData: FormData) {
     category: str(formData, "category"),
     year: str(formData, "year"),
     summary: str(formData, "summary"),
-    outcome: str(formData, "outcome"),
     tags: csv(formData, "tags"),
     featured: bool(formData, "featured"),
-    status: bool(formData, "published") ? "published" : "draft",
-    publishAt: chileLocalToDate(str(formData, "publishAt")),
     sortOrder: num(formData, "sortOrder"),
   };
   const parsed = projectSchema.safeParse(raw);
@@ -172,7 +168,7 @@ export async function deleteProject(formData: FormData) {
   const id = idOrThrow(formData, "/admin/proyectos");
   const db = await getDb();
   const before = (await db.select().from(t.projects).where(eq(t.projects.id, id)).limit(1))[0];
-  await db.update(t.projects).set({ deletedAt: new Date() }).where(eq(t.projects.id, id));
+  await db.delete(t.projects).where(eq(t.projects.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -183,7 +179,7 @@ export async function deleteProject(formData: FormData) {
   });
   revalidatePath("/admin/proyectos");
   await updateTagsWithWebhook("projects");
-  redirect("/admin/proyectos?trashed=1");
+  redirect("/admin/proyectos?deleted=1");
 }
 
 // ── Experiencia ─────────────────────────────────────────────────────────────
@@ -241,7 +237,7 @@ export async function deleteExperience(formData: FormData) {
   const id = idOrThrow(formData, "/admin/experiencia");
   const db = await getDb();
   const before = (await db.select().from(t.experience).where(eq(t.experience.id, id)).limit(1))[0];
-  await db.update(t.experience).set({ deletedAt: new Date() }).where(eq(t.experience.id, id));
+  await db.delete(t.experience).where(eq(t.experience.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -252,7 +248,7 @@ export async function deleteExperience(formData: FormData) {
   });
   revalidatePath("/admin/experiencia");
   await updateTagsWithWebhook("experience");
-  redirect("/admin/experiencia?trashed=1");
+  redirect("/admin/experiencia?deleted=1");
 }
 
 // ── Educación ───────────────────────────────────────────────────────────────
@@ -308,7 +304,7 @@ export async function deleteEducation(formData: FormData) {
   const id = idOrThrow(formData, "/admin/educacion");
   const db = await getDb();
   const before = (await db.select().from(t.education).where(eq(t.education.id, id)).limit(1))[0];
-  await db.update(t.education).set({ deletedAt: new Date() }).where(eq(t.education.id, id));
+  await db.delete(t.education).where(eq(t.education.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -319,7 +315,7 @@ export async function deleteEducation(formData: FormData) {
   });
   revalidatePath("/admin/educacion");
   await updateTagsWithWebhook("education", "certifications", "languages");
-  redirect("/admin/educacion?trashed=1");
+  redirect("/admin/educacion?deleted=1");
 }
 
 // ── Certificaciones ─────────────────────────────────────────────────────────
@@ -376,10 +372,7 @@ export async function deleteCertification(formData: FormData) {
   const before = (
     await db.select().from(t.certifications).where(eq(t.certifications.id, id)).limit(1)
   )[0];
-  await db
-    .update(t.certifications)
-    .set({ deletedAt: new Date() })
-    .where(eq(t.certifications.id, id));
+  await db.delete(t.certifications).where(eq(t.certifications.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -390,7 +383,7 @@ export async function deleteCertification(formData: FormData) {
   });
   revalidatePath("/admin/educacion");
   await updateTagsWithWebhook("education", "certifications", "languages");
-  redirect("/admin/educacion?trashed=1");
+  redirect("/admin/educacion?deleted=1");
 }
 
 // ── Idiomas ─────────────────────────────────────────────────────────────────
@@ -444,7 +437,7 @@ export async function deleteLanguage(formData: FormData) {
   const id = idOrThrow(formData, "/admin/educacion");
   const db = await getDb();
   const before = (await db.select().from(t.languages).where(eq(t.languages.id, id)).limit(1))[0];
-  await db.update(t.languages).set({ deletedAt: new Date() }).where(eq(t.languages.id, id));
+  await db.delete(t.languages).where(eq(t.languages.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -455,7 +448,7 @@ export async function deleteLanguage(formData: FormData) {
   });
   revalidatePath("/admin/educacion");
   await updateTagsWithWebhook("education", "certifications", "languages");
-  redirect("/admin/educacion?trashed=1");
+  redirect("/admin/educacion?deleted=1");
 }
 
 // ── Habilidades ─────────────────────────────────────────────────────────────
@@ -509,7 +502,7 @@ export async function deleteSkill(formData: FormData) {
   const id = idOrThrow(formData, "/admin/habilidades");
   const db = await getDb();
   const before = (await db.select().from(t.skills).where(eq(t.skills.id, id)).limit(1))[0];
-  await db.update(t.skills).set({ deletedAt: new Date() }).where(eq(t.skills.id, id));
+  await db.delete(t.skills).where(eq(t.skills.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -520,5 +513,5 @@ export async function deleteSkill(formData: FormData) {
   });
   revalidatePath("/admin/habilidades");
   await updateTagsWithWebhook("skills");
-  redirect("/admin/habilidades?trashed=1");
+  redirect("/admin/habilidades?deleted=1");
 }

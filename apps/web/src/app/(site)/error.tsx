@@ -19,7 +19,7 @@ export default function SiteError({
     <div className="portfolio-container py-20 md:py-28">
       <p className="eyebrow text-accent">Error inesperado</p>
       <h1 className="mt-6 font-serif text-4xl tracking-tight text-ink md:text-6xl">
-        Algo se salió del balance<span className="brand-dot">.</span>
+        Algo se salió del balance<span className="copper-dot">.</span>
       </h1>
       <p className="mt-6 max-w-md text-base leading-relaxed text-muted">
         La página no pudo terminar de renderizarse. Puedes reintentar; si el problema persiste,

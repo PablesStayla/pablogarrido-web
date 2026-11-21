@@ -21,6 +21,7 @@ export const en: Dictionary = {
     downloadCta: "Download CV (Spanish)",
     location: "Concepción, Chile — Available for relocation within Chile",
     portraitAlt: "Pablo Garrido, Metallurgical Engineer",
+    portraitCaption: ["ENGINEERING WITH EVIDENCE", "36°49′ S · 73°03′ W"],
   },
   about: {
     eyebrow: "01 / The approach",
@@ -38,49 +39,37 @@ export const en: Dictionary = {
     anchor: "projects",
     heading: { lines: ["From questions"], accent: "to projects." },
     ctaAll: "See all projects",
-    open: "View project",
-    empty: "Featured projects will be published here soon.",
     footnote:
       "Illustrations are conceptual. Project scopes and figures are sourced from my CV, not confidential results or live simulations.",
     artFootnotes: ["CONCEPTUAL ILLUSTRATION"],
     items: [
       {
         id: "en-1",
-        href: "/proyectos#mojabilidad-e-infiltracion-en-minerales-oxidados",
         meta: "CODELCO · Undergraduate thesis · 2022–2023",
         title: "Wetting and infiltration in oxidized copper minerals",
         summary:
           "Experimental characterization of DGM and DRT minerals using XRF, XRD, BET, sessile drops and image processing. Eight 2D CFD simulations in OpenFOAM 10 explored capillarity and trapped air in porous media.",
-        outcome:
-          "Eight 2D CFD simulations tied to a reproducible experimental protocol that separates capillarity from trapped air.",
         tags: ["Hydrometallurgy", "OpenFOAM", "Experimental research"],
       },
       {
         id: "en-2",
-        href: "/proyectos#minihidrociclones-en-serie-geometria-y-separacion",
         meta: "Universidad de Concepción · FONDECYT · 2024–2025",
         title: "Minihydrocyclones in series: geometry and separation",
         summary:
           "Twelve ANSYS Fluent simulations varying vortex finder and apex dimensions. Geometry preparation, meshing, boundary conditions and convergence tracking supported parametric comparison and technical reporting.",
-        outcome:
-          "Twelve geometries compared under one convergence criterion to size vortex finder and apex.",
         tags: ["ANSYS Fluent", "CFD", "Parametric analysis"],
       },
       {
         id: "en-3",
-        href: "/proyectos#software-e-integracion-de-herramientas-con-ia",
         meta: "Independent development · 2026–present",
         title: "Software and AI tool integration",
         summary:
           "Web applications and prototypes in TypeScript and Python. MCP servers connect external resources and services with AI assistants, with an emphasis on modularity, documentation and maintainability.",
-        outcome:
-          "Modular, documented MCP servers ready to connect external services to assistants.",
         tags: ["Python", "TypeScript", "MCP"],
       },
     ],
   },
   career: {
-    eyebrow: "Career",
     cta: "View full CV",
   },
   lab: {

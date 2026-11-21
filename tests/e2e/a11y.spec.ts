@@ -1,6 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+// Los reveals editoriales del portafolio usan `animation-timeline: view()` desde
+// opacity .3 (estado transitorio, no de reposo). axe mediría fotogramas
+// translúcidos y reportaría contrastes falsos; prefers-reduced-motion desactiva
+// esas animaciones y deja el estado de reposo (opacity 1), que es lo que se
+// audita. La preferencia reduced-motion es además un entorno de usuario canónico.
+test.use({ reducedMotion: "reduce" });
+
 /**
  * Accesibilidad automática (WCAG 2.0/2.1 nivel A y AA) en las páginas públicas
  * principales. Falla ante violaciones de impacto `serious` o `critical`;

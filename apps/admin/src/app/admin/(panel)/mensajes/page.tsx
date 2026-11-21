@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ConfirmButton } from "@/components/admin/confirm-button";
-import { ListToolbar } from "@/components/admin/list-toolbar";
 import { PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import { deleteMessage, toggleMessageRead } from "@/lib/actions/messages";
@@ -16,61 +16,55 @@ export const metadata: Metadata = {
 export default async function AdminMessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; q?: string }>;
+  searchParams: Promise<{ filter?: string }>;
 }) {
   await requireAdminPage();
-  const { filter, q } = await searchParams;
-  const query = q ?? "";
-  const [all, matches] = await Promise.all([adminAllMessages(), adminAllMessages({ query })]);
-  const messages = filter === "unread" ? matches.filter((m) => !m.read) : matches;
+  const { filter } = await searchParams;
+  const all = await adminAllMessages();
+  const messages = filter === "unread" ? all.filter((m) => !m.read) : all;
   const unreadCount = all.filter((m) => !m.read).length;
-  const qs = (extra: Record<string, string | undefined>) => {
-    const search = new URLSearchParams();
-    for (const [key, value] of Object.entries({ q: query || undefined, ...extra })) {
-      if (value) search.set(key, value);
-    }
-    const text = search.toString();
-    return text ? `?${text}` : "";
-  };
 
   return (
     <>
       <PageHeader
         title="Mensajes"
         description="Los mensajes enviados desde el formulario de contacto del sitio."
-      />
-
-      <ListToolbar
-        query={query}
-        placeholder="Buscar por nombre, correo o texto…"
-        hidden={{ filter: filter === "unread" ? "unread" : undefined }}
-        clearHref={`/admin/mensajes${filter === "unread" ? "?filter=unread" : ""}`}
-        filters={[
-          {
-            label: `Todos (${all.length})`,
-            href: `/admin/mensajes${qs({ filter: undefined })}`,
-            active: filter !== "unread",
-          },
-          {
-            label: `Sin leer (${unreadCount})`,
-            href: `/admin/mensajes${qs({ filter: "unread" })}`,
-            active: filter === "unread",
-          },
-        ]}
-      />
+      >
+        <div className="flex gap-2 text-xs">
+          <Link
+            href="/admin/mensajes"
+            className={`border px-3 py-1.5 ${
+              filter !== "unread"
+                ? "border-accent text-accent"
+                : "border-line text-muted hover:border-accent"
+            }`}
+          >
+            Todos ({all.length})
+          </Link>
+          <Link
+            href="/admin/mensajes?filter=unread"
+            className={`border px-3 py-1.5 ${
+              filter === "unread"
+                ? "border-accent text-accent"
+                : "border-line text-muted hover:border-accent"
+            }`}
+          >
+            Sin leer ({unreadCount})
+          </Link>
+        </div>
+      </PageHeader>
 
       <div className="space-y-4">
         {messages.length === 0 ? (
           <p className="border border-line bg-bg p-5 text-sm text-muted">
-            {query
-              ? `No hay mensajes que coincidan con “${query}”.`
-              : `No hay mensajes ${filter === "unread" ? "sin leer" : ""}.`}
+            No hay mensajes {filter === "unread" ? "sin leer" : ""}.
           </p>
         ) : (
           messages.map((message) => (
             <article
               key={message.id}
-              className={`border bg-bg p-5 ${message.read ? "border-line" : "border-accent/50"}`}
+              id={`mensaje-${message.id}`}
+              className={`scroll-mt-20 border bg-bg p-5 ${message.read ? "border-line" : "border-accent/50"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

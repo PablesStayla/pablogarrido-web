@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CaseStudyBody,
+  CaseStudyDocument,
   CaseStudyHeader,
   CaseStudyNext,
   CaseStudyProcess,
@@ -33,7 +34,11 @@ export default function CartografiaMineraPage() {
   const polygonCount = CHILE_FEATURE.geometry.coordinates.length;
 
   return (
-    <article className="case-page">
+    <CaseStudyDocument
+      number="03"
+      category="Geoinformación y SIG"
+      title="Cartografía minera de Chile, del SIG al navegador"
+    >
       <CaseStudyHeader
         number="03"
         category="Geoinformación y SIG"
@@ -252,6 +257,6 @@ pnpm vitest run src/lib/cartografia-minera.test.ts`}</code>
           </Link>
         </CaseStudySection>
       </CaseStudyBody>
-    </article>
+    </CaseStudyDocument>
   );
 }

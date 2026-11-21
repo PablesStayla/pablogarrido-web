@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DashboardSearch } from "@/components/admin/dashboard-search";
 import { Icon, icons } from "@/components/icons";
+import { normalizeAdminSearchQuery } from "@/lib/admin-search";
 import { requireAdminPage } from "@/lib/admin-session";
+import { isCriticalAuditEntry } from "@/lib/audit-search";
 import { formatChileDateTime } from "@/lib/chile-time";
 import {
   adminAuditLog,
+  adminCriticalAuditSummary,
+  adminDashboardSearchItems,
   adminDashboardStats,
-  adminDraftCounts,
-  adminPendingSuggestionCount,
   adminRecentMessages,
-  adminTrashCount,
 } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -17,46 +19,23 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-function AttentionItem({
-  label,
-  value,
-  href,
-  note,
-  urgent,
+export default async function AdminDashboardPage({
+  searchParams,
 }: {
-  label: string;
-  value: number;
-  href: string;
-  note: string;
-  urgent: boolean;
+  searchParams: Promise<{ q?: string }>;
 }) {
-  return (
-    <Link
-      href={href}
-      className={`border bg-bg p-4 transition-colors hover:border-accent ${
-        urgent ? "border-signal/50" : "border-line"
-      }`}
-    >
-      <p className="text-xs tracking-wider text-muted uppercase">{label}</p>
-      <p className={`mt-1 font-serif text-3xl ${urgent ? "text-signal" : "text-ink"}`}>{value}</p>
-      <p className="mt-1 text-xs text-muted">{note}</p>
-    </Link>
-  );
-}
-
-export default async function AdminDashboardPage() {
   await requireAdminPage();
-  const [stats, messages, auditPage, drafts, pendingSuggestions, trashCount] = await Promise.all([
+  const [params, stats, messages, auditPage, criticalAudit, searchItems] = await Promise.all([
+    searchParams,
     adminDashboardStats(),
     adminRecentMessages(5),
     adminAuditLog({ page: 1 }),
-    adminDraftCounts(),
-    adminPendingSuggestionCount(),
-    adminTrashCount(),
+    adminCriticalAuditSummary(),
+    adminDashboardSearchItems(),
   ]);
+  const initialQuery = normalizeAdminSearchQuery(params.q);
   const audit = auditPage.rows.slice(0, 8);
-  const lastActivity = auditPage.rows[0]?.createdAt;
-  const draftTotal = drafts.projects + drafts.courses + drafts.templates;
+  const hasCriticalEvents = criticalAudit.count > 0;
 
   const cards = [
     { label: "Proyectos", value: stats.projects, href: "/admin/proyectos" },
@@ -81,87 +60,20 @@ export default async function AdminDashboardPage() {
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="font-serif text-3xl tracking-tight">Dashboard</h1>
-        <p className="mt-2 text-sm text-muted">Resumen del contenido y actividad del sitio.</p>
-        {lastActivity ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-            <Icon path={icons.clock} className="size-3.5" />
-            Última actividad: {formatChileDateTime(lastActivity)}
-          </p>
-        ) : null}
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <Link
-            href="/admin/proyectos?new=1"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={icons.plus} className="size-3.5" />
-            Nuevo proyecto
-          </Link>
-          <Link
-            href="/admin/cursos?new=1"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={icons.plus} className="size-3.5" />
-            Nuevo curso
-          </Link>
-          <Link
-            href="/admin/plantillas?new=1"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={icons.plus} className="size-3.5" />
-            Nueva plantilla
-          </Link>
-          <a
-            href="/admin/exportar"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={icons.download} className="size-3.5" />
-            Exportar JSON
-          </a>
-          <Link
-            href="/admin/analitica"
-            className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-accent transition-colors hover:border-accent"
-          >
-            <Icon path={icons.activity} className="size-3.5" />
-            Ver analítica
-          </Link>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-3xl tracking-tight">Dashboard</h1>
+          <p className="mt-2 text-sm text-muted">Resumen del contenido y actividad del sitio.</p>
         </div>
+        <Link
+          href="/admin/analitica"
+          className="inline-block border border-line bg-bg px-4 py-2.5 text-sm text-accent transition-colors hover:border-accent"
+        >
+          Ver analítica de visitas y conversiones →
+        </Link>
       </div>
 
-      <section className="mb-10" aria-label="Requiere tu atención">
-        <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">Requiere tu atención</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <AttentionItem
-            label="Mensajes sin leer"
-            value={stats.unreadMessages}
-            href="/admin/mensajes?filter=unread"
-            note="sin leer"
-            urgent={stats.unreadMessages > 0}
-          />
-          <AttentionItem
-            label="Sugerencias IA"
-            value={pendingSuggestions}
-            href="/admin/sugerencias"
-            note="pendientes de revisar"
-            urgent={pendingSuggestions > 0}
-          />
-          <AttentionItem
-            label="Borradores"
-            value={draftTotal}
-            href="/admin/proyectos?status=draft"
-            note={`${drafts.projects} proyectos · ${drafts.courses} cursos · ${drafts.templates} plantillas`}
-            urgent={false}
-          />
-          <AttentionItem
-            label="En la papelera"
-            value={trashCount}
-            href="/admin/papelera"
-            note="elementos eliminados"
-            urgent={false}
-          />
-        </div>
-      </section>
+      <DashboardSearch items={searchItems} initialQuery={initialQuery} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
@@ -171,10 +83,40 @@ export default async function AdminDashboardPage() {
             className="border border-line bg-bg p-5 transition-colors hover:border-accent"
           >
             <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
-            <p className="mt-2 font-serif text-4xl text-accent">{card.value}</p>
+            <p className="mt-2 font-serif text-4xl text-accent tabular-nums">{card.value}</p>
             {card.note ? <p className="mt-1 text-xs text-muted">{card.note}</p> : null}
           </Link>
         ))}
+
+        {/* Contador de eventos de auditoría críticos (últimas 24 h) */}
+        <Link
+          href={criticalAudit.auditHref}
+          data-testid="critical-audit-counter"
+          className={`border p-5 transition-colors hover:border-accent ${
+            hasCriticalEvents ? "border-accent/70 bg-accent/5" : "border-line bg-bg"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs tracking-wider text-muted uppercase">
+              <Icon path={icons.trash} className="size-3.5 text-accent" />
+              Eventos críticos (24 h)
+            </p>
+            <span
+              className={`px-1.5 py-0.5 text-[10px] tracking-wider uppercase ${
+                hasCriticalEvents
+                  ? "border border-accent/40 bg-accent/15 font-medium text-accent"
+                  : "border border-line text-muted"
+              }`}
+            >
+              {hasCriticalEvents ? "Alerta 24 h" : "Sin alertas"}
+            </span>
+          </div>
+          <p className="mt-2 font-serif text-4xl text-accent tabular-nums">{criticalAudit.count}</p>
+          <p className="mt-1 text-xs text-ink">{criticalAudit.summaryLabel}</p>
+          <p className="mt-0.5 text-[11px] text-muted">
+            Borrados de cursos, plantillas y contenido →
+          </p>
+        </Link>
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
@@ -232,25 +174,52 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
           <div className="border border-line bg-bg">
+            {hasCriticalEvents ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent/40 bg-accent/5 px-4 py-2.5 text-xs">
+                <p className="text-ink">
+                  <span className="font-medium text-accent">
+                    {criticalAudit.count}{" "}
+                    {criticalAudit.count === 1 ? "acción destructiva" : "acciones destructivas"}
+                  </span>{" "}
+                  en las últimas 24 h ({criticalAudit.summaryLabel}).
+                </p>
+                <Link
+                  href={criticalAudit.auditHref}
+                  className="font-medium text-accent hover:underline"
+                >
+                  Filtrar borrados →
+                </Link>
+              </div>
+            ) : null}
             {audit.length === 0 ? (
               <p className="p-5 text-sm text-muted">Sin actividad registrada.</p>
             ) : (
               <ul className="divide-y divide-line">
-                {audit.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm"
-                  >
-                    <p>
-                      <span className="text-muted">{entry.userEmail}</span> {entry.action}{" "}
-                      <span className="text-accent">{entry.entity}</span>
-                      {entry.detail ? <span className="text-muted"> · {entry.detail}</span> : null}
-                    </p>
-                    <p className="shrink-0 text-xs text-muted">
-                      {formatChileDateTime(entry.createdAt)}
-                    </p>
-                  </li>
-                ))}
+                {audit.map((entry) => {
+                  const isCritical = isCriticalAuditEntry(entry);
+                  return (
+                    <li
+                      key={entry.id}
+                      className="flex items-baseline justify-between gap-3 px-4 py-3 text-sm"
+                    >
+                      <p>
+                        {isCritical ? (
+                          <span className="mr-2 border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] tracking-wider text-accent uppercase">
+                            crítico
+                          </span>
+                        ) : null}
+                        <span className="text-muted">{entry.userEmail}</span> {entry.action}{" "}
+                        <span className="text-accent">{entry.entity}</span>
+                        {entry.detail ? (
+                          <span className="text-muted"> · {entry.detail}</span>
+                        ) : null}
+                      </p>
+                      <p className="shrink-0 text-xs text-muted">
+                        {formatChileDateTime(entry.createdAt)}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

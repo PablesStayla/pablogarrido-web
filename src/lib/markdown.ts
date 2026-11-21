@@ -81,24 +81,6 @@ export function renderCourseMarkdown(md: string): string {
   return html.join("");
 }
 
-/** Primer párrafo del Markdown convertido en texto plano, para tarjetas de catálogo. */
-export function markdownExcerpt(md: string, limit = 180): string {
-  const block = md
-    .replace(/\r\n?/g, "\n")
-    .split(/\n\s*\n/)
-    .map((part) => part.trim())
-    .find(
-      (part) =>
-        part.length > 0 &&
-        !/^#{1,6}\s/.test(part) &&
-        !/^[-*]\s/.test(part) &&
-        !/^\d+[.)]\s/.test(part),
-    );
-  if (!block) return "";
-  const text = block.replace(/\s+/g, " ").replace(/[*_`]/g, "").trim();
-  return text.length > limit ? `${text.slice(0, limit).trimEnd()}…` : text;
-}
-
 /**
  * Quita el título `# …` inicial cuando repite el del curso: la página ya lo
  * muestra como `<h1>` y, si no, aparecería dos veces seguidas.

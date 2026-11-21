@@ -72,10 +72,6 @@ export const SCRIPT_DOCS = {
   "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
   "check:secrets":
     "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks)",
-  "check:complexity":
-    "Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros",
-  "check:new-coverage":
-    "Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json)",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",
@@ -86,12 +82,10 @@ export const SCRIPT_DOCS = {
   "docs:sync": "Regenerar los bloques de documentación viva",
   "docs:check": "Verificar la documentación viva (candado de CI)",
   prepare: "Instalar el hook de pre-commit (lefthook)",
-  "test:coverage":
-    "Pruebas unitarias con cobertura (v8, reporte texto + JSON para el candado diferencial)",
+  "test:coverage": "Pruebas unitarias con cobertura (v8, reporte texto)",
   "madge:circular": "Detectar importaciones circulares entre módulos (madge)",
   dup: "Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd)",
-  "check:metrics":
-    "Métricas enterprise locales: sin circulares + duplicación ≤ 1 % + complejidad ≤ 5",
+  "check:metrics": "Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 %",
   "totp:generate": "Generar un secreto TOTP base32 + URI para el autenticador del panel",
   "ingest:assistant":
     "Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks",
@@ -105,26 +99,18 @@ export const ENV_DOCS = {
   ADMIN_EMAIL: "Correo administrador inicial; solo el proyecto admin",
   ADMIN_PASSWORD: "Contraseña administrador inicial; solo el proyecto admin",
   RATE_LIMIT_SECRET: "Clave HMAC para rate-limit público; nunca publicar",
-  CONTACT_RATE_LIMIT_PER_HOUR:
-    "Límite por hora de mensajes del formulario de contacto por IP (opcional; entero ≥ 1, defecto 5)",
-  MP_ACCESS_TOKEN:
-    "Token de acceso de Mercado Pago para Checkout Pro (opcional; sin él la compra en línea queda desactivada)",
-  MP_WEBHOOK_SECRET:
-    "Clave secreta del webhook de Mercado Pago (opcional; sin ella el webhook responde 503 y las compras quedan pendientes)",
-  MP_API_BASE:
-    "Base URL de la API de Mercado Pago (opcional; por defecto https://api.mercadopago.com; útil en pruebas)",
-  MP_SANDBOX:
-    "Redirige el checkout de Mercado Pago a sandbox_init_point con 1 o true (opcional; solo credenciales de prueba, vacío en producción)",
   NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
   NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
   ADMIN_TOTP_SECRET:
     "Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera)",
   CRON_SECRET: "Bearer que Vercel Cron usa para la purga diaria de analítica",
+  GEMINI_API_KEY:
+    "Clave oficial de Gemini API para el asistente multi-turno (@google/genai, solo servidor)",
   LLM_API_KEY:
     "Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local)",
   LLM_BASE_URL:
     "Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq)",
-  LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gemini-3.5-flash)",
+  LLM_MODEL: "Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash)",
   LLM_EMBEDDING_MODEL:
     "Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001)",
   AI_SUGGEST_API_KEY:
@@ -132,7 +118,7 @@ export const ENV_DOCS = {
   AI_SUGGEST_BASE_URL:
     "Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM)",
   AI_SUGGEST_MODEL:
-    "Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-3.5-flash)",
+    "Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash)",
   CACHE_REVALIDATE_SECRET:
     "Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s)",
   WEB_ORIGIN: "URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin)",
@@ -199,6 +185,7 @@ export const ENV_INTERNAL = new Set([
   "MIGRATION_TARGET_URL",
   "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
   "ComSpec",
+  "VITEST",
 ]);
 
 // ————— Fuentes —————

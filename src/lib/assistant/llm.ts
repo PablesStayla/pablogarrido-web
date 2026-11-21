@@ -2,7 +2,7 @@
  * LLM opcional (OpenAI-compatible). Sin clave: el caller usa recuperación local.
  * Nunca lanza: ante cualquier fallo devuelve null y el sitio sigue respondiendo.
  *
- * Defaults: Gemini 3.5 Flash vía el endpoint OpenAI-compatible de Google
+ * Defaults: Gemini 2.5 Flash vía el endpoint OpenAI-compatible de Google
  * (generativelanguage.googleapis.com), el mismo proveedor de los embeddings
  * del RAG — basta una clave de Google AI Studio (LLM_API_KEY) para tener
  * chat + embeddings. OpenAI/Groq siguen disponibles con LLM_BASE_URL/
@@ -11,13 +11,14 @@
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
-const DEFAULT_MODEL = "gemini-3.5-flash";
-// 1024: los modelos con "thinking" consumen parte del presupuesto antes del
-// texto; con 320 la respuesta llegaba vacía o truncada y se caía al fallback.
-const MAX_TOKENS = 1024;
+const DEFAULT_MODEL = "gemini-2.5-flash";
+
+const PLACEHOLDER_LLM_KEY_RE =
+  /^(my_llm_api_key|my_gemini_api_key|your_api_key|llm_api_key|placeholder|todo|changeme|<[^>]+>)$/i;
 
 export function llmConfigured(): boolean {
-  return Boolean(process.env.LLM_API_KEY);
+  const key = process.env.LLM_API_KEY?.trim();
+  return Boolean(key && !PLACEHOLDER_LLM_KEY_RE.test(key));
 }
 
 export async function llmAnswer(
@@ -28,12 +29,6 @@ export async function llmAnswer(
 ): Promise<string | null> {
   const base = (process.env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
   const model = process.env.LLM_MODEL || DEFAULT_MODEL;
-  // Gemini 3 razona antes de responder; con el brief completo el nivel por
-  // defecto tarda ~20 s y agota el timeout (fallback a recuperación local).
-  // "low" baja a ~2 s y conserva la calidad para respuestas breves.
-  const reasoningEffort = base.includes("generativelanguage.googleapis.com")
-    ? { reasoning_effort: "low" }
-    : {};
   try {
     const response = await fetchImpl(`${base}/chat/completions`, {
       method: "POST",
@@ -45,8 +40,7 @@ export async function llmAnswer(
       body: JSON.stringify({
         model,
         temperature: 0.3,
-        max_tokens: MAX_TOKENS,
-        ...reasoningEffort,
+        max_tokens: 320,
         messages: [
           { role: "system", content: systemBrief },
           ...history

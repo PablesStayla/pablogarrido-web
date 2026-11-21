@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ExperienceTimeline } from "@/components/experience-timeline";
+import { PrintButton } from "@/components/print-button";
+import { PrintDocumentShell } from "@/components/print-document-chrome";
 import {
   getCertifications,
   getEducation,
@@ -8,6 +10,7 @@ import {
   getSettings,
   getSkills,
 } from "@/lib/data";
+import { buildCvPrintMeta } from "@/lib/print-meta";
 import { pageOpenGraph } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
@@ -48,8 +51,10 @@ export default async function CvPage() {
     getLanguages(),
   ]);
 
+  const printMeta = buildCvPrintMeta(settings.name, settings.title);
+
   return (
-    <div className="mx-auto max-w-5xl px-6 py-20 md:py-28">
+    <PrintDocumentShell meta={printMeta} className="mx-auto max-w-5xl px-6 py-20 md:py-28">
       <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">Currículum</p>
       <h1 className="mt-4 font-serif text-4xl tracking-tight md:text-6xl">
         CV<span className="text-accent">.</span>
@@ -65,14 +70,20 @@ export default async function CvPage() {
       <p className="mt-6 max-w-2xl leading-relaxed text-muted">
         {settings.tagline} {settings.availability.toLowerCase()}.
       </p>
-      <a
-        href="/cv-pablo-garrido.pdf"
-        download
-        data-print-hide
-        className="mt-8 inline-block border border-line px-6 py-3 text-sm transition-colors hover:border-accent hover:text-accent"
-      >
-        Descargar CV en PDF
-      </a>
+      <div data-print-hide className="mt-8 flex flex-wrap items-center gap-3">
+        <a
+          href="/cv-pablo-garrido.pdf"
+          download
+          className="inline-block border border-line px-6 py-3 text-sm transition-colors hover:border-accent hover:text-accent"
+        >
+          Descargar CV en PDF
+        </a>
+        <PrintButton
+          label="Imprimir CV"
+          ariaLabel="Imprimir CV"
+          className="inline-flex cursor-pointer items-center gap-2.5 border border-line px-5 py-3 text-sm text-ink transition-colors hover:border-accent hover:text-accent"
+        />
+      </div>
 
       <div className="mt-16 grid gap-16 border-t border-line pt-16 lg:grid-cols-[1.6fr_1fr]">
         {/* ── Columna principal ────────────────────────────── */}
@@ -139,6 +150,6 @@ export default async function CvPage() {
       <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
         Referencias disponibles a solicitud.
       </p>
-    </div>
+    </PrintDocumentShell>
   );
 }

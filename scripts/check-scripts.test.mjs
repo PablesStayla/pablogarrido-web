@@ -93,7 +93,7 @@ describe("CLI", () => {
     });
     expect(bien.status).toBe(0);
     expect(bien.stdout).toMatch(/OK/);
-  }, 20000);
+  });
 
   it("main devuelve 2 si la raíz no existe", () => {
     const inexistente = path.join(os.tmpdir(), "pegm-check-no-existe-jamas");

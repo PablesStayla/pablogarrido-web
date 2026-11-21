@@ -56,4 +56,17 @@ describe("EN education queries", () => {
     const answer = retrieveAnswer("his education and degrees", true);
     expect(answer).toContain("Universidad de Concepción");
   });
+  it("responde a saludos y preguntas sugeridas de cada sección", () => {
+    expect(retrieveAnswer("Hola", false)).toContain("Pablo Garrido");
+    expect(retrieveAnswer("Háblame de la simulación CFD en minería", false)).toContain(
+      "ANSYS Fluent",
+    );
+    expect(retrieveAnswer("¿Qué certificaciones tiene?", false)).toContain("Lean Six Sigma");
+    expect(retrieveAnswer("¿Qué cursos tiene publicados?", false)).toContain(
+      "Fundamentos de flotación",
+    );
+    expect(retrieveAnswer("¿Qué experimentos intenta en el laboratorio?", false)).toContain(
+      "/laboratorio",
+    );
+  });
 });

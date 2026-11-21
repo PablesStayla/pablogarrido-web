@@ -2,7 +2,7 @@ import { useId } from "react";
 
 /**
  * Avatar del asistente: burbuja de chat vectorial sobre círculo degradado
- * tinta→azul. Sin nodos de texto (el FAB conserva su nombre accesible
+ * tinta→nogal. Sin nodos de texto (el FAB conserva su nombre accesible
  * íntegro, WCAG 2.5.3 / axe label-content-name-mismatch) y con degradado de
  * id único por instancia (url(#…) nunca colisiona al saltar la burbuja del
  * stream). Seguro a cualquier tamaño (FAB 56px, burbuja 22px).
@@ -31,8 +31,8 @@ export function AssistantAvatar({
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#141c2a" />
-          <stop offset="1" stopColor="#244a86" />
+          <stop offset="0" stopColor="#0d1d36" />
+          <stop offset="1" stopColor="#164488" />
         </linearGradient>
       </defs>
       <circle cx="24" cy="24" r="22" fill={`url(#${id})`} />
@@ -41,23 +41,23 @@ export function AssistantAvatar({
         cy="24"
         r="22"
         fill="none"
-        stroke="rgba(255,255,255,0.14)"
+        stroke="rgba(255,255,255,0.16)"
         strokeWidth="1.5"
       />
       {/* Burbuja de chat: contorno de trazo + tres puntos (ningún glifo de fuente). */}
       <path
         fill="none"
-        stroke="#fafaf8"
+        stroke="#f8f9fc"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M15.4 12 h17.2 a5.6 5.6 0 0 1 5.6 5.6 v6.8 a5.6 5.6 0 0 1 -5.6 5.6 H26.2 l-6.4 6.2 v-6.2 H15.4 a5.6 5.6 0 0 1 -5.6 -5.6 V17.6 A5.6 5.6 0 0 1 15.4 12 Z"
       />
-      <circle cx="18.6" cy="21" r="1.55" fill="#fafaf8" />
-      <circle cx="24" cy="21" r="1.55" fill="#fafaf8" />
-      <circle cx="29.4" cy="21" r="1.55" fill="#fafaf8" />
+      <circle cx="18.6" cy="21" r="1.55" fill="#f8f9fc" />
+      <circle cx="24" cy="21" r="1.55" fill="#f8f9fc" />
+      <circle cx="29.4" cy="21" r="1.55" fill="#f8f9fc" />
       {active ? (
-        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f5f4f0" strokeWidth="2.5" />
+        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f8f9fc" strokeWidth="2.5" />
       ) : null}
     </svg>
   );

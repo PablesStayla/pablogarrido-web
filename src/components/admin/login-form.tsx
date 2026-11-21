@@ -1,133 +1,184 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { inputClass } from "@/components/admin/ui";
-import { Icon, icons } from "@/components/icons";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { FieldError } from "@/components/field-error";
 import { type LoginState, login } from "@/lib/actions/auth";
+import {
+  firstInvalidField,
+  LOGIN_FIELD_ORDER,
+  type LoginErrors,
+  type LoginField,
+  type LoginValues,
+  validateLoginField,
+  validateLoginForm,
+} from "@/lib/form-validation";
+
+const initialValues: LoginValues = { email: "", password: "", totp: "" };
+
+function focusField(form: HTMLFormElement | null, name: LoginField | undefined) {
+  const control = name ? form?.elements.namedItem(name) : null;
+  if (control instanceof HTMLElement) control.focus();
+}
 
 export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabled?: boolean }) {
   const [state, formAction] = useActionState<LoginState, FormData>(login, {});
+  const [values, setValues] = useState<LoginValues>(initialValues);
+  const [touched, setTouched] = useState<Partial<Record<LoginField, boolean>>>({});
+  const [errors, setErrors] = useState<LoginErrors>({});
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [serverErrorDirty, setServerErrorDirty] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function handleChange(field: LoginField, nextValue: string) {
+    setValues((prev) => ({ ...prev, [field]: nextValue }));
+    setServerErrorDirty(true);
+
+    if (touched[field] || hasSubmitted || errors[field]) {
+      const nextError = validateLoginField(field, nextValue, { mfaEnabled });
+      setErrors((prev) => ({ ...prev, [field]: nextError }));
+    }
+  }
+
+  function handleBlur(field: LoginField) {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const nextError = validateLoginField(field, values[field] ?? "", { mfaEnabled });
+    setErrors((prev) => ({ ...prev, [field]: nextError }));
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const result = validateLoginForm(values, { mfaEnabled });
+    if (!result.valid) {
+      event.preventDefault();
+      setHasSubmitted(true);
+      setTouched({ email: true, password: true, totp: mfaEnabled });
+      setErrors(result.errors);
+      focusField(formRef.current, firstInvalidField(LOGIN_FIELD_ORDER, result.errors));
+      return;
+    }
+
+    setErrors({});
+    setServerErrorDirty(false);
+  }
+
+  const fieldClass = (error?: string) =>
+    `${inputClass} ${error ? "border-accent bg-accent/5" : ""}`;
+  const serverError = !serverErrorDirty ? state.error : undefined;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <aside className="admin-rail admin-rail-art flex flex-col justify-between gap-10 px-7 py-8 sm:px-10 lg:px-14 lg:py-14">
-        <div>
-          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">
-            Panel<span className="text-[var(--admin-rail-active)]">.</span>
-          </h1>
-          <p className="mt-3 max-w-xs text-sm text-[var(--admin-rail-muted)]">
-            Acceso restringido al administrador del sitio.
-          </p>
-        </div>
+    <div className="flex min-h-dvh items-center justify-center bg-bg px-6">
+      <div className="w-full max-w-sm">
+        <p className="font-serif text-4xl tracking-tight">
+          Panel<span className="text-accent">.</span>
+        </p>
+        <p className="mt-3 text-sm text-muted">Acceso restringido al administrador del sitio.</p>
 
-        <div className="hidden lg:block">
-          <p className="max-w-sm font-serif text-2xl leading-snug text-[var(--admin-rail-ink)]">
-            Contenido, métricas y auditoría del sitio en un solo lugar.
-          </p>
-          <dl className="mt-10 grid max-w-sm grid-cols-2 gap-6 border-t border-[var(--admin-rail-line)] pt-6">
-            <div>
-              <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
-                Sitio
-              </dt>
-              <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">pablogarrido.cl</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
-                Sesión
-              </dt>
-              <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">
-                {mfaEnabled ? "Firma + 2FA" : "Firma HS256"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </aside>
-
-      <main className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-        <div className="mx-auto w-full max-w-sm">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">
-              Administración
-            </p>
-            <ThemeToggle />
-          </div>
-          <h2 className="mt-2 font-serif text-2xl tracking-tight">Iniciar sesión</h2>
-          <p className="mt-2 text-sm text-muted">
-            Usa tus credenciales de administrador para continuar.
-          </p>
-
-          <form action={formAction} className="mt-8 space-y-4">
-            <input type="hidden" name="from" value={from} />
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                Correo
-              </span>
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="admin@pablogarrido.cl"
-                className={inputClass}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                Contraseña
-              </span>
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className={inputClass}
-              />
-            </label>
-
-            {mfaEnabled ? (
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                  Código de verificación
-                </span>
-                <input
-                  name="totp"
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  placeholder="123456 (app autenticadora)"
-                  className={inputClass}
-                />
-              </label>
-            ) : null}
-
-            {state.error ? (
-              <p
-                role="alert"
-                className="flex items-start gap-2 border border-signal/40 bg-signal/5 px-3 py-2.5 text-sm text-signal"
-              >
-                <Icon path={icons.alertCircle} className="mt-0.5 size-4 shrink-0" />
-                {state.error}
-              </p>
-            ) : null}
-
-            <SubmitButton className="w-full justify-center">Entrar</SubmitButton>
-          </form>
-
-          <p className="mt-6 text-xs text-muted">
-            <a
-              href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"}
-              className="underline underline-offset-4 hover:text-accent"
+        <form
+          ref={formRef}
+          noValidate
+          action={formAction}
+          onSubmit={handleSubmit}
+          className="mt-8 space-y-4"
+        >
+          <input type="hidden" name="from" value={from} />
+          <div>
+            <label
+              htmlFor="login-email"
+              className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
             >
-              ← Volver al sitio público
-            </a>
-          </p>
-        </div>
-      </main>
+              Correo
+            </label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="admin@pablogarrido.cl"
+              value={values.email}
+              onChange={(event) => handleChange("email", event.target.value)}
+              onBlur={() => handleBlur("email")}
+              aria-invalid={errors.email ? "true" : undefined}
+              aria-describedby={errors.email ? "login-email-error" : undefined}
+              className={fieldClass(errors.email)}
+            />
+            <FieldError id="login-email-error" message={errors.email} />
+          </div>
+
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
+            >
+              Contraseña
+            </label>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={values.password}
+              onChange={(event) => handleChange("password", event.target.value)}
+              onBlur={() => handleBlur("password")}
+              aria-invalid={errors.password ? "true" : undefined}
+              aria-describedby={errors.password ? "login-password-error" : undefined}
+              className={fieldClass(errors.password)}
+            />
+            <FieldError id="login-password-error" message={errors.password} />
+          </div>
+
+          {mfaEnabled ? (
+            <div>
+              <label
+                htmlFor="login-totp"
+                className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
+              >
+                Código de verificación
+              </label>
+              <input
+                id="login-totp"
+                name="totp"
+                type="text"
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                autoComplete="one-time-code"
+                placeholder="123456 (app autenticadora)"
+                value={values.totp ?? ""}
+                onChange={(event) => handleChange("totp", event.target.value)}
+                onBlur={() => handleBlur("totp")}
+                aria-invalid={errors.totp ? "true" : undefined}
+                aria-describedby={errors.totp ? "login-totp-error" : undefined}
+                className={fieldClass(errors.totp)}
+              />
+              <FieldError id="login-totp-error" message={errors.totp} />
+            </div>
+          ) : null}
+
+          {serverError ? (
+            <p
+              role="alert"
+              className="border border-accent/40 bg-accent/5 px-3 py-2.5 text-sm text-accent"
+            >
+              {serverError}
+            </p>
+          ) : null}
+
+          <SubmitButton className="w-full justify-center">Entrar</SubmitButton>
+        </form>
+
+        <p className="mt-6 text-xs text-muted">
+          <a
+            href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"}
+            className="underline underline-offset-4 hover:text-accent"
+          >
+            ← Volver al sitio público
+          </a>
+        </p>
+      </div>
     </div>
   );
 }

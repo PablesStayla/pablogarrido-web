@@ -19,9 +19,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  output: "standalone",
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
-  allowedDevOrigins: ["*.e2b.app"],
+  allowedDevOrigins: ["*.e2b.app", "*.run.app"],
   ...(process.env.NODE_ENV === "production"
     ? {
         async headers() {

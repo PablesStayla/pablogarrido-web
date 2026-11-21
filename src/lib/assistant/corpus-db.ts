@@ -14,7 +14,7 @@
  * - Solo contenido público: nunca users/messages/audit_log/rate_limits/
  *   analytics_events.
  */
-import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import type { Db } from "@/db";
 import * as schema from "@/db/schema";
 import { type CorpusChunk, compact, editorialChunks } from "@/lib/assistant/corpus";
@@ -164,22 +164,10 @@ function skillsChunks(rows: CorpusRows): CorpusChunk[] {
   return chunks;
 }
 
-/** Regla de visibilidad pública: publicado, sin borrar y sin programación futura. */
-function isPublic(
-  row: { status?: string; deletedAt?: Date | null; publishAt?: Date | null },
-  now = new Date(),
-): boolean {
-  if (row.deletedAt) return false;
-  if (row.status !== undefined && row.status !== "published") return false;
-  if (row.publishAt && row.publishAt > now) return false;
-  return true;
-}
-
 function projectsChunks(rows: CorpusRows): CorpusChunk[] {
   const chunks: CorpusChunk[] = [];
   const add = makeAdd(chunks);
-  const projects =
-    rows.projects.length > 0 ? rows.projects.filter((item) => isPublic(item)) : staticProjects;
+  const projects = rows.projects.length > 0 ? rows.projects : staticProjects;
   for (const item of projects)
     add(
       "proyecto",
@@ -197,16 +185,16 @@ function catalogChunks(rows: CorpusRows): CorpusChunk[] {
 
   const courseSlugs = new Set(rows.courses.map((item) => item.slug));
   const courses = [
-    ...rows.courses.filter((item) => isPublic(item)),
-    ...seedCourses.filter((item) => isPublic(item) && !courseSlugs.has(item.slug)),
+    ...rows.courses.filter((item) => item.status === "published"),
+    ...seedCourses.filter((item) => item.status === "published" && !courseSlugs.has(item.slug)),
   ];
   for (const course of courses)
     add("curso", `/cursos/${course.slug}`, `Curso: ${course.title}`, course.summary);
 
   const templateSlugs = new Set(rows.templates.map((item) => item.slug));
   const templates = [
-    ...rows.templates.filter((item) => isPublic(item)),
-    ...seedTemplates.filter((item) => isPublic(item) && !templateSlugs.has(item.slug)),
+    ...rows.templates.filter((item) => item.status === "published"),
+    ...seedTemplates.filter((item) => item.status === "published" && !templateSlugs.has(item.slug)),
   ];
   for (const item of templates)
     add(
@@ -232,67 +220,25 @@ export function mapRowsToCorpus(rows: CorpusRows): CorpusChunk[] {
 }
 
 export async function buildCorpusFromDb(db: Db): Promise<CorpusChunk[]> {
-  const now = new Date();
   const [settingsRow] = await db.select().from(schema.settings).limit(1);
   const [experience, education, certifications, skills, languages, projects, courses, templates] =
     await Promise.all([
-      db
-        .select()
-        .from(schema.experience)
-        .where(isNull(schema.experience.deletedAt))
-        .orderBy(asc(schema.experience.sortOrder)),
-      db
-        .select()
-        .from(schema.education)
-        .where(isNull(schema.education.deletedAt))
-        .orderBy(asc(schema.education.sortOrder)),
-      db
-        .select()
-        .from(schema.certifications)
-        .where(isNull(schema.certifications.deletedAt))
-        .orderBy(asc(schema.certifications.sortOrder)),
-      db
-        .select()
-        .from(schema.skills)
-        .where(isNull(schema.skills.deletedAt))
-        .orderBy(asc(schema.skills.sortOrder)),
-      db
-        .select()
-        .from(schema.languages)
-        .where(isNull(schema.languages.deletedAt))
-        .orderBy(asc(schema.languages.sortOrder)),
+      db.select().from(schema.experience).orderBy(asc(schema.experience.sortOrder)),
+      db.select().from(schema.education).orderBy(asc(schema.education.sortOrder)),
+      db.select().from(schema.certifications).orderBy(asc(schema.certifications.sortOrder)),
+      db.select().from(schema.skills).orderBy(asc(schema.skills.sortOrder)),
+      db.select().from(schema.languages).orderBy(asc(schema.languages.sortOrder)),
       db
         .select()
         .from(schema.projects)
-        .where(
-          and(
-            eq(schema.projects.status, "published"),
-            isNull(schema.projects.deletedAt),
-            or(isNull(schema.projects.publishAt), lte(schema.projects.publishAt, now)),
-          ),
-        )
         .orderBy(asc(schema.projects.sortOrder), asc(schema.projects.id)),
       db
         .select()
         .from(schema.courses)
-        .where(
-          and(
-            eq(schema.courses.status, "published"),
-            isNull(schema.courses.deletedAt),
-            or(isNull(schema.courses.publishAt), lte(schema.courses.publishAt, now)),
-          ),
-        )
         .orderBy(asc(schema.courses.sortOrder), asc(schema.courses.id)),
       db
         .select()
         .from(schema.templates)
-        .where(
-          and(
-            eq(schema.templates.status, "published"),
-            isNull(schema.templates.deletedAt),
-            or(isNull(schema.templates.publishAt), lte(schema.templates.publishAt, now)),
-          ),
-        )
         .orderBy(asc(schema.templates.sortOrder), asc(schema.templates.id)),
     ]);
   return mapRowsToCorpus({

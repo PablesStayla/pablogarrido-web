@@ -3,7 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AssistantAvatar } from "@/components/chat/assistant-avatar";
+import { AssistantControls } from "@/components/chat/assistant-controls";
 import { Markdown } from "@/components/chat/markdown-lite";
+import type { AssistantRole, AssistantSpeed } from "@/lib/assistant/roles";
 import { suggestionsFor } from "@/lib/assistant/suggestions";
 
 type Msg = {
@@ -12,11 +14,21 @@ type Msg = {
   content: string;
   mode?: "llm" | "retrieval";
   sources?: string[];
+  isError?: boolean;
 };
 
 const GREETING_ID = 0;
 const STORAGE_BASE = "pegm:assistant";
 const RATINGS_BASE = "pegm:assistant-ratings";
+const PREFS_BASE = "pegm:assistant-prefs";
+
+function isAssistantRole(value: unknown): value is AssistantRole {
+  return value === "portfolio" || value === "tutor" || value === "recruiter";
+}
+
+function isAssistantSpeed(value: unknown): value is AssistantSpeed {
+  return value === "standard" || value === "fast";
+}
 
 function toAssistantMsg(
   data: { reply?: string; mode?: string; sources?: string[] },
@@ -49,6 +61,7 @@ function sanitizeMsg(item: unknown): Msg | null {
     sources: Array.isArray(msg.sources)
       ? msg.sources.filter((s): s is string => typeof s === "string").slice(0, 8)
       : undefined,
+    isError: msg.isError === true ? true : undefined,
   };
 }
 
@@ -78,7 +91,7 @@ const COPY = {
     close: "Cerrar asistente",
     title: "Asistente de Pablo",
     tagline: "IA del portafolio",
-    online: "En línea · responde con contenido del sitio",
+    online: "En línea · chat multi-turno",
     placeholder: "Pregúntame sobre Pablo o la ingeniería…",
     send: "Enviar",
     useful: "Respuesta útil",
@@ -92,14 +105,14 @@ const COPY = {
     disclaimer:
       "Respuestas generadas por IA sobre el contenido del portafolio; pueden contener errores.",
     greeting:
-      "Hola. Soy el asistente de este portafolio. Pregúntame por la experiencia de Pablo, sus proyectos, cómo descargar su CV… o por fundamentos de flotación, balances e Eh-pH.",
+      "Hola. Soy el asistente de este portafolio. Elige un rol arriba y pregúntame por la experiencia de Pablo, sus proyectos, su CV… o por fundamentos de flotación, balances e Eh-pH.",
   },
   en: {
     fab: "Open assistant",
     close: "Close assistant",
     title: "Pablo's assistant",
     tagline: "Portfolio AI",
-    online: "Online · answers from site content",
+    online: "Online · multi-turn chat",
     placeholder: "Ask about Pablo or engineering…",
     send: "Send",
     useful: "Helpful answer",
@@ -112,7 +125,7 @@ const COPY = {
     error: "I couldn't answer right now. Email Pablo at",
     disclaimer: "AI-generated answers about the portfolio content; may contain errors.",
     greeting:
-      "Hi. I'm this portfolio's assistant. Ask about Pablo's experience, his projects, how to download his CV… or about flotation, mass balances and Eh-pH.",
+      "Hi. I'm this portfolio's assistant. Pick a role above and ask about Pablo's experience, projects, or CV… or about flotation, mass balances and Eh-pH.",
   },
 } as const;
 
@@ -215,6 +228,7 @@ function ChatBubble({
   content,
   mode,
   sources,
+  isError,
   bubbleKey,
   rating,
   copied,
@@ -223,13 +237,17 @@ function ChatBubble({
   labels,
 }: BubbleProps) {
   const isUser = role === "user";
-  const bubble: Msg = { role, content, mode, sources };
+  const bubble: Msg = { role, content, mode, sources, isError };
+  const toneClass = isUser
+    ? "whitespace-pre-wrap bg-ink text-bg"
+    : isError
+      ? "border border-accent/60 bg-accent/5 text-ink"
+      : "border border-line bg-surface text-ink";
   return (
     <div className={`flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
       <div
-        className={`max-w-[85%] px-3 py-2 text-xs leading-relaxed ${
-          isUser ? "whitespace-pre-wrap bg-ink text-bg" : "border border-line bg-surface text-ink"
-        }`}
+        role={isError ? "alert" : undefined}
+        className={`max-w-[85%] px-3 py-2 text-xs leading-relaxed ${toneClass}`}
       >
         {isUser ? content : <Markdown>{content}</Markdown>}
       </div>
@@ -248,6 +266,76 @@ function ChatBubble({
   );
 }
 
+function sanitizePrefs(value: unknown): { role?: AssistantRole; speed?: AssistantSpeed } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const prefs = value as { role?: unknown; speed?: unknown };
+  return {
+    role: isAssistantRole(prefs.role) ? prefs.role : undefined,
+    speed: isAssistantSpeed(prefs.speed) ? prefs.speed : undefined,
+  };
+}
+
+function sanitizeRatings(value: unknown): Record<number, "up" | "down"> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const clean: Record<number, "up" | "down"> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if ((item === "up" || item === "down") && Number.isFinite(Number(key))) {
+      clean[Number(key)] = item;
+    }
+  }
+  return clean;
+}
+
+async function requestAssistantReply({
+  english,
+  role,
+  speed,
+  history,
+  fallbackText,
+  nextId,
+}: {
+  english: boolean;
+  role: AssistantRole;
+  speed: AssistantSpeed;
+  history: Msg[];
+  fallbackText: string;
+  nextId: number;
+}): Promise<Msg> {
+  const historyPayload = history
+    .filter((msg) => !msg.isError)
+    .slice(-10)
+    .map(({ role: turnRole, content }) => ({ role: turnRole, content }));
+
+  const response = await fetch("/api/assistant", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      locale: english ? "en" : "es",
+      role,
+      speed,
+      messages: historyPayload,
+    }),
+  });
+  const data = (await response.json().catch(() => null)) as {
+    reply?: string;
+    mode?: string;
+    sources?: string[];
+    message?: string;
+  } | null;
+
+  if (!response.ok) {
+    const serverError =
+      typeof data?.message === "string" && data.message.trim() ? data.message.trim() : null;
+    return {
+      id: nextId,
+      role: "assistant",
+      content: serverError ?? fallbackText,
+      isError: true,
+    };
+  }
+  return toAssistantMsg(data ?? {}, fallbackText, nextId);
+}
+
 export function AssistantChat({ email }: { email: string }) {
   const path = usePathname();
   const english = path === "/en";
@@ -256,6 +344,8 @@ export function AssistantChat({ email }: { email: string }) {
   const ratingsKey = `${RATINGS_BASE}:${path}`;
 
   const [open, setOpen] = useState(false);
+  const [role, setRole] = useState<AssistantRole>("portfolio");
+  const [speed, setSpeed] = useState<AssistantSpeed>("standard");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -268,24 +358,26 @@ export function AssistantChat({ email }: { email: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Restaurar conversación + votos al montar (post-hidratación: sin mismatch SSR).
+  // Restaurar conversación, preferencias de rol/velocidad y votos al montar.
   useEffect(() => {
     const restored = sanitizeStored(readJson(storageKey));
     setMessages(restored);
-    const storedRatings = readJson(ratingsKey);
-    if (storedRatings && typeof storedRatings === "object" && !Array.isArray(storedRatings)) {
-      const clean: Record<number, "up" | "down"> = {};
-      for (const [key, value] of Object.entries(storedRatings as Record<string, unknown>)) {
-        if ((value === "up" || value === "down") && Number.isFinite(Number(key))) {
-          clean[Number(key)] = value;
-        }
-      }
-      setRatings(clean);
-    }
-    // idRef continúa tras los ids restaurados para no pisar claves React.
+    const prefs = sanitizePrefs(readJson(PREFS_BASE));
+    if (prefs.role) setRole(prefs.role);
+    if (prefs.speed) setSpeed(prefs.speed);
+    setRatings(sanitizeRatings(readJson(ratingsKey)));
     const maxId = restored.reduce((acc, msg) => Math.max(acc, msg.id ?? 0), 0);
     idRef.current = Math.max(1, maxId + 1);
   }, [storageKey, ratingsKey]);
+
+  // Persistir preferencias del chatbot (rol + modo de velocidad).
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(PREFS_BASE, JSON.stringify({ role, speed }));
+    } catch {
+      // almacenamiento lleno
+    }
+  }, [role, speed]);
 
   // Persistir conversación (máx 40 mensajes, sin contenido del input).
   useEffect(() => {
@@ -346,30 +438,24 @@ export function AssistantChat({ email }: { email: string }) {
     if (!question || busy) return;
     const userMsg: Msg = { id: idRef.current++, role: "user", content: question };
     const next = [...messages, userMsg];
+    const fallbackText = `${t.error} ${email}`;
     setMessages(next);
     setInput("");
     setBusy(true);
     try {
-      const response = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locale: english ? "en" : "es",
-          messages: next.slice(-10).map(({ role, content }) => ({ role, content })),
-        }),
+      const assistantMsg = await requestAssistantReply({
+        english,
+        role,
+        speed,
+        history: next,
+        fallbackText,
+        nextId: idRef.current++,
       });
-      if (!response.ok) throw new Error("assistant");
-      const data = (await response.json()) as {
-        reply?: string;
-        mode?: string;
-        sources?: string[];
-      };
-      const assistantMsg = toAssistantMsg(data, `${t.error} ${email}`, idRef.current++);
       setMessages([...next, assistantMsg]);
     } catch {
       setMessages([
         ...next,
-        { id: idRef.current++, role: "assistant", content: `${t.error} ${email}` },
+        { id: idRef.current++, role: "assistant", content: fallbackText, isError: true },
       ]);
     } finally {
       setBusy(false);
@@ -406,8 +492,7 @@ export function AssistantChat({ email }: { email: string }) {
     }
     const textarea = document.createElement("textarea");
     textarea.value = bubble.content;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
+    textarea.className = "pointer-events-none fixed opacity-0";
     document.body.appendChild(textarea);
     textarea.select();
     try {
@@ -440,7 +525,7 @@ export function AssistantChat({ email }: { email: string }) {
         <div
           role="dialog"
           aria-label={t.title}
-          className="fixed bottom-24 right-4 z-40 flex max-h-[74vh] w-[min(92vw,23.5rem)] flex-col border border-line bg-bg shadow-2xl sm:bottom-28 sm:right-6"
+          className="fixed bottom-24 right-4 z-40 flex max-h-[78vh] w-[min(92vw,24.5rem)] flex-col border border-line bg-bg shadow-2xl sm:bottom-28 sm:right-6"
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -489,6 +574,13 @@ export function AssistantChat({ email }: { email: string }) {
               <span aria-hidden="true">×</span>
             </button>
           </div>
+          <AssistantControls
+            role={role}
+            speed={speed}
+            english={english}
+            onRoleChange={setRole}
+            onSpeedChange={setSpeed}
+          />
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               ref={listRef}

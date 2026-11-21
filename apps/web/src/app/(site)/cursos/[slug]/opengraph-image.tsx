@@ -7,20 +7,21 @@ import { FRAUNCES_600 } from "../../../og-font";
  * (`/cursos/[slug]/opengraph-image-<hash>`). Next.js genera la URL y la
  * enlaza en `og:image` solo: la página no debe fijar `openGraph.images`
  * a mano (una URL inventada da 404). Misma identidad visual del sitio: papel
- * cálido, serif Fraunces embebida (satori no soporta woff2) y acento azul real.
+ * cálido, serif Fraunces embebida (satori no soporta woff2) y acento cobre.
  *
  * - `revalidate`: se regenera cada hora (ISR).
  * - Regla de satori: todo `<div>` con más de un hijo lleva `display` explícito.
  */
 
-export const revalidate = 120;
+export const dynamic = "force-dynamic";
 export const alt = "Ficha del curso";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function CourseOgImage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const course = await getCourseBySlug(slug);
+export default async function CourseOgImage({ params }: { params?: Promise<{ slug?: string }> }) {
+  const resolved = params ? await params : undefined;
+  const slug = resolved?.slug;
+  const course = slug ? await getCourseBySlug(slug) : null;
   if (!course) {
     return new Response("Curso no encontrado", { status: 404 });
   }
@@ -32,19 +33,19 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#fbf9f5",
+        backgroundColor: "#0d1d36",
         padding: "72px 80px",
-        backgroundImage: "linear-gradient(135deg, rgba(36,80,159,0.06) 0%, rgba(36,80,159,0) 45%)",
+        backgroundImage: "linear-gradient(135deg, rgba(28,86,174,0.28) 0%, rgba(28,86,174,0) 52%)",
       }}
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#24509f" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#ef5b55" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#24509f",
+            color: "#ef5b55",
             textTransform: "uppercase",
           }}
         >
@@ -59,14 +60,14 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
             display: "flex",
             fontFamily: "Fraunces",
             fontSize: 64,
-            color: "#181c24",
+            color: "#f7f9fc",
             lineHeight: 1,
           }}
         >
           {course.title}
-          <span style={{ color: "#b02f36" }}>.</span>
+          <span style={{ color: "#ef5b55" }}>.</span>
         </div>
-        <div style={{ fontSize: 28, color: "#656b76", lineHeight: 1.4, maxWidth: 900 }}>
+        <div style={{ fontSize: 28, color: "#a6b6cf", lineHeight: 1.4, maxWidth: 900 }}>
           {course.summary.slice(0, 150) + (course.summary.length > 150 ? "…" : "")}
         </div>
       </div>
@@ -77,15 +78,15 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTop: "1px solid #e6e1d7",
+          borderTop: "1px solid #213b66",
           paddingTop: 28,
           fontSize: 25,
-          color: "#656b76",
+          color: "#a6b6cf",
         }}
       >
         <div style={{ display: "flex", gap: 32 }}>
           <div>Pablo — Ingeniería Metalúrgica</div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "#181c24" }}>
+          <div style={{ fontSize: 28, fontWeight: 700, color: "#f7f9fc" }}>
             {new Intl.NumberFormat("es-CL", {
               style: "currency",
               currency: "CLP",

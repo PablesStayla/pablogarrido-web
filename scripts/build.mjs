@@ -15,12 +15,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 
 function runNext(appDir, ...args) {
-  // Priorizar el punto de entrada JS directo para compatibilidad cross-platform con Node.exe
+  // Buscar next en root/node_modules o en el propio app/node_modules
   const candidates = [
-    resolve(root, "node_modules", "next", "dist", "bin", "next"),
-    resolve(appDir, "node_modules", "next", "dist", "bin", "next"),
     resolve(root, "node_modules", ".bin", "next"),
     resolve(appDir, "node_modules", ".bin", "next"),
+    resolve(root, "node_modules", "next", "dist", "bin", "next"),
+    resolve(appDir, "node_modules", "next", "dist", "bin", "next"),
   ];
   const nextBin = candidates.find(existsSync);
   if (!nextBin) {
@@ -31,7 +31,8 @@ function runNext(appDir, ...args) {
   const result = spawnSync(process.execPath, [nextBin, ...args], {
     cwd: appDir,
     stdio: "inherit",
-    env: { ...process.env },
+    // Next.js requiere NODE_ENV=production en build; evita fallos de prerender cuando el shell exporta NODE_ENV=development.
+    env: { ...process.env, NODE_ENV: "production" },
   });
   if (result.status !== 0) {
     console.error(`[build.mjs] Build falló con código ${result.status}`);

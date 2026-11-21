@@ -19,12 +19,9 @@ export type StoryChapter = {
 
 export type FeaturedProject = {
   id: string;
-  href: string;
   meta: string;
   title: string;
   summary: string;
-  /** Evidencia breve del resultado; se omite si está vacía. */
-  outcome?: string;
   tags: string[];
 };
 
@@ -59,6 +56,7 @@ export type Dictionary = {
     downloadCta: string;
     location: string;
     portraitAlt: string;
+    portraitCaption: [string, string];
   };
   about: AboutSection;
   projects: {
@@ -67,10 +65,7 @@ export type Dictionary = {
     anchor: string;
     heading: Headline;
     ctaAll: string;
-    /** Enlace visible de cada tarjeta de proyecto. */
-    open: string;
     footnote: string;
-    empty: string;
     /** Pie de la ilustración por índice (si falta, se repite el primero). */
     artFootnotes: string[];
     /** Solo EN: destacados estáticos (en ES vienen de la BD). */
@@ -78,12 +73,11 @@ export type Dictionary = {
   };
   career: {
     /** Banda mínima de trayectoria al pie de la portada. */
-    eyebrow: string;
     cta: string;
   };
   lab: {
     eyebrow: string;
-    /** Lleva el punto carmesí final (`<span className="brand-dot">.`). */
+    /** Lleva el punto cobre final (`<span className="copper-dot">.`). */
     heading: string;
     intro: string;
     mode: "links" | "cta";
@@ -132,6 +126,7 @@ export const es: Dictionary = {
     downloadCta: "Descargar CV",
     location: "Concepción, Chile — Movilidad nacional",
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
+    portraitCaption: ["INGENIERÍA CON FUNDAMENTO", "36°49′ S · 73°03′ O"],
   },
   about: {
     eyebrow: "01 / Mi historia",
@@ -149,14 +144,11 @@ export const es: Dictionary = {
     anchor: "proyectos",
     heading: { lines: ["De la pregunta"], accent: "al proyecto." },
     ctaAll: "Ver todos los proyectos",
-    open: "Ver proyecto",
-    empty: "Pronto publicaré aquí los proyectos destacados.",
     footnote:
       "Las ilustraciones son conceptuales. Los alcances y cifras corresponden al CV; no representan resultados confidenciales ni simulaciones en ejecución.",
     artFootnotes: ["MINERAL × SOLUCIÓN", "GEOMETRÍA × FLUJO", "DATOS × HERRAMIENTAS"],
   },
   career: {
-    eyebrow: "Trayectoria",
     cta: "Ver CV completo",
   },
   lab: {

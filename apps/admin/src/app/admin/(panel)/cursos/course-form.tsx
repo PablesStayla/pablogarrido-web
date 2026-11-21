@@ -2,7 +2,6 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { Checkbox, Field, TextArea } from "@/components/admin/ui";
 import type { courses } from "@/db/schema";
 import { saveCourse } from "@/lib/actions/courses";
-import { dateToChileInput } from "@/lib/chile-time";
 
 /**
  * Formulario de curso compartido por el listado (creación y edición inline)
@@ -41,10 +40,6 @@ function courseOrderDefault(course?: Course) {
 
 function coursePublishedDefault(course?: Course) {
   return course?.status === "published";
-}
-
-function coursePublishAtDefault(course?: Course) {
-  return dateToChileInput(course?.publishAt);
 }
 
 function courseSubmitLabel(course?: Course) {
@@ -102,15 +97,6 @@ export function CourseForm({ course }: { course?: Course }) {
         name="published"
         defaultChecked={coursePublishedDefault(course)}
       />
-      <div className="sm:col-span-2">
-        <Field
-          label="Publicación programada"
-          name="publishAt"
-          type="datetime-local"
-          defaultValue={coursePublishAtDefault(course)}
-          hint="Opcional y en hora de Chile: si es futura, el curso no se muestra hasta esa fecha."
-        />
-      </div>
       <div className="sm:col-span-2">
         <SubmitButton>{courseSubmitLabel(course)}</SubmitButton>
       </div>

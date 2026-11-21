@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientIp, contactRateLimitPerHour, rateLimitKey } from "./rate-limit";
-
-describe("contactRateLimitPerHour", () => {
-  it("usa 5 por defecto si falta, no es entero válido o es menor que 1", () => {
-    for (const bad of [undefined, "", "   ", "abc", "2.5", "0", "-3", "10abc", "1e2"]) {
-      expect(contactRateLimitPerHour(bad)).toBe(5);
-    }
-  });
-
-  it("acepta enteros positivos válidos y recorta espacios", () => {
-    expect(contactRateLimitPerHour("1")).toBe(1);
-    expect(contactRateLimitPerHour("12")).toBe(12);
-    expect(contactRateLimitPerHour("  20  ")).toBe(20);
-  });
-});
+import { clientIp, rateLimitKey } from "./rate-limit";
 
 describe("rate limit: helpers puros", () => {
   it("clientIp toma la primera IP de x-forwarded-for", () => {

@@ -1,0 +1,386 @@
+name: Test & Deploy (Web & Admin)
+
+# Flujo unificado de pruebas automatizadas y despliegue independiente a Vercel
+# para `apps/web` (pablogarrido-web) y `apps/admin` (pablogarrido-admin).
+#
+# Secretos requeridos en GitHub Actions para desplegar:
+#   VERCEL_TOKEN            — Token de Vercel con acceso al equipo/cuenta
+#   VERCEL_ORG_ID           — ID de la organización/cuenta en Vercel
+#   VERCEL_PROJECT_ID_WEB   — ID del proyecto Vercel `pablogarrido-web` (Root: apps/web)
+#   VERCEL_PROJECT_ID_ADMIN — ID del proyecto Vercel `pablogarrido-admin` (Root: apps/admin)
+#
+# Variables/secretos opcionales:
+#   WEB_PRODUCTION_URL      — URL canónica de web (por defecto https://pablogarrido.vercel.app)
+#   ADMIN_PRODUCTION_URL    — URL canónica de admin (por defecto https://pablogarrido-admin.vercel.app)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Aplicación a desplegar"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - web
+          - admin
+      skip_e2e:
+        description: "Omitir suite E2E (solo en ejecución manual de emergencia)"
+        required: false
+        default: false
+        type: boolean
+
+# Mínimo privilegio: el repositorio solo se lee; el deploy usa VERCEL_TOKEN.
+permissions:
+  contents: read
+
+# En PRs, un nuevo commit cancela la ejecución anterior; en main/deploys nunca se cancela en curso.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Quality, Lint, Types & Monorepo Guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Lint & format (Biome)
+        run: npm run lint
+
+      - name: Type check (web & admin)
+        run: npm run type-check
+
+      - name: Monorepo isolation & asset sync (check:split)
+        run: npm run check:split
+
+      - name: Scripts syntax & import check
+        run: npm run check:scripts
+
+      - name: Live documentation check (docs:check)
+        run: npm run docs:check
+
+      - name: Code quality metrics (circular imports & duplication)
+        run: npm run check:metrics
+
+  test-unit:
+    name: Unit & PostgreSQL Integration Tests
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pegm_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pegm_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Run Vitest suite with v8 coverage
+        run: npm run test:coverage
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
+
+  test-build:
+    name: Verify Builds (${{ matrix.app }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, admin]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Build apps/${{ matrix.app }}
+        run: npm run build --workspace=apps/${{ matrix.app }}
+        env:
+          AUTH_SECRET: ci-secret-only-for-build
+          NEXT_PUBLIC_SITE_URL: https://pablogarrido.vercel.app
+          NEXT_PUBLIC_PUBLIC_SITE_URL: https://pablogarrido.vercel.app
+
+  test-e2e:
+    name: Playwright E2E (Web :3100 & Admin :3101)
+    needs: quality
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_e2e }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pegm_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pegm_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests (apps/web + apps/admin)
+        run: npm run test:e2e
+        env:
+          AUTH_SECRET: ci-secret-only-for-e2e
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-deploy
+          path: playwright-report/
+          retention-days: 7
+
+  deploy-web:
+    name: Deploy apps/web (Vercel)
+    needs: [quality, test-unit, test-build, test-e2e]
+    if: >-
+      ${{
+        always() &&
+        !cancelled() &&
+        needs.quality.result == 'success' &&
+        needs.test-unit.result == 'success' &&
+        needs.test-build.result == 'success' &&
+        (needs.test-e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.skip_e2e && needs.test-e2e.result == 'skipped')) &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        (github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'web')
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production-web
+      url: ${{ steps.deploy.outputs.url || 'https://pablogarrido.vercel.app' }}
+    steps:
+      - name: Validate Vercel secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_WEB: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID_WEB" ]; then
+            echo "::error::Faltan secretos de despliegue para apps/web (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_WEB)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # Se ejecuta desde la raíz del monorepo porque el proyecto Vercel `pablogarrido-web`
+      # ya tiene configurado Root Directory = `apps/web` y necesita resolver `src/` y `drizzle/`.
+      - name: Pull Vercel production config (apps/web)
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build production artifact (apps/web)
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy apps/web to Vercel production
+        id: deploy
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          deploy_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | grep -Eo 'https://[^[:space:]]+' | tail -n 1)"
+          echo "url=$deploy_url" >> "$GITHUB_OUTPUT"
+          echo "### apps/web desplegada en producción" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Deployment URL: $deploy_url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify live web deployment
+        env:
+          WEB_PRODUCTION_URL: ${{ vars.WEB_PRODUCTION_URL || 'https://pablogarrido.vercel.app' }}
+        run: |
+          for attempt in 1 2 3; do
+            sleep 5
+            if node scripts/verify-deploy.mjs "$WEB_PRODUCTION_URL"; then
+              exit 0
+            fi
+            echo "Intento $attempt de verificación web falló; reintentando..."
+          done
+          exit 1
+
+  deploy-admin:
+    name: Deploy apps/admin (Vercel)
+    needs: [quality, test-unit, test-build, test-e2e]
+    if: >-
+      ${{
+        always() &&
+        !cancelled() &&
+        needs.quality.result == 'success' &&
+        needs.test-unit.result == 'success' &&
+        needs.test-build.result == 'success' &&
+        (needs.test-e2e.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.skip_e2e && needs.test-e2e.result == 'skipped')) &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        (github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'admin')
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production-admin
+      url: ${{ steps.deploy.outputs.url || 'https://pablogarrido-admin.vercel.app' }}
+    steps:
+      - name: Validate Vercel secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_ADMIN: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID_ADMIN" ]; then
+            echo "::error::Faltan secretos de despliegue para apps/admin (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_ADMIN)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # Se ejecuta desde la raíz del monorepo porque el proyecto Vercel `pablogarrido-admin`
+      # ya tiene configurado Root Directory = `apps/admin` y necesita resolver `src/` y `drizzle/`.
+      - name: Pull Vercel production config (apps/admin)
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build production artifact (apps/admin)
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy apps/admin to Vercel production
+        id: deploy
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          deploy_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | grep -Eo 'https://[^[:space:]]+' | tail -n 1)"
+          echo "url=$deploy_url" >> "$GITHUB_OUTPUT"
+          echo "### apps/admin desplegada en producción" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Deployment URL: $deploy_url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify live admin deployment
+        env:
+          ADMIN_PRODUCTION_URL: ${{ vars.ADMIN_PRODUCTION_URL || 'https://pablogarrido-admin.vercel.app' }}
+        run: |
+          for attempt in 1 2 3; do
+            sleep 5
+            code="$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 "${ADMIN_PRODUCTION_URL%/}/admin/login" || true)"
+            echo "admin HTTP $code (intento $attempt)"
+            case "$code" in 200|301|302|307|308|401) exit 0 ;; esac
+          done
+          exit 1

@@ -28,7 +28,6 @@ Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `descriptio
 - `feature-workflow` — flujo end-to-end de funcionalidad (este repo).
 - `security-review` — checklist de revisión de seguridad (este repo).
 - `task-handoff` — empaquetar estado para transferir una tarea a otro modelo.
-- `admin-zone` — proceso para añadir una zona CRUD al panel de administración.
 
 ## Contrato de ingeniería (resumen operativo)
 

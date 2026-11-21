@@ -20,21 +20,6 @@ import { rateLimits } from "@/db/schema";
  * nunca se guardan IPs ni correos en claro.
  */
 
-const DEFAULT_CONTACT_RATE_LIMIT = 5;
-
-/**
- * Límite por hora de envíos de contacto por IP desde `CONTACT_RATE_LIMIT_PER_HOUR`.
- * Si falta, no es un entero válido o es menor que 1, vuelve al valor por defecto (5).
- */
-export function contactRateLimitPerHour(
-  raw: string | undefined = process.env.CONTACT_RATE_LIMIT_PER_HOUR,
-): number {
-  const trimmed = raw?.trim() ?? "";
-  if (!/^\d+$/.test(trimmed)) return DEFAULT_CONTACT_RATE_LIMIT;
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_CONTACT_RATE_LIMIT;
-}
-
 export function rateLimitKey(scope: string, value: string): string {
   const secret = process.env.RATE_LIMIT_SECRET ?? process.env.AUTH_SECRET;
   if (!secret && process.env.NODE_ENV === "production") {

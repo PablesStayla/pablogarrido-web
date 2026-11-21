@@ -29,7 +29,10 @@ fuera del repositorio. `result.json` guarda la ruta del clon como evidencia.
 | `pnpm evals:run baseline --task <id>` | Gates sobre la base sin agente (una vez por experimento) |
 | `pnpm evals:report` | Genera/actualiza `evals/reports/*.md` desde `evals/results/` |
 
-Banderas: `--experimento <nombre>` (por defecto el id de la tarea), `--tool <claude|opencode|codex>` y `--model <modelo>` (overrides en runtime, p. ej. `--tool opencode --model google/gemini-2.5-flash`), `--flag <valor>` (repetible), `--resume <session-id>` (reanudación neutral), `--usd-restante <monto>`, `--reanudaciones <n>`, `--intervencion "tipo:nota"` (repetible), `--incidencia "nota"` (repetible), `--repo <ruta>`.
+Banderas: `--experimento <nombre>` (por defecto el id de la tarea), `--resume
+<session-id>` (reanudación neutral), `--usd-restante <monto>`, `--reanudaciones
+<n>`, `--intervencion "tipo:nota"` (repetible), `--incidencia "nota"`
+(repetible), `--repo <ruta>`.
 
 ## Niveles
 

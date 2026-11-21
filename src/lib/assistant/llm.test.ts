@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe("llmAnswer", () => {
-  it("por defecto usa el endpoint OpenAI-compatible de Google y gemini-3.5-flash", async () => {
+  it("por defecto usa el endpoint OpenAI-compatible de Google y gemini-2.5-flash", async () => {
     vi.stubEnv("LLM_API_KEY", "gemini-test");
     // "" debe tomar el default (|| trata la cadena vacía como ausente).
     vi.stubEnv("LLM_BASE_URL", "");
@@ -33,13 +33,8 @@ describe("llmAnswer", () => {
     expect(calls[0].url).toBe(
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     );
-    const sent = JSON.parse(String(calls[0].init.body)) as {
-      model: string;
-      messages: unknown[];
-      reasoning_effort?: string;
-    };
-    expect(sent.model).toBe("gemini-3.5-flash");
-    expect(sent.reasoning_effort).toBe("low");
+    const sent = JSON.parse(String(calls[0].init.body)) as { model: string; messages: unknown[] };
+    expect(sent.model).toBe("gemini-2.5-flash");
     expect(sent.messages[0]).toEqual({ role: "system", content: "brief" });
   });
 
@@ -54,13 +49,8 @@ describe("llmAnswer", () => {
     }) as unknown as typeof fetch;
     await llmAnswer("hola", [], "brief", fetchImpl);
     expect(calls[0].url).toBe("https://api.openai.com/v1/chat/completions");
-    const sent = JSON.parse(String(calls[0].init.body)) as {
-      model: string;
-      reasoning_effort?: string;
-    };
+    const sent = JSON.parse(String(calls[0].init.body)) as { model: string };
     expect(sent.model).toBe("gpt-4o-mini");
-    // reasoning_effort solo se envía al endpoint de Google (gpt-4o-mini no lo admite).
-    expect(sent.reasoning_effort).toBeUndefined();
   });
 
   it("ante fallo HTTP o red devuelve null (nunca lanza)", async () => {

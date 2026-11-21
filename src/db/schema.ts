@@ -51,18 +51,11 @@ export const projects = pgTable("projects", {
   category: text("category").notNull(),
   year: text("year").notNull(),
   summary: text("summary").notNull(),
-  outcome: text("outcome").notNull().default(""),
   tags: jsonb("tags").$type<string[]>().notNull(),
   featured: boolean("featured").notNull().default(false),
-  /** "draft" | "published": solo los publicados aparecen en el sitio. */
-  status: text("status").notNull().default("published"),
-  /** Publicación programada; null = visible de inmediato (si status es published). */
-  publishAt: timestamp("publish_at", { mode: "date", withTimezone: true }),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const experience = pgTable("experience", {
@@ -72,8 +65,6 @@ export const experience = pgTable("experience", {
   company: text("company").notNull(),
   highlights: jsonb("highlights").$type<string[]>().notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const education = pgTable("education", {
@@ -83,16 +74,12 @@ export const education = pgTable("education", {
   school: text("school").notNull(),
   note: text("note").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const certifications = pgTable("certifications", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const skills = pgTable("skills", {
@@ -100,8 +87,6 @@ export const skills = pgTable("skills", {
   kind: text("kind").notNull(), // "software" | "area"
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const languages = pgTable("languages", {
@@ -109,8 +94,6 @@ export const languages = pgTable("languages", {
   name: text("name").notNull(),
   level: text("level").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Borrado suave: null = activo; con fecha vive en la papelera. */
-  deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
 });
 
 export const messages = pgTable("messages", {
@@ -199,13 +182,9 @@ export const courses = pgTable(
     priceClp: integer("price_clp").notNull(),
     /** "draft" | "published": solo los publicados se venden. */
     status: text("status").notNull().default("draft"),
-    /** Publicación programada; null = visible de inmediato (si status es published). */
-    publishAt: timestamp("publish_at", { mode: "date", withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-    /** Borrado suave: null = activo; con fecha vive en la papelera. */
-    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
   },
   (table) => [uniqueIndex("courses_slug_idx").on(table.slug)],
 );
@@ -225,8 +204,6 @@ export const lessons = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-    /** Borrado suave: null = activo; con fecha vive en la papelera. */
-    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
   },
   (table) => [index("lessons_course_idx").on(table.courseId)],
 );
@@ -246,78 +223,11 @@ export const templates = pgTable(
     fileName: text("file_name").notNull(),
     /** "draft" | "published": solo las publicadas se venden. */
     status: text("status").notNull().default("draft"),
-    /** Publicación programada; null = visible de inmediato (si status es published). */
-    publishAt: timestamp("publish_at", { mode: "date", withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-    /** Borrado suave: null = activo; con fecha vive en la papelera. */
-    deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
   },
   (table) => [uniqueIndex("templates_slug_idx").on(table.slug)],
-);
-
-/** Compra de un carrito: la pasarela confirma y el panel la opera. */
-export const purchases = pgTable(
-  "purchases",
-  {
-    id: serial("id").primaryKey(),
-    /** SHA-256 del token público que viaja en la URL de retorno. */
-    publicTokenHash: text("public_token_hash").notNull(),
-    buyerName: text("buyer_name").notNull(),
-    buyerEmail: text("buyer_email").notNull(),
-    /** Monto total en CLP, calculado siempre desde la base de datos. */
-    amountClp: integer("amount_clp").notNull(),
-    /** pending | approved | rejected | cancelled | refunded */
-    status: text("status").notNull().default("pending"),
-    /** mp | manual */
-    source: text("source").notNull().default("mp"),
-    mpPreferenceId: text("mp_preference_id"),
-    mpPaymentId: text("mp_payment_id"),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    uniqueIndex("purchases_public_token_idx").on(table.publicTokenHash),
-    uniqueIndex("purchases_mp_payment_idx").on(table.mpPaymentId),
-    index("purchases_status_idx").on(table.status, table.createdAt),
-  ],
-);
-
-/** Productos congelados de una compra (título y precio al momento de pagar). */
-export const purchaseItems = pgTable(
-  "purchase_items",
-  {
-    id: serial("id").primaryKey(),
-    purchaseId: integer("purchase_id")
-      .notNull()
-      .references(() => purchases.id, { onDelete: "cascade" }),
-    /** course | template */
-    productType: text("product_type").notNull(),
-    productId: integer("product_id").notNull(),
-    slug: text("slug").notNull(),
-    title: text("title").notNull(),
-    unitPriceClp: integer("unit_price_clp").notNull(),
-  },
-  (table) => [index("purchase_items_purchase_idx").on(table.purchaseId)],
-);
-
-/** Bitácora de webhooks de la pasarela: diagnóstico y reintentos. */
-export const paymentEvents = pgTable(
-  "payment_events",
-  {
-    id: serial("id").primaryKey(),
-    mpPaymentId: text("mp_payment_id"),
-    topic: text("topic").notNull(),
-    payload: jsonb("payload").notNull(),
-    signatureValid: boolean("signature_valid").notNull().default(false),
-    processed: boolean("processed").notNull().default(false),
-    error: text("error"),
-    receivedAt: timestamp("received_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [index("payment_events_payment_idx").on(table.mpPaymentId)],
 );
 
 /** Fragmentos citables para el asistente IA (RAG). Sin datos sensibles: es el contenido público del sitio. */

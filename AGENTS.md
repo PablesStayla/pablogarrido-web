@@ -40,25 +40,16 @@ Versiones vigentes (generadas desde `package.json`):
 | Comando | Descripción |
 |---|---|
 | `pnpm dev` | Servidor público de desarrollo en :3000 |
-| `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm build` | Compilar por separado ambas aplicaciones Next.js |
 | `pnpm start` | Servidor de producción en :3000 |
 | `pnpm type-check` | TypeScript estricto en web y admin |
 | `pnpm test` | Pruebas unitarias (Vitest) |
 | `pnpm test:watch` | Pruebas unitarias en modo watch |
-| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto + JSON para el candado diferencial) |
 | `pnpm lint` | Biome: lint + formato (src, apps, scripts, tests) |
 | `pnpm lint:fix` | Biome con corrección automática |
 | `pnpm format` | Biome: solo formato |
 | `pnpm check:agents` | Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm) |
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
-| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
-| `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
-| `pnpm check:complexity` | Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros |
-| `pnpm check:new-coverage` | Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json) |
-| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
-| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
-| `pnpm check:metrics` | Métricas enterprise locales: sin circulares + duplicación ≤ 1 % + complejidad ≤ 5 |
 | `pnpm docs:sync` | Regenerar los bloques de documentación viva |
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
 | `pnpm ingest:assistant` | Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks |
@@ -70,6 +61,13 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
+| `pnpm dev:admin` | Servidor administrativo en :3001 |
+| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
+| `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
+| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
+| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
+| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
+| `pnpm check:metrics` | Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 % |
 | `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 
@@ -93,37 +91,33 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 <!-- BEGIN:docs-sync:env -->
 | Variable | Detalle |
 |---|---|
-| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
-| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
-| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
-| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
 | `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
 | `ADMIN_PASSWORD` | Contraseña administrador inicial; solo el proyecto admin |
-| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
-| `CONTACT_RATE_LIMIT_PER_HOUR` | Límite por hora de mensajes del formulario de contacto por IP (opcional; entero ≥ 1, defecto 5) |
-| `MP_ACCESS_TOKEN` | Token de acceso de Mercado Pago para Checkout Pro (opcional; sin él la compra en línea queda desactivada) |
-| `MP_WEBHOOK_SECRET` | Clave secreta del webhook de Mercado Pago (opcional; sin ella el webhook responde 503 y las compras quedan pendientes) |
-| `MP_API_BASE` | Base URL de la API de Mercado Pago (opcional; por defecto https://api.mercadopago.com; útil en pruebas) |
-| `MP_SANDBOX` | Redirige el checkout de Mercado Pago a sandbox_init_point con 1 o true (opcional; solo credenciales de prueba, vacío en producción) |
-| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
-| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 | `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
-| `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
-| `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
-| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
-| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-3.5-flash) |
-| `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
 | `AI_SUGGEST_API_KEY` | Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin) |
 | `AI_SUGGEST_BASE_URL` | Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM) |
-| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-3.5-flash) |
+| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash) |
+| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
+| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
+| `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
+| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
+| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `GEMINI_API_KEY` | Clave oficial de Gemini API para el asistente multi-turno (@google/genai, solo servidor) |
+| `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
+| `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
+| `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
+| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
+| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
+| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
 | `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
 | `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
-| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
-| `WEB_ORIGIN` | URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin) |
-| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
 | `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL) |
+| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
+| `WEB_ORIGIN` | URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin) |
 <!-- END:docs-sync:env -->
 
 ## Convenciones de código

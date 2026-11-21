@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   chileDay,
   chileDayRange,
-  chileLocalToDate,
   chileYear,
-  dateToChileInput,
+  formatChileDate,
   formatChileDateTime,
 } from "./chile-time";
 
 const TZ = "America/Santiago";
+const referenceDate = new Intl.DateTimeFormat("es-CL", {
+  timeZone: TZ,
+  dateStyle: "long",
+});
 const referenceDT = new Intl.DateTimeFormat("es-CL", {
   timeZone: TZ,
   dateStyle: "medium",
@@ -33,6 +36,14 @@ describe("chileDay", () => {
   });
 });
 
+describe("formatChileDate", () => {
+  it.each(DST_CASES)("formatea fecha larga $iso en hora de Chile", ({ iso }) => {
+    const timestamp = Date.parse(iso);
+    expect(formatChileDate(timestamp)).toBe(referenceDate.format(timestamp));
+    expect(formatChileDate(new Date(timestamp))).toBe(referenceDate.format(timestamp));
+  });
+});
+
 describe("formatChileDateTime", () => {
   it.each(DST_CASES)("formatea $iso en hora de Chile, no la del servidor", ({ iso }) => {
     const timestamp = Date.parse(iso);
@@ -50,30 +61,6 @@ describe("chileYear", () => {
   it("usa el año chileno, no el del servidor", () => {
     expect(chileYear(Date.parse("2026-01-01T01:00:00Z"))).toBe("2025");
     expect(chileYear(Date.parse("2026-07-01T00:00:00Z"))).toBe("2026");
-  });
-});
-
-describe("chileLocalToDate", () => {
-  it("interpreta la hora de pared chilena según el desfase estacional", () => {
-    expect(chileLocalToDate("2026-01-15T12:00")?.toISOString()).toBe("2026-01-15T15:00:00.000Z");
-    expect(chileLocalToDate("2026-06-15T12:00")?.toISOString()).toBe("2026-06-15T16:00:00.000Z");
-    expect(chileLocalToDate("2026-06-15T12:00:30")?.toISOString()).toBe("2026-06-15T16:00:30.000Z");
-  });
-
-  it("rechaza valores vacíos o mal formados", () => {
-    expect(chileLocalToDate("")).toBeNull();
-    expect(chileLocalToDate("   ")).toBeNull();
-    expect(chileLocalToDate("mañana")).toBeNull();
-    expect(chileLocalToDate("2026-13-40T99:99")).toBeNull();
-  });
-});
-
-describe("dateToChileInput", () => {
-  it("produce el valor del input en hora chilena y conserva el instante", () => {
-    expect(dateToChileInput(new Date("2026-06-15T16:00:00Z"))).toBe("2026-06-15T12:00");
-    expect(dateToChileInput(null)).toBe("");
-    const roundTrip = chileLocalToDate("2026-09-07T09:30");
-    expect(roundTrip && dateToChileInput(roundTrip)).toBe("2026-09-07T09:30");
   });
 });
 

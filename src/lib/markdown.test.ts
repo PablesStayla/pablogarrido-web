@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedCourses } from "./content";
-import { markdownExcerpt, renderCourseMarkdown, withoutLeadingTitle } from "./markdown";
+import { renderCourseMarkdown, withoutLeadingTitle } from "./markdown";
 
 describe("withoutLeadingTitle", () => {
   it("quita el # inicial que repite el título del curso (sin distinguir mayúsculas)", () => {
@@ -20,22 +20,6 @@ describe("withoutLeadingTitle", () => {
 
   it("si el título es todo el contenido, queda vacío", () => {
     expect(withoutLeadingTitle("# Curso", "Curso")).toBe("");
-  });
-});
-
-describe("markdownExcerpt", () => {
-  it("toma el primer párrafo y quita el formato en línea", () => {
-    expect(markdownExcerpt("# Título\n\nUna **plantilla** útil.\n\nOtro párrafo.")).toBe(
-      "Una plantilla útil.",
-    );
-  });
-
-  it("salta listas iniciales y recorta con elipsis", () => {
-    expect(markdownExcerpt("- paso uno\n- paso dos\n\nTexto final", 5)).toBe("Texto…");
-  });
-
-  it("devuelve cadena vacía si no hay párrafo", () => {
-    expect(markdownExcerpt("# Solo título")).toBe("");
   });
 });
 

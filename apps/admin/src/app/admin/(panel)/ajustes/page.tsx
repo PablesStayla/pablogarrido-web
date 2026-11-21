@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { Field, PageHeader, TextArea } from "@/components/admin/ui";
+import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import { changePassword, saveSettings } from "@/lib/actions/content";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminGetSettings } from "@/lib/data";
@@ -10,15 +10,32 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default async function AdminSettingsPage() {
+export default async function AdminSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    saved?: string;
+    error?: string;
+  }>;
+}) {
   await requireAdminPage();
+  const params = await searchParams;
   const settings = await adminGetSettings();
+
+  const passwordError =
+    params.error === "password-short" || params.error === "password-wrong"
+      ? params.error
+      : undefined;
 
   return (
     <>
       <PageHeader
         title="Ajustes"
         description="Identidad, contacto y textos principales del sitio. Se aplican en el sitio público de inmediato."
+      />
+      <Flash
+        saved={params.saved === "1"}
+        error={errorText(params.error && !passwordError ? params.error : undefined)}
       />
 
       {settings ? (
@@ -100,6 +117,16 @@ export default async function AdminSettingsPage() {
             Mínimo 8 caracteres. La sesión actual no se cierra.
           </p>
         </header>
+        {passwordError ? (
+          <div className="border-b border-line px-5 py-3">
+            <Flash error={errorText(passwordError)} />
+          </div>
+        ) : null}
+        {params.saved === "password" ? (
+          <div className="border-b border-line px-5 py-3">
+            <Flash saved />
+          </div>
+        ) : null}
         <form action={changePassword} className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Contraseña actual" name="current" type="password" required />
           <Field label="Nueva contraseña" name="next" type="password" required min="8" />

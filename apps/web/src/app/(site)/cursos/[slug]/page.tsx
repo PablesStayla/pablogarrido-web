@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { AddToCart } from "@/components/cart/add-to-cart";
 import { getCourseBySlug } from "@/lib/data";
 import { renderCourseMarkdown, withoutLeadingTitle } from "@/lib/markdown";
 import { pageOpenGraph, SITE_URL } from "@/lib/site";
@@ -90,7 +89,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             name: "¿Cómo accedo tras la compra?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Compra en línea con Mercado Pago. Tras confirmarse el pago recibirás el acceso por correo.",
+              text: "Recibirás el acceso por correo una vez confirmado el pago. Venta disponible próximamente.",
             },
           },
         ],
@@ -130,18 +129,16 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         }}
       />
 
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-        <AddToCart
-          item={{
-            type: "course",
-            id: course.id,
-            slug: course.slug,
-            title: course.title,
-            priceClp: course.priceClp,
-          }}
-        />
-        <p className="text-xs text-muted">
-          Pago seguro con Mercado Pago — tarjetas y transferencia.
+      <div className="flex flex-col sm:flex-row gap-4">
+        <button
+          type="button"
+          disabled
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-accent bg-accent px-8 py-3 text-sm font-medium text-bg hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed disabled:border-accent/30"
+        >
+          Comprar curso
+        </button>
+        <p className="self-start text-xs text-muted">
+          Venta disponible próximamente — pago en Fase 3
         </p>
       </div>
 

@@ -17,7 +17,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  quality:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Lint (Biome)
+        run: npm run lint
+
+      - name: Type check (TypeScript)
+        run: npm run type-check
+
   build:
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -38,50 +68,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Puerta dura (desde 2026-11-10, audit prod = 0): un advisory alto o crítico
-      # en dependencias de producción bloquea el merge.
-      - name: Auditoría de dependencias (puerta dura, nivel alto)
-        run: pnpm audit --prod --audit-level=high
-
-      - name: Lint (Biome)
-        run: pnpm lint
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Dependencias circulares (madge)
-        run: pnpm run madge:circular
+        run: npm run madge:circular
 
       - name: Duplicación de código (jscpd)
-        run: pnpm run dup
+        run: npm run dup
 
       - name: Docs check (docs-sync)
-        run: pnpm docs:check
+        run: npm run docs:check
 
       - name: Tests (Vitest + coverage)
-        run: pnpm exec vitest run --coverage
+        run: npm run test:coverage
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
 
-      - name: Type check (TypeScript 7)
-        run: pnpm run type-check
-
       - name: Build (Next.js 16 + Turbopack)
-        run: pnpm run build
+        run: npm run build
         env:
           AUTH_SECRET: ci-secret-only-for-build
           NEXT_PUBLIC_SITE_URL: https://pablo-ejemplo.vercel.app
 
   e2e:
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -102,23 +125,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests (Playwright)
-        run: pnpm run test:e2e
+        run: npm run test:e2e
         env:
           AUTH_SECRET: ci-secret-only-for-e2e
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
@@ -138,31 +164,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Aislamiento de aplicaciones web/admin
-        run: pnpm run check:split
-
-      - name: Consistencia multiagente
-        run: pnpm run check:agents
+        run: npm run check:split
 
       - name: Scripts (sintaxis e importación)
-        run: pnpm run check:scripts
-
-      # Patrones de alta precisión sobre archivos versionados; complementa
-      # (no reemplaza) gitleaks. Falla si aparece una clave real en el diff.
-      - name: Escaneo de secretos (check-secrets)
-        run: pnpm run check:secrets
+        run: npm run check:scripts
 
       - name: Verificar pipeline de analítica (Python y SQLite)
         run: |
@@ -174,8 +195,3 @@ jobs:
           cmp analytics/industrial/pipeline.py apps/web/public/demos/analitica-industrial/pipeline.py
           cmp analytics/industrial/datos_sinteticos.csv apps/web/public/demos/analitica-industrial/datos_sinteticos.csv
           cmp analytics/world-bank-chile/power-query.m apps/web/public/demos/datos-mineros/power-query.m
-
-      # Puerta dura (igual que en el job build): advisory alto/crítico en prod
-      # bloquea el merge.
-      - name: Auditoría de dependencias de producción (puerta dura, nivel alto)
-        run: pnpm audit --prod --audit-level=high

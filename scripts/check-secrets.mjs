@@ -3,7 +3,8 @@
    No reemplaza a gitleaks/trufflehog en profundidad; evita meterse a prod
    con patrones ruidosos fallando CI por falsos positivos. */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 const PATTERNS = [
   { name: "clave privada PEM", re: /-----BEGIN (?:RSA |OPENSSH |EC |PGP )?PRIVATE KEY-----/ },
@@ -34,11 +35,46 @@ const SKIP = [
   /^\.github\/workflows\/lighthouse\.yml$/,
 ];
 const TEXT_EXT = /\.(c?js|mjs|ts|tsx|json|ya?ml|toml|css|html?|py|sh|sql|txt|env(\..*)?)$/i;
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".next",
+  ".git",
+  ".playwright-cli",
+  "coverage",
+  "dist",
+  "playwright-report",
+  "test-results",
+]);
 
-const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
-  .split("\n")
-  .map((s) => s.trim())
-  .filter(Boolean);
+function walkWorkspaceFiles(dir, prefix = "") {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue;
+      out.push(...walkWorkspaceFiles(path.join(dir, entry.name), rel));
+    } else if (entry.isFile()) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
+function listFilesToScan() {
+  try {
+    return execFileSync("git", ["ls-files"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return walkWorkspaceFiles(process.cwd());
+  }
+}
+
+const files = listFilesToScan();
 
 const findings = [];
 for (const file of files) {

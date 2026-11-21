@@ -3,11 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { Field, PageHeader, TextArea } from "@/components/admin/ui";
+import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
 import type { lessons } from "@/db/schema";
 import { deleteLesson, saveLesson } from "@/lib/actions/courses";
 import { adminCourseLessons, adminGetCourse } from "@/lib/data";
-import { PUBLISH_LABELS, publishState } from "@/lib/publish";
 import { CourseForm } from "../course-form";
 
 export const metadata: Metadata = {
@@ -81,10 +80,12 @@ function LessonForm({ courseId, lesson }: { courseId: number; lesson?: Lesson })
 
 export default async function AdminCourseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const courseId = Number(id);
   if (!Number.isInteger(courseId)) notFound();
   const course = await adminGetCourse(courseId);
@@ -103,9 +104,11 @@ export default async function AdminCourseDetailPage({
       <div className="mt-4">
         <PageHeader
           title={course.title}
-          description={`${course.slug} · ${PUBLISH_LABELS[publishState(course.status, course.publishAt)]}`}
+          description={`${course.slug} · ${course.status === "published" ? "Publicado" : "Borrador"}`}
         />
       </div>
+
+      <Flash saved={"saved" in query} deleted={"deleted" in query} error={errorText(query.error)} />
 
       <details className="mb-8 border border-line bg-bg">
         <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium select-none">
@@ -140,7 +143,7 @@ export default async function AdminCourseDetailPage({
               <form action={deleteLesson}>
                 <input type="hidden" name="id" value={lesson.id} />
                 <input type="hidden" name="courseId" value={course.id} />
-                <ConfirmButton message={`¿Mover “${lesson.title}” a la papelera?`} />
+                <ConfirmButton message={`¿Eliminar “${lesson.title}”?`} />
               </form>
             </div>
 

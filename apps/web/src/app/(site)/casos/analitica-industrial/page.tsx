@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CaseStudyBody,
+  CaseStudyDocument,
   CaseStudyHeader,
   CaseStudyNext,
   CaseStudyProcess,
@@ -30,7 +31,11 @@ export default function IndustrialCaseStudyPage() {
   const validPercent = (quality.validos / quality.recibidos) * 100;
 
   return (
-    <article className="case-page">
+    <CaseStudyDocument
+      number="01"
+      category="Analítica de procesos"
+      title="De datos operacionales a decisiones de ingeniería"
+    >
       <CaseStudyHeader
         number="01"
         category="Analítica de procesos"
@@ -238,6 +243,6 @@ ORDER BY fecha;`}</code>
           </Link>
         </CaseStudySection>
       </CaseStudyBody>
-    </article>
+    </CaseStudyDocument>
   );
 }

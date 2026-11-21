@@ -112,7 +112,7 @@ async function persistEvents(
     .where(
       and(eq(analyticsEvents.sessionId, sessionId), gte(analyticsEvents.createdAt, now - 60000)),
     );
-  if (recent.n + data.events.length > 100) return reject(429);
+  if ((recent?.n ?? 0) + data.events.length > 100) return reject(429);
   const device = detectDevice(ua);
   const browser = detectBrowser(ua);
   const country = resolveCountry(

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { Field, PageHeader } from "@/components/admin/ui";
+import { errorText, Field, Flash, PageHeader } from "@/components/admin/ui";
 import { deleteSkill, saveSkill } from "@/lib/actions/content";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllSkills } from "@/lib/data";
@@ -11,8 +11,13 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default async function AdminSkillsPage() {
+export default async function AdminSkillsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
+}) {
   await requireAdminPage();
+  const params = await searchParams;
   const items = await adminAllSkills();
   const software = items.filter((item) => item.kind === "software");
   const areas = items.filter((item) => item.kind === "area");
@@ -22,6 +27,11 @@ export default async function AdminSkillsPage() {
       <PageHeader
         title="Habilidades"
         description="Software/herramientas y áreas técnicas que se muestran en el CV."
+      />
+      <Flash
+        saved={"saved" in params}
+        deleted={"deleted" in params}
+        error={errorText(params.error)}
       />
 
       <div className="grid gap-10 lg:grid-cols-2">

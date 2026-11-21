@@ -32,6 +32,7 @@ type PortfolioProps = {
     period: string;
     role: string;
     company: string;
+    highlight: string;
   }>;
 };
 
@@ -50,6 +51,7 @@ export function Portfolio({
   experience = [],
 }: PortfolioProps) {
   const hero = dict.hero;
+  const latest = experience[0];
 
   return (
     <div className="portfolio" lang={lang}>
@@ -62,7 +64,7 @@ export function Portfolio({
             <h1 id="intro-title" className="hero-title">
               Pablo
               <br />
-              Garrido<span className="brand-dot">.</span>
+              Garrido<span className="copper-dot">.</span>
             </h1>
             <p className="hero-role-banner">{role}</p>
             <p className="hero-manifesto">
@@ -82,9 +84,9 @@ export function Portfolio({
           <div className="hero-portrait-card">
             <div className="hero-portrait-media">
               <Image
-                src="/pablo-garrido-sin-reflejo.webp"
-                width={1254}
-                height={1254}
+                src="/pablo-garrido-sin-reflejo.png"
+                width={800}
+                height={900}
                 alt={hero.portraitAlt}
                 priority
                 sizes="(max-width: 760px) 90vw, 42vw"
@@ -93,8 +95,12 @@ export function Portfolio({
             </div>
             <div className="hero-portrait-meta">
               <div className="portrait-identity">
-                <strong className="portrait-name">Pablo Garrido</strong>
+                <strong className="portrait-name">Pablo Garrido M.</strong>
                 <span className="portrait-title">Ing. Civil Metalúrgico</span>
+              </div>
+              <div className="portrait-geo">
+                <span>{hero.portraitCaption[0]}</span>
+                <span>{hero.portraitCaption[1]}</span>
               </div>
             </div>
           </div>
@@ -117,66 +123,50 @@ export function Portfolio({
             </div>
           </Reveal>
           <div className="selected-projects">
-            {projects.length === 0 ? (
-              <p className="portfolio-empty">{dict.projects.empty}</p>
-            ) : (
-              projects.map((project, i) => (
-                <Reveal key={project.id}>
-                  <article className="selected-project">
-                    <div className="selected-project-body">
-                      <div className={`project-art project-art-${i}`} aria-hidden="true">
-                        <span className="art-index">0{i + 1}</span>
-                        {i === 0 ? (
-                          <div className="mineral-grains">
-                            <i />
-                            <i />
-                            <i />
-                            <i />
-                            <i />
-                          </div>
-                        ) : i === 1 ? (
-                          <div className="cyclone-art">
-                            <i />
-                            <i />
-                          </div>
-                        ) : (
-                          <div className="data-art">
-                            <span>input</span>
-                            <span>model</span>
-                            <span>insight ↗</span>
-                          </div>
-                        )}
-                        <span className="art-footnote">
-                          {dict.projects.artFootnotes[i] ?? dict.projects.artFootnotes[0]}
-                        </span>
+            {projects.map((project, i) => (
+              <Reveal key={project.id}>
+                <article className="selected-project">
+                  <div className={`project-art project-art-${i}`} aria-hidden="true">
+                    <span className="art-index">0{i + 1}</span>
+                    {i === 0 ? (
+                      <div className="mineral-grains">
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                        <i />
                       </div>
-                      <div className="project-details">
-                        <p className="eyebrow">{project.meta}</p>
-                        <h3>
-                          <Link className="project-link" href={project.href}>
-                            {project.title}
-                          </Link>
-                        </h3>
-                        <p>{project.summary}</p>
-                        {project.outcome ? (
-                          <p className="project-outcome">{project.outcome}</p>
-                        ) : null}
-                        <ul className="portfolio-tags">
-                          {project.tags.map((tag) => (
-                            <li key={tag}>{tag}</li>
-                          ))}
-                        </ul>
-                        <span className="project-open" aria-hidden="true">
-                          {dict.projects.open} ↗
-                        </span>
+                    ) : i === 1 ? (
+                      <div className="cyclone-art">
+                        <i />
+                        <i />
                       </div>
-                    </div>
-                  </article>
-                </Reveal>
-              ))
-            )}
+                    ) : (
+                      <div className="data-art">
+                        <span>input</span>
+                        <span>model</span>
+                        <span>insight ↗</span>
+                      </div>
+                    )}
+                    <span className="art-footnote">
+                      {dict.projects.artFootnotes[i] ?? dict.projects.artFootnotes[0]}
+                    </span>
+                  </div>
+                  <div className="project-details">
+                    <p className="eyebrow">{project.meta}</p>
+                    <h3>{project.title}</h3>
+                    <p>{project.summary}</p>
+                    <ul className="portfolio-tags">
+                      {project.tags.map((tag) => (
+                        <li key={tag}>{tag}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
           </div>
-          {projects.length > 0 ? <p className="technical-note">{dict.projects.footnote}</p> : null}
+          <p className="technical-note">{dict.projects.footnote}</p>
         </div>
       </section>
 
@@ -205,24 +195,15 @@ export function Portfolio({
         </div>
       </section>
 
-      {experience.length > 0 ? (
-        <section id="trayectoria" aria-label={dict.career.eyebrow} className="border-t border-line">
-          <div className="portfolio-container trajectory">
-            <div className="trajectory-head">
-              <p className="eyebrow">{dict.career.eyebrow}</p>
-              <Link className="text-link" href="/cv">
-                {dict.career.cta} <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            <div className="trajectory-grid">
-              {experience.slice(0, 3).map((job) => (
-                <div key={job.id} className="trajectory-item">
-                  <p className="trajectory-period">{job.period}</p>
-                  <p className="trajectory-role">{job.role}</p>
-                  <p className="trajectory-company">{job.company}</p>
-                </div>
-              ))}
-            </div>
+      {latest ? (
+        <section id="trayectoria" aria-label="CV" className="border-t border-line">
+          <div className="portfolio-container flex flex-wrap items-center justify-between gap-4 py-6">
+            <p className="text-sm leading-relaxed text-muted">
+              <span className="font-semibold text-ink">{latest.role}</span> · {latest.company}
+            </p>
+            <Link className="text-link" href="/cv">
+              {dict.career.cta} <span aria-hidden="true">↗</span>
+            </Link>
           </div>
         </section>
       ) : null}
