@@ -13,7 +13,7 @@
 
 const WEB_URL = process.env.E2E_WEB_URL ?? "http://localhost:3100";
 const ADMIN_URL = process.env.E2E_ADMIN_URL ?? "http://localhost:3101";
-const RUTAS = ["/", "/cv", "/proyectos", "/laboratorio"];
+const RUTAS = ["/", "/cv", "/proyectos", "/cursos"];
 
 async function calentar(url: string, intentos = 60): Promise<void> {
   for (let i = 1; i <= intentos; i++) {

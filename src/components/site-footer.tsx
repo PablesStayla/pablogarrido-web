@@ -17,12 +17,29 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5">
-          <Link href="/mi-historia" className="transition-colors hover:text-accent">
-            Mi historia
+        <nav aria-label="Enlaces del pie" className="flex flex-wrap items-center gap-5">
+          <Link href="/" className="transition-colors hover:text-accent">
+            Inicio
           </Link>
-          <a href={`mailto:${settings.email}`} className="transition-colors hover:text-accent">
-            Correo
+          <Link href="/proyectos" className="transition-colors hover:text-accent">
+            Proyectos / MVPs
+          </Link>
+          <Link href="/cv" className="transition-colors hover:text-accent">
+            CV
+          </Link>
+          <Link href="/cursos" className="transition-colors hover:text-accent">
+            Cursos
+          </Link>
+          <Link href="/#contacto" className="transition-colors hover:text-accent">
+            Contacto
+          </Link>
+          <a
+            href={settings.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-accent"
+          >
+            GitHub
           </a>
           {settings.linkedin ? (
             <a
@@ -34,27 +51,10 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               LinkedIn
             </a>
           ) : null}
-          <a
-            href={settings.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-accent"
-          >
-            GitHub
-          </a>
-          <Link href="/laboratorio" className="transition-colors hover:text-accent">
-            Laboratorio
-          </Link>
-          <Link href="/casos/analitica-industrial" className="transition-colors hover:text-accent">
-            Caso industrial
-          </Link>
-          <Link href="/indicadores-mineros" className="transition-colors hover:text-accent">
-            Datos abiertos
-          </Link>
           <Link href="/privacidad" className="transition-colors hover:text-accent">
             Privacidad
           </Link>
-        </div>
+        </nav>
       </div>
     </footer>
   );

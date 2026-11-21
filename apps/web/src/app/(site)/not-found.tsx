@@ -21,8 +21,8 @@ export default function NotFound() {
         <Link href="/" className="portfolio-button primary">
           Volver al inicio
         </Link>
-        <Link href="/laboratorio" className="portfolio-button outline">
-          Ir al laboratorio
+        <Link href="/proyectos" className="portfolio-button outline">
+          Ver proyectos / MVPs
         </Link>
       </div>
       <nav aria-label="Rutas sugeridas" className="mt-12 border-t border-line pt-6">
@@ -32,22 +32,22 @@ export default function NotFound() {
         <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <li>
             <Link href="/proyectos" className="text-link">
-              Proyectos
-            </Link>
-          </li>
-          <li>
-            <Link href="/casos/cartografia-minera" className="text-link">
-              Cartografía minera
-            </Link>
-          </li>
-          <li>
-            <Link href="/indicadores-mineros" className="text-link">
-              Datos abiertos
+              Proyectos / MVPs
             </Link>
           </li>
           <li>
             <Link href="/cv" className="text-link">
-              CV
+              CV Profesional
+            </Link>
+          </li>
+          <li>
+            <Link href="/cursos" className="text-link">
+              Cursos y formación
+            </Link>
+          </li>
+          <li>
+            <Link href="/#contacto" className="text-link">
+              Contacto
             </Link>
           </li>
         </ul>

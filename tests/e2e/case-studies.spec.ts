@@ -1,16 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { appReady } from "./helpers";
 
-test("caso industrial: navegación, metodología, demo y archivos públicos", async ({ page }) => {
-  await appReady(page, "/casos/analitica-industrial");
+test("producto analítica industrial: metodología, demo interactiva y archivos públicos", async ({
+  page,
+}) => {
+  await appReady(page, "/proyectos/analitica-procesos-industriales");
 
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "De datos operacionales a decisiones de ingeniería.",
+      name: "Analítica de procesos industriales",
     }),
   ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Índice del caso" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Explora los indicadores" })).toBeVisible();
   await expect(page.getByText(/100 % sintética/).first()).toBeVisible();
 
@@ -26,30 +27,15 @@ test("caso industrial: navegación, metodología, demo y archivos públicos", as
   expect(await script.text()).toContain("sqlite3");
 });
 
-test("caso industrial en móvil: mantiene acceso al índice y a la demostración", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await appReady(page, "/casos/analitica-industrial");
-  const index = page.getByRole("navigation", { name: "Índice del caso" });
-  await expect(index.getByRole("link", { name: /Demo interactiva/ })).toBeVisible();
-  await index.getByRole("link", { name: /Demo interactiva/ }).click();
-  await expect(page).toHaveURL(/#demostracion$/);
-  await expect(page.getByRole("heading", { name: "Explora los indicadores" })).toBeVisible();
-});
-
-test("caso cartografía: procedencia visible, mapa operable y capas descargables", async ({
-  page,
-}) => {
-  await appReady(page, "/casos/cartografia-minera");
+test("producto cartografía: mapa operable y capas descargables", async ({ page }) => {
+  await appReady(page, "/proyectos/cartografia-minera-sig");
 
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Cartografía minera de Chile, del SIG al navegador.",
+      name: "Cartografía minera de Chile (SIG)",
     }),
   ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Índice del caso" })).toBeVisible();
   await expect(page.getByText("Natural Earth").first()).toBeVisible();
   await expect(page.getByText(/±10 km/).first()).toBeVisible();
 
@@ -75,4 +61,21 @@ test("caso cartografía: procedencia visible, mapa operable y capas descargables
   const guide = await page.request.get("/demos/cartografia-minera/README.md");
   expect(guide.ok()).toBe(true);
   expect(await guide.text()).toContain("QGIS");
+});
+
+test("redirecciones 301 de rutas legadas a nuevas fichas de proyectos", async ({ page }) => {
+  await page.goto("/casos/analitica-industrial");
+  await expect(page).toHaveURL(/\/proyectos\/analitica-procesos-industriales$/);
+
+  await page.goto("/casos/cartografia-minera");
+  await expect(page).toHaveURL(/\/proyectos\/cartografia-minera-sig$/);
+
+  await page.goto("/indicadores-mineros");
+  await expect(page).toHaveURL(/\/proyectos\/mineria-datos-abiertos$/);
+
+  await page.goto("/laboratorio");
+  await expect(page).toHaveURL(/\/proyectos$/);
+
+  await page.goto("/mi-historia");
+  await expect(page).toHaveURL(/\/#sobre-mi$/);
 });

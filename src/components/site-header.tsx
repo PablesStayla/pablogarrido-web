@@ -31,11 +31,10 @@ export function SiteHeader({ name }: { name: string }) {
   const dict = english ? en : es;
   const links = [
     { href: "/", label: dict.nav.home },
-    { href: "/cursos", label: dict.nav.courses },
-    { href: "/laboratorio", label: dict.nav.laboratory },
     { href: "/proyectos", label: dict.nav.projects },
     { href: "/cv", label: dict.nav.cv },
-    ...(!english ? [{ href: "/indicadores-mineros", label: "Datos abiertos" }] : []),
+    { href: "/cursos", label: dict.nav.courses },
+    { href: english ? "/en#contacto" : "/#contacto", label: dict.nav.contact },
   ];
 
   return (
@@ -52,8 +51,13 @@ export function SiteHeader({ name }: { name: string }) {
         <div className="ml-auto flex items-center gap-3 sm:gap-6">
           <nav className="hidden items-center gap-6 text-sm lg:flex font-medium">
             {links.map((link) => {
+              const isContact = link.href.includes("#contacto");
               const href = english && link.href === "/" ? "/en" : link.href;
-              const active = link.href === "/" ? pathname === href : pathname.startsWith(href);
+              const active = isContact
+                ? false
+                : link.href === "/"
+                  ? pathname === href
+                  : pathname.startsWith(href);
               return (
                 <Link
                   key={link.href}
@@ -130,8 +134,13 @@ export function SiteHeader({ name }: { name: string }) {
       >
         <div className="mx-auto max-w-7xl px-5 py-3">
           {links.map((link) => {
+            const isContact = link.href.includes("#contacto");
             const href = english && link.href === "/" ? "/en" : link.href;
-            const active = link.href === "/" ? pathname === href : pathname.startsWith(href);
+            const active = isContact
+              ? false
+              : link.href === "/"
+                ? pathname === href
+                : pathname.startsWith(href);
             return (
               <Link
                 key={link.href}
@@ -151,13 +160,6 @@ export function SiteHeader({ name }: { name: string }) {
             onClick={() => setMobileMenuOpen(false)}
           >
             {dict.hero.downloadCta} <span aria-hidden="true">↓</span>
-          </a>
-          <a
-            className="mobile-nav-link mobile-nav-contact"
-            href={english ? "/en#contacto" : "/#contacto"}
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            {dict.nav.contact} <span aria-hidden="true">↗</span>
           </a>
         </div>
       </nav>

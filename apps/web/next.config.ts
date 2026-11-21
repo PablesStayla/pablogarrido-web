@@ -13,6 +13,35 @@ const config: NextConfig = {
   turbopack: { root: monorepoRoot },
   outputFileTracingRoot: monorepoRoot,
   outputFileTracingIncludes: { "/*": ["../../drizzle/**/*"] },
+  async redirects() {
+    return [
+      {
+        source: "/laboratorio",
+        destination: "/proyectos",
+        permanent: true,
+      },
+      {
+        source: "/mi-historia",
+        destination: "/#sobre-mi",
+        permanent: true,
+      },
+      {
+        source: "/indicadores-mineros",
+        destination: "/proyectos/mineria-datos-abiertos",
+        permanent: true,
+      },
+      {
+        source: "/casos/analitica-industrial",
+        destination: "/proyectos/analitica-procesos-industriales",
+        permanent: true,
+      },
+      {
+        source: "/casos/cartografia-minera",
+        destination: "/proyectos/cartografia-minera-sig",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 /**

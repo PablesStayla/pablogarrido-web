@@ -24,8 +24,8 @@ test.describe("Sitio público", () => {
     await expect(page.getByText("Mojabilidad e infiltración en minerales oxidados")).toBeVisible();
   });
 
-  test("el laboratorio renderiza las cuatro herramientas", async ({ page }) => {
-    await appReady(page, "/laboratorio");
+  test("el producto de simuladores metalúrgicos renderiza las herramientas", async ({ page }) => {
+    await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix");
     await expect(page.getByRole("heading", { name: "Cinética de flotación" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fórmula de dos productos" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Diagrama Eh-pH del cobre" })).toBeVisible();
@@ -75,7 +75,6 @@ test.describe("Sitio público", () => {
     for (const [path, title] of [
       ["/cv", "CV"],
       ["/proyectos", "Proyectos"],
-      ["/laboratorio", "Laboratorio"],
       ["/cursos", "Cursos"],
     ]) {
       await page.goto(path);
@@ -93,7 +92,7 @@ test.describe("Sitio público", () => {
 
 test.describe("Laboratorio interactivo", () => {
   test("flotación: mover el slider de R∞ actualiza el gráfico y las lecturas", async ({ page }) => {
-    await appReady(page, "/laboratorio#flotacion");
+    await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix#flotacion");
     await page
       .locator('input[type="range"]')
       .first()
@@ -114,7 +113,7 @@ test.describe("Laboratorio interactivo", () => {
   test("balance de masa: rechaza leyes incoherentes y calcula con leyes válidas", async ({
     page,
   }) => {
-    await appReady(page, "/laboratorio#balance");
+    await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix#balance");
     // los únicos input[type=number] de la página son f, c, t (en ese orden)
     const leyConcentrado = page.locator('input[type="number"] >> nth=1');
 
@@ -129,7 +128,7 @@ test.describe("Laboratorio interactivo", () => {
   });
 
   test("pourbaix: región dominante y líneas de estabilidad del agua", async ({ page }) => {
-    await appReady(page, "/laboratorio#pourbaix");
+    await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix#pourbaix");
     const svg = page.getByRole("img", { name: "Diagrama Eh-pH del sistema cobre-agua" });
     await expect(svg).toBeVisible();
     // cuatro regiones: Cu, Cu²⁺, Cu₂O y CuO
@@ -140,7 +139,7 @@ test.describe("Laboratorio interactivo", () => {
   });
 
   test("planta en vivo: pausa y reanuda la transmisión", async ({ page }) => {
-    await appReady(page, "/laboratorio#planta");
+    await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix#planta");
     await expect(page.getByText("Transmitiendo")).toBeVisible();
     await page.getByRole("button", { name: "Pausar" }).click();
     await expect(page.getByText("En pausa")).toBeVisible();

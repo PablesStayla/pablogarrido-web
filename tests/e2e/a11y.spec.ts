@@ -11,7 +11,7 @@ const RUTAS = [
   { nombre: "CV", path: "/cv" },
   { nombre: "proyectos", path: "/proyectos" },
   { nombre: "cursos", path: "/cursos" },
-  { nombre: "laboratorio", path: "/laboratorio" },
+  { nombre: "ficha-mvp", path: "/proyectos/analitica-procesos-industriales" },
 ];
 
 for (const ruta of RUTAS) {

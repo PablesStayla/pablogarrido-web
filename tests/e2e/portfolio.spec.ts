@@ -51,22 +51,17 @@ test("el buscador se cierra con Escape y con Ctrl+K, y enfoca el campo", async (
 test("los proyectos destacados enlazan a su ficha y muestran evidencia", async ({ page }) => {
   await appReady(page, "/");
   const card = page.locator(".selected-project h3 a").first();
-  await expect(card).toHaveAttribute("href", /^\/proyectos#/);
+  await expect(card).toHaveAttribute("href", /^\/proyectos\/.+/);
   await expect(page.locator(".project-outcome").first()).toBeVisible();
   await card.click();
-  await expect(page).toHaveURL(/\/proyectos#.+/);
+  await expect(page).toHaveURL(/\/proyectos\/.+/);
 });
 
-test("la portada presenta Mi historia y permite leer la biografía completa", async ({ page }) => {
+test("la portada presenta Sobre mí y enlaza al CV", async ({ page }) => {
   await appReady(page, "/");
-  const storyLink = page.getByRole("link", { name: "Leer mi historia" });
-  await expect(storyLink).toHaveAttribute("href", "/mi-historia");
-  await storyLink.click();
-  await expect(page).toHaveURL(/\/mi-historia$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Mi historia." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Aprender me llevó a enseñar" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Ver proyectos/ })).toHaveAttribute(
-    "href",
-    "/proyectos",
-  );
+  const cvLink = page.getByRole("link", { name: "Ver CV completo" }).first();
+  await expect(cvLink).toHaveAttribute("href", "/cv");
+  await cvLink.click();
+  await expect(page).toHaveURL(/\/cv$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Pablo/ })).toBeVisible();
 });

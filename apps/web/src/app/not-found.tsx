@@ -25,8 +25,8 @@ export default function GlobalNotFound() {
         <Link href="/" className="portfolio-button primary">
           Volver al inicio
         </Link>
-        <Link href="/laboratorio" className="portfolio-button outline">
-          Ir al laboratorio
+        <Link href="/proyectos" className="portfolio-button outline">
+          Ver proyectos / MVPs
         </Link>
       </div>
     </main>

@@ -109,17 +109,12 @@ pnpm audit --prod --audit-level=high
 | `/api/mp/webhook` | API |
 | `/api/revalidate` | API |
 | `/carrito` | Página |
-| `/casos/analitica-industrial` | Página |
-| `/casos/cartografia-minera` | Página |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
 | `/cursos/gracias` | Página |
 | `/cv` | Página |
 | `/en` | Página |
-| `/indicadores-mineros` | Página |
-| `/laboratorio` | Página |
 | `/llms.txt` | API |
-| `/mi-historia` | Página |
 | `/privacidad` | Página |
 | `/proyectos` | Página |
 | `/proyectos/[slug]` | Página |

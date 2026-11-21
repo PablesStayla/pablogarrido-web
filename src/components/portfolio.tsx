@@ -73,9 +73,12 @@ export function Portfolio({
               <Link className="portfolio-button primary" href={`#${dict.contact.id}`}>
                 {hero.contactCta} <span aria-hidden="true">→</span>
               </Link>
-              <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
-                {hero.downloadCta} <span aria-hidden="true">↓</span>
-              </a>
+              <Link className="portfolio-button outline" href="/proyectos">
+                {dict.projects.ctaAll} <span aria-hidden="true">↗</span>
+              </Link>
+              <Link className="portfolio-button outline" href="/cv">
+                {dict.career.cta} <span aria-hidden="true">↗</span>
+              </Link>
             </div>
             <p className="hero-location">{hero.location}</p>
           </div>
@@ -194,8 +197,11 @@ export function Portfolio({
               )}
               <div>
                 <p className="lead-copy">{about.paragraphs[0]}</p>
+                {about.paragraphs.slice(1).map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
                 {about.cta ? (
-                  <Link className="text-link" href={lang === "en" ? "/cv" : "/mi-historia"}>
+                  <Link className="text-link" href="/cv">
                     {about.cta} <span aria-hidden="true">↗</span>
                   </Link>
                 ) : null}

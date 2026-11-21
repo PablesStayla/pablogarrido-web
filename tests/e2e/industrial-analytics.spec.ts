@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { appReady } from "./helpers";
 
 test("caso de analítica: datos sintéticos, filtros y métricas", async ({ page }) => {
-  await appReady(page, "/laboratorio#analitica");
+  await appReady(page, "/proyectos/analitica-procesos-industriales");
   await expect(page.getByRole("heading", { name: "Observatorio de procesos" })).toBeVisible();
   await expect(page.getByText("DATOS 100 % SINTÉTICOS")).toBeVisible();
   await expect(
