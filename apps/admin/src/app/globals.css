@@ -2,3 +2,138 @@
 
 /* Tailwind v4 must scan shared React components outside the app root. */
 @source "../../../../src";
+
+/*
+ * Capa visual propia del panel. El rail conserva el azul marino de la marca en
+ * ambos temas; el resto hereda los tokens públicos (papel, tinta y azul).
+ */
+:root {
+  --admin-rail: #0d1626;
+  --admin-rail-ink: #eef2f9;
+  --admin-rail-muted: #98a7bf;
+  --admin-rail-line: rgb(255 255 255 / 0.09);
+  --admin-rail-hover: rgb(255 255 255 / 0.05);
+  --admin-rail-active: #a9c5f6;
+  --admin-rail-active-bg: rgb(147 179 236 / 0.14);
+}
+
+.dark {
+  --admin-rail: #0a1322;
+  --admin-rail-muted: #93a1b8;
+}
+
+/* Densidad compacta: escala tipografía y espaciados basados en rem. */
+html[data-density="compact"] {
+  font-size: 15px;
+}
+
+.admin-rail {
+  background: var(--admin-rail);
+  color: var(--admin-rail-ink);
+  border-right: 1px solid var(--admin-rail-line);
+}
+
+.admin-rail-group {
+  padding: 16px 14px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--admin-rail-muted);
+}
+
+.admin-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-left: 2px solid transparent;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--admin-rail-ink) 72%, transparent);
+  transition:
+    background-color var(--motion-fast) var(--ease-soft),
+    color var(--motion-fast) var(--ease-soft);
+}
+
+.admin-rail-link:hover {
+  background: var(--admin-rail-hover);
+  color: var(--admin-rail-ink);
+}
+
+.admin-rail-link[aria-current="page"] {
+  background: var(--admin-rail-active-bg);
+  border-left-color: var(--admin-rail-active);
+  color: var(--admin-rail-active);
+}
+
+.admin-rail-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--admin-rail-active);
+  color: var(--admin-rail);
+  font-size: 10px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.admin-rail-sep {
+  border-color: var(--admin-rail-line);
+}
+
+/* Retícula tenue del bloque de identidad del login. */
+.admin-rail-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.admin-rail-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--admin-rail-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--admin-rail-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(120% 90% at 12% 0%, black 22%, transparent 74%);
+}
+
+
+.admin-topbar {
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+/* La barra de cambios sin guardar deja respirar al último campo del formulario. */
+.admin-main {
+  padding-bottom: 6rem;
+}
+
+/* Anillo de foco único en los controles: evita el doble contorno del navegador. */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.admin-skeleton {
+  background: var(--color-surface);
+  animation: admin-pulse 1.6s var(--ease-soft) infinite;
+}
+
+@keyframes admin-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton {
+    animation: none;
+  }
+}
