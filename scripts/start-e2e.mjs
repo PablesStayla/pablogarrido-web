@@ -17,12 +17,21 @@ const setupPool = new Pool({ connectionString: url, max: 1 });
 try {
   await setupPool.query("DROP SCHEMA IF EXISTS public CASCADE");
   await setupPool.query("CREATE SCHEMA public");
-  const sqlText = readFileSync(path.join(root, "drizzle/0000_supabase_postgres.sql"), "utf8");
-  for (const statement of sqlText
-    .split("--> statement-breakpoint")
-    .map((s) => s.trim())
-    .filter(Boolean)) {
-    await setupPool.query(statement);
+  // Las migraciones de Supabase revocan permisos de estos roles; en un PostgreSQL
+  // desechable hay que crearlos para que la secuencia completa sea aplicable.
+  await setupPool.query(`DO $$ BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  END $$`);
+  const journal = JSON.parse(readFileSync(path.join(root, "drizzle/meta/_journal.json"), "utf8"));
+  for (const entry of journal.entries) {
+    const sqlText = readFileSync(path.join(root, `drizzle/${entry.tag}.sql`), "utf8");
+    for (const statement of sqlText
+      .split("--> statement-breakpoint")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      await setupPool.query(statement);
+    }
   }
 } finally {
   await setupPool.end();
