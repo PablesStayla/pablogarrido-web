@@ -7,18 +7,19 @@
  * Equivale a: pnpm --filter @pegm/web start
  */
 import { spawnSync } from "node:child_process";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 const webDir = resolve(root, "apps", "web");
 
 const candidates = [
+  resolve(root, "node_modules", "next", "dist", "bin", "next"),
+  resolve(webDir, "node_modules", "next", "dist", "bin", "next"),
   resolve(root, "node_modules", ".bin", "next"),
   resolve(webDir, "node_modules", ".bin", "next"),
-  resolve(root, "node_modules", "next", "dist", "bin", "next"),
 ];
 const nextBin = candidates.find(existsSync);
 if (!nextBin) {
@@ -26,14 +27,10 @@ if (!nextBin) {
   process.exit(1);
 }
 
-const result = spawnSync(
-  process.execPath,
-  [nextBin, "start", "-H", "0.0.0.0", "-p", "3000"],
-  {
-    cwd: webDir,
-    stdio: "inherit",
-    env: { ...process.env },
-  },
-);
+const result = spawnSync(process.execPath, [nextBin, "start", "-H", "0.0.0.0", "-p", "3000"], {
+  cwd: webDir,
+  stdio: "inherit",
+  env: { ...process.env },
+});
 
 process.exit(result.status ?? 0);

@@ -55,6 +55,23 @@ test("responsive: portada y caso industrial no desbordan horizontalmente", async
       expect(overflow, `${route} a ${width}px tiene desbordamiento horizontal`).toBeLessThanOrEqual(
         2,
       );
+      const header = page.getByRole("banner");
+      for (const control of [
+        header.getByRole("link", { name: "EN — switch to English" }),
+        header.getByRole("button", { name: "Buscar en el sitio (Ctrl+K)", exact: true }),
+        header.getByRole("button", { name: "Cambiar entre tema claro y oscuro" }),
+        header.getByRole("link", { name: "Carrito", exact: true }),
+        ...(width < 1024 ? [header.getByRole("button", { name: "Abrir menú" })] : []),
+      ]) {
+        await expect(control).toBeInViewport();
+        const bounds = await control.boundingBox();
+        expect(bounds).not.toBeNull();
+        if (bounds) {
+          expect(bounds.x).toBeGreaterThanOrEqual(0);
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+          expect(bounds.height).toBeGreaterThanOrEqual(44);
+        }
+      }
     }
   }
 });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ConfirmButton } from "@/components/admin/confirm-button";
+import { ListToolbar } from "@/components/admin/list-toolbar";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { errorText, Field, Flash, PageHeader, TextArea } from "@/components/admin/ui";
+import { Field, PageHeader, TextArea } from "@/components/admin/ui";
 import type { experience } from "@/db/schema";
 import { deleteExperience, saveExperience } from "@/lib/actions/content";
 import { requireAdminPage } from "@/lib/admin-session";
@@ -46,19 +47,20 @@ function ExperienceForm({ item }: { item?: Experience }) {
 export default async function AdminExperiencePage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   await requireAdminPage();
-  const params = await searchParams;
-  const items = await adminAllExperience();
+  const query = (await searchParams).q ?? "";
+  const items = await adminAllExperience({ query });
 
   return (
     <>
       <PageHeader title="Experiencia" description="La línea de tiempo que se muestra en el CV." />
-      <Flash
-        saved={"saved" in params}
-        deleted={"deleted" in params}
-        error={errorText(params.error)}
+
+      <ListToolbar
+        query={query}
+        placeholder="Buscar por cargo, empresa o logro…"
+        clearHref="/admin/experiencia"
       />
 
       <details className="mb-8 border border-line bg-bg">
@@ -104,7 +106,9 @@ export default async function AdminExperiencePage({
         ))}
         {items.length === 0 ? (
           <p className="border border-line bg-bg p-5 text-sm text-muted">
-            Aún no hay entradas de experiencia.
+            {query
+              ? `No hay entradas que coincidan con “${query}”.`
+              : "Aún no hay entradas de experiencia."}
           </p>
         ) : null}
       </div>

@@ -162,8 +162,12 @@ const vacioSalida = () => ({
   completion: false,
 });
 
+function textoDe(stdout) {
+  return typeof stdout === "string" ? stdout.trim() : "";
+}
+
 function parseJsonLines(stdout) {
-  const texto = typeof stdout === "string" ? stdout.trim() : "";
+  const texto = textoDe(stdout);
   if (!texto) return [];
   const eventos = [];
   for (const linea of texto.split(/\r?\n/)) {
@@ -179,21 +183,45 @@ function parseJsonLines(stdout) {
   return eventos;
 }
 
-export function parseClaudeOutput(stdout) {
-  const texto = typeof stdout === "string" ? stdout.trim() : "";
-  if (!texto) return vacioSalida();
+function objetoJsonDe(texto) {
   const json = parseJsonWithFallback(texto);
-  if (!json || typeof json !== "object" || Array.isArray(json)) return vacioSalida();
-  const usage = typeof json.usage === "object" && json.usage !== null ? json.usage : {};
-  const detenidoPor =
-    json.subtype === "error_max_budget_usd" ? "presupuesto" : json.is_error ? "error" : null;
+  return json && typeof json === "object" && !Array.isArray(json) ? json : null;
+}
+
+function usoDe(json) {
+  return typeof json.usage === "object" && json.usage !== null ? json.usage : {};
+}
+
+function detencionDe(json) {
+  if (json.subtype === "error_max_budget_usd") return "presupuesto";
+  return json.is_error ? "error" : null;
+}
+
+function textoONulo(valor) {
+  return typeof valor === "string" ? valor : null;
+}
+
+function enteroONulo(valor) {
+  return Number.isInteger(valor) ? valor : null;
+}
+
+function numeroONulo(valor) {
+  return typeof valor === "number" ? valor : null;
+}
+
+export function parseClaudeOutput(stdout) {
+  const texto = textoDe(stdout);
+  if (!texto) return vacioSalida();
+  const json = objetoJsonDe(texto);
+  if (!json) return vacioSalida();
+  const usage = usoDe(json);
   return {
     json,
-    sessionId: typeof json.session_id === "string" ? json.session_id : null,
-    tokensEntrada: Number.isInteger(usage.input_tokens) ? usage.input_tokens : null,
-    tokensSalida: Number.isInteger(usage.output_tokens) ? usage.output_tokens : null,
-    costoUsd: typeof json.total_cost_usd === "number" ? json.total_cost_usd : null,
-    detenidoPor,
+    sessionId: textoONulo(json.session_id),
+    tokensEntrada: enteroONulo(usage.input_tokens),
+    tokensSalida: enteroONulo(usage.output_tokens),
+    costoUsd: numeroONulo(json.total_cost_usd),
+    detenidoPor: detencionDe(json),
     completion: json.subtype === "success" && !json.is_error,
   };
 }
@@ -558,62 +586,65 @@ const PASO_OK = (nombre, corrida) => {
   }
 };
 
+function intervencionDe(valor) {
+  const separador = valor.indexOf(":");
+  if (separador === -1) return { tipo: valor, minuto: null, nota: "" };
+  return {
+    tipo: valor.slice(0, separador),
+    minuto: null,
+    nota: valor.slice(separador + 1).trim(),
+  };
+}
+
+/** Cada bandera consume exactamente un valor; la tabla evita un switch de 13 ramas. */
+const MANEJADORES = {
+  "--task": (flags, valor) => {
+    flags.task = valor;
+  },
+  "--tool": (flags, valor) => {
+    flags.tool = valor;
+  },
+  "--model": (flags, valor) => {
+    flags.model = valor;
+  },
+  "--flag": (flags, valor) => flags.agentFlags.push(valor),
+  "--experimento": (flags, valor) => {
+    flags.experimento = valor;
+  },
+  "--run": (flags, valor) => {
+    flags.run = Number(valor);
+  },
+  "--resume": (flags, valor) => {
+    flags.resume = valor;
+  },
+  "--usd-restante": (flags, valor) => {
+    flags.usdRestante = Number(valor);
+  },
+  "--reanudaciones": (flags, valor) => {
+    flags.reanudaciones = Number(valor);
+  },
+  "--incidencia": (flags, valor) => flags.incidencias.push(valor),
+  "--intervencion": (flags, valor) => flags.intervenciones.push(intervencionDe(valor)),
+  "--repo": (flags, valor) => {
+    flags.repo = valor;
+  },
+};
+
+function manejadorDe(bandera) {
+  return Object.hasOwn(MANEJADORES, bandera) ? MANEJADORES[bandera] : null;
+}
+
+function valorDe(argv, indice, bandera) {
+  if (indice >= argv.length) throw new Error(`falta el valor de ${bandera}`);
+  return argv[indice];
+}
+
 export function parseFlags(argv) {
   const flags = { intervenciones: [], incidencias: [], agentFlags: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const actual = argv[i];
-    const siguiente = () => {
-      i += 1;
-      if (i >= argv.length) throw new Error(`falta el valor de ${actual}`);
-      return argv[i];
-    };
-    switch (actual) {
-      case "--task":
-        flags.task = siguiente();
-        break;
-      case "--tool":
-        flags.tool = siguiente();
-        break;
-      case "--model":
-        flags.model = siguiente();
-        break;
-      case "--flag":
-        flags.agentFlags.push(siguiente());
-        break;
-      case "--experimento":
-        flags.experimento = siguiente();
-        break;
-      case "--run":
-        flags.run = Number(siguiente());
-        break;
-      case "--resume":
-        flags.resume = siguiente();
-        break;
-      case "--usd-restante":
-        flags.usdRestante = Number(siguiente());
-        break;
-      case "--reanudaciones":
-        flags.reanudaciones = Number(siguiente());
-        break;
-      case "--incidencia":
-        flags.incidencias.push(siguiente());
-        break;
-      case "--intervencion": {
-        const valor = siguiente();
-        const separador = valor.indexOf(":");
-        flags.intervenciones.push({
-          tipo: separador === -1 ? valor : valor.slice(0, separador),
-          minuto: null,
-          nota: separador === -1 ? "" : valor.slice(separador + 1).trim(),
-        });
-        break;
-      }
-      case "--repo":
-        flags.repo = siguiente();
-        break;
-      default:
-        throw new Error(`bandera desconocida: ${actual}`);
-    }
+  for (let i = 0; i < argv.length; i += 2) {
+    const manejador = manejadorDe(argv[i]);
+    if (!manejador) throw new Error(`bandera desconocida: ${argv[i]}`);
+    manejador(flags, valorDe(argv, i + 1, argv[i]));
   }
   return flags;
 }

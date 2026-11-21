@@ -1,12 +1,13 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import * as t from "@/db/schema";
 import { requireAdminSession } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
+import { chileLocalToDate } from "@/lib/chile-time";
 import { bool, idOrThrow, num, str } from "@/lib/form-helpers";
 import { updateTagsWithWebhook } from "@/lib/revalidate-web";
 import { courseSchema, lessonSchema, templateSchema } from "@/lib/validation";
@@ -28,6 +29,7 @@ export async function saveCourse(formData: FormData) {
     landingMd: str(formData, "landingMd"),
     priceClp: num(formData, "priceClp"),
     status: bool(formData, "published") ? "published" : "draft",
+    publishAt: chileLocalToDate(str(formData, "publishAt")),
     sortOrder: num(formData, "sortOrder"),
   };
   const parsed = courseSchema.safeParse(raw);
@@ -71,9 +73,15 @@ export async function deleteCourse(formData: FormData) {
   const id = idOrThrow(formData, "/admin/cursos");
   const db = await getDb();
   const before = (await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(1))[0];
-  // Sin claves foráneas en la BD: las lecciones del curso se borran a mano primero.
-  await db.delete(t.lessons).where(eq(t.lessons.courseId, id));
-  await db.delete(t.courses).where(eq(t.courses.id, id));
+  // Sin claves foráneas: las lecciones se traspasan a la papelera con la misma
+  // marca de tiempo que el curso, para restaurarlas juntas y no revivir las
+  // que ya estaban eliminadas por separado.
+  const at = new Date();
+  await db
+    .update(t.lessons)
+    .set({ deletedAt: at })
+    .where(and(eq(t.lessons.courseId, id), isNull(t.lessons.deletedAt)));
+  await db.update(t.courses).set({ deletedAt: at }).where(eq(t.courses.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -85,7 +93,7 @@ export async function deleteCourse(formData: FormData) {
 
   revalidatePath("/admin/cursos");
   await updateTagsWithWebhook("courses");
-  redirect("/admin/cursos?deleted=1");
+  redirect("/admin/cursos?trashed=1");
 }
 
 // ── Lecciones ───────────────────────────────────────────────────────────────
@@ -149,7 +157,7 @@ export async function deleteLesson(formData: FormData) {
   }
   const db = await getDb();
   const before = (await db.select().from(t.lessons).where(eq(t.lessons.id, id)).limit(1))[0];
-  await db.delete(t.lessons).where(eq(t.lessons.id, id));
+  await db.update(t.lessons).set({ deletedAt: new Date() }).where(eq(t.lessons.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -162,7 +170,7 @@ export async function deleteLesson(formData: FormData) {
   revalidatePath("/admin/cursos");
   revalidatePath(`/admin/cursos/${courseId}`);
   await updateTagsWithWebhook("courses");
-  redirect(`/admin/cursos/${courseId}?deleted=1`);
+  redirect(`/admin/cursos/${courseId}?trashed=1`);
 }
 
 // ── Plantillas ──────────────────────────────────────────────────────────────
@@ -177,6 +185,7 @@ export async function saveTemplate(formData: FormData) {
     priceClp: num(formData, "priceClp"),
     fileName: str(formData, "fileName"),
     status: bool(formData, "published") ? "published" : "draft",
+    publishAt: chileLocalToDate(str(formData, "publishAt")),
     sortOrder: num(formData, "sortOrder"),
   };
   const parsed = templateSchema.safeParse(raw);
@@ -219,7 +228,7 @@ export async function deleteTemplate(formData: FormData) {
   const id = idOrThrow(formData, "/admin/plantillas");
   const db = await getDb();
   const before = (await db.select().from(t.templates).where(eq(t.templates.id, id)).limit(1))[0];
-  await db.delete(t.templates).where(eq(t.templates.id, id));
+  await db.update(t.templates).set({ deletedAt: new Date() }).where(eq(t.templates.id, id));
   await audit({
     userEmail: user.email,
     action: "eliminó",
@@ -230,5 +239,5 @@ export async function deleteTemplate(formData: FormData) {
   });
 
   revalidatePath("/admin/plantillas");
-  redirect("/admin/plantillas?deleted=1");
+  redirect("/admin/plantillas?trashed=1");
 }

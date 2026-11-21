@@ -19,6 +19,7 @@ import {
 } from "@/lib/analytics/shared";
 import { dailyVisitorId } from "@/lib/analytics/visitor";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
+import { isSameOrigin } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
 const eventSchema = z
@@ -60,7 +61,7 @@ function clientIp(request: NextRequest): string {
 /** Filtros perimetrales: cualquier respuesta distinta de null detiene la ingesta. */
 async function perimeterRejection(request: NextRequest): Promise<Response | null> {
   if (process.env.ANALYTICS_DISABLED === "true") return empty();
-  if (request.headers.get("origin") !== request.nextUrl.origin) return reject(403);
+  if (!isSameOrigin(request)) return reject(403);
   if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return empty();
   if (isLocalHostname(request.nextUrl.hostname) && process.env.ANALYTICS_ALLOW_LOCALHOST !== "true")
     return empty();

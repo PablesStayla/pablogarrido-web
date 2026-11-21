@@ -39,7 +39,7 @@ export const MAX_SNAPSHOT_ENTRIES = 80;
 export type SuggestConfig = { apiKey: string; baseUrl: string; model: string };
 
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash";
 
 /** Resolución del proveedor para el asistente editorial (Independiente de LLM_*). */
 export function suggestConfig(): SuggestConfig | null {

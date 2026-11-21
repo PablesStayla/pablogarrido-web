@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ProjectCard } from "@/components/project-card";
 import { Reveal } from "@/components/reveal";
 import { getProjects } from "@/lib/data";
+import { es } from "@/lib/i18n/es";
 import { pageOpenGraph } from "@/lib/site";
 import { slugify } from "@/lib/slug";
 
@@ -34,13 +35,17 @@ export default async function ProjectsPage() {
       </p>
 
       <div className="mt-16 grid gap-6 border-t border-line pt-16 md:grid-cols-2">
-        {projects.map((project, index) => (
-          <Reveal key={project.id} delay={(index % 2) * 100}>
-            <div id={slugify(project.title)} className="scroll-mt-24">
-              <ProjectCard project={project} index={index} />
-            </div>
-          </Reveal>
-        ))}
+        {projects.length === 0 ? (
+          <p className="text-sm leading-relaxed text-muted">{es.projects.empty}</p>
+        ) : (
+          projects.map((project, index) => (
+            <Reveal key={project.id} delay={(index % 2) * 100}>
+              <div id={slugify(project.title)} className="scroll-mt-24">
+                <ProjectCard project={project} index={index} />
+              </div>
+            </Reveal>
+          ))
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/admin/confirm-button";
-import { errorText, Flash, PageHeader } from "@/components/admin/ui";
+import { CopyLinkButton } from "@/components/admin/copy-link-button";
+import { ListToolbar } from "@/components/admin/list-toolbar";
+import { PageHeader } from "@/components/admin/ui";
+import { Icon, icons } from "@/components/icons";
 import { deleteCourse } from "@/lib/actions/courses";
+import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAllCourses } from "@/lib/data";
+import { PUBLISH_LABELS, publishState } from "@/lib/publish";
 import { CourseForm } from "./course-form";
+
+const PUBLIC_URL = process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app";
 
 export const metadata: Metadata = {
   title: "Cursos",
@@ -17,15 +25,17 @@ const clp = new Intl.NumberFormat("es-CL", {
   maximumFractionDigits: 0,
 });
 
-function StatusBadge({ status }: { status: string }) {
-  const published = status === "published";
+function StatusBadge({ status, publishAt }: { status: string; publishAt: Date | null }) {
+  const state = publishState(status, publishAt);
+  const tone =
+    state === "published"
+      ? "border-accent/50 text-accent"
+      : state === "scheduled"
+        ? "border-signal/50 text-signal"
+        : "border-line text-muted";
   return (
-    <span
-      className={`border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase ${
-        published ? "border-accent/50 text-accent" : "border-line text-muted"
-      }`}
-    >
-      {published ? "Publicado" : "Borrador"}
+    <span className={`border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase ${tone}`}>
+      {PUBLISH_LABELS[state]}
     </span>
   );
 }
@@ -33,10 +43,24 @@ function StatusBadge({ status }: { status: string }) {
 export default async function AdminCoursesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; new?: string }>;
 }) {
+  await requireAdminPage();
   const params = await searchParams;
-  const items = await adminAllCourses();
+  const query = params.q ?? "";
+  const status =
+    params.status === "draft" || params.status === "published" || params.status === "scheduled"
+      ? params.status
+      : undefined;
+  const items = await adminAllCourses({ query, status });
+  const qs = (extra: Record<string, string | undefined>) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries({ q: query || undefined, ...extra })) {
+      if (value) search.set(key, value);
+    }
+    const text = search.toString();
+    return text ? `?${text}` : "";
+  };
 
   return (
     <>
@@ -44,13 +68,31 @@ export default async function AdminCoursesPage({
         title="Cursos"
         description="Catálogo de cursos en línea: ficha de venta, precio y lecciones."
       />
-      <Flash
-        saved={"saved" in params}
-        deleted={"deleted" in params}
-        error={errorText(params.error)}
+      <ListToolbar
+        query={query}
+        placeholder="Buscar por título, slug o resumen…"
+        hidden={{ status }}
+        clearHref={`/admin/cursos${qs({ q: undefined })}`}
+        filters={[
+          { label: "Todos", href: `/admin/cursos${qs({ status: undefined })}`, active: !status },
+          {
+            label: "Publicados",
+            href: `/admin/cursos${qs({ status: "published" })}`,
+            active: status === "published",
+          },
+          {
+            label: "Programados",
+            href: `/admin/cursos${qs({ status: "scheduled" })}`,
+            active: status === "scheduled",
+          },
+          {
+            label: "Borradores",
+            href: `/admin/cursos${qs({ status: "draft" })}`,
+            active: status === "draft",
+          },
+        ]}
       />
-
-      <details className="mb-8 border border-line bg-bg">
+      <details open={params.new === "1"} className="mb-8 border border-line bg-bg">
         <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium select-none">
           + Añadir nuevo curso
         </summary>
@@ -66,20 +108,36 @@ export default async function AdminCoursesPage({
               <div>
                 <h2 className="font-serif text-lg leading-snug">{course.title}</h2>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs tracking-wider text-muted uppercase">
-                  <StatusBadge status={course.status} />
+                  <StatusBadge status={course.status} publishAt={course.publishAt} />
                   <span>{course.slug}</span>
                   <span>
                     {clp.format(course.priceClp)} · orden {course.sortOrder}
                   </span>
                 </p>
               </div>
-              <form action={deleteCourse}>
-                <input type="hidden" name="id" value={course.id} />
-                <ConfirmButton message={`¿Eliminar “${course.title}”?`} />
-              </form>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/historial?entity=curso&id=${course.id}&back=/admin/cursos`}
+                  className="inline-flex min-h-9 items-center gap-1.5 border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+                >
+                  <Icon path={icons.history} className="size-3.5" />
+                  Historial
+                </Link>
+                {publishState(course.status, course.publishAt) === "published" ? (
+                  <CopyLinkButton url={`${PUBLIC_URL}/cursos/${course.slug}`} />
+                ) : null}
+                <form action={deleteCourse}>
+                  <input type="hidden" name="id" value={course.id} />
+                  <ConfirmButton message={`¿Mover “${course.title}” a la papelera?`} />
+                </form>
+              </div>
             </div>
 
             <p className="mt-3 text-sm text-muted">{course.summary}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <span>Actualizado el {formatChileDateTime(course.updatedAt)}</span>
+              {course.publishAt ? <span>· {formatChileDateTime(course.publishAt)}</span> : null}
+            </p>
 
             <Link
               href={`/admin/cursos/${course.id}`}
@@ -100,7 +158,9 @@ export default async function AdminCoursesPage({
         ))}
         {items.length === 0 ? (
           <p className="border border-line bg-bg p-5 text-sm text-muted">
-            Aún no hay cursos. Añade el primero arriba.
+            {query || status
+              ? "No hay cursos que coincidan con los filtros."
+              : "Aún no hay cursos. Añade el primero arriba."}
           </p>
         ) : null}
       </div>

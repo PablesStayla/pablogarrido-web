@@ -44,7 +44,7 @@ export function CaseStudyHeader({
             </p>
             <h1>
               {title}
-              <span className="copper-dot">.</span>
+              <span className="brand-dot">.</span>
             </h1>
             <p className="case-lead">{lead}</p>
             <div className="case-hero-actions">

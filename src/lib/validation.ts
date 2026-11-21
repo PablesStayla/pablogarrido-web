@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CART_LIMIT, checkoutItemSchema } from "@/lib/cart";
 
 /**
  * Esquemas de validación de entrada (Zod 4).
@@ -20,8 +21,24 @@ export const contactSchema = z.object({
     .max(5000, "El mensaje es demasiado largo."),
 });
 
+export const checkoutSchema = z.object({
+  buyerName: z.string().trim().min(2, "Ingresa tu nombre.").max(80),
+  buyerEmail: z.email("Ingresa un correo válido.").transform((value) => value.trim().toLowerCase()),
+  items: z
+    .array(checkoutItemSchema)
+    .min(1, "El carrito está vacío.")
+    .max(CART_LIMIT, "El carrito tiene demasiados productos."),
+});
+
+export const purchaseIdSchema = z.coerce
+  .number()
+  .int("Identificador inválido.")
+  .positive("Identificador inválido.")
+  .max(2_147_483_647, "Identificador inválido.");
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
+export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 // ── Esquemas para las acciones de administración del panel ──────────────────
 
@@ -30,16 +47,33 @@ const nonEmptyString = (campo: string) =>
 
 const sortable = z.number().int().min(0).max(10000).default(0);
 
+/**
+ * Fecha de publicación programada. Acepta Date (formulario ya convertido
+ * desde hora chilena) o ISO (diff de auditoría al restaurar); vacío = null.
+ */
+const publishAtSchema = z
+  .union([z.date(), z.string()])
+  .nullable()
+  .optional()
+  .transform((value) => {
+    if (!value) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  });
+
 export const projectSchema = z.object({
   title: nonEmptyString("título").max(200),
   category: nonEmptyString("categoría").max(200),
   year: z.string().trim().min(1, "El año es obligatorio.").max(20),
   summary: nonEmptyString("resumen").max(2000),
+  outcome: z.string().trim().max(400).default(""),
   tags: z
     .array(z.string().trim().nonempty("La etiqueta no puede estar vacía."))
     .max(50, "Máximo 50 etiquetas.")
     .default([]),
   featured: z.boolean().default(false),
+  status: z.enum(["draft", "published"]).default("published"),
+  publishAt: publishAtSchema,
   sortOrder: sortable,
 });
 
@@ -123,6 +157,7 @@ export const courseSchema = z.object({
   landingMd: nonEmptyString("ficha de venta").max(20000),
   priceClp,
   status: z.enum(["draft", "published"]).default("draft"),
+  publishAt: publishAtSchema,
   sortOrder: sortable,
 });
 
@@ -140,6 +175,7 @@ export const templateSchema = z.object({
   priceClp,
   fileName: nonEmptyString("archivo").max(200),
   status: z.enum(["draft", "published"]).default("draft"),
+  publishAt: publishAtSchema,
   sortOrder: sortable,
 });
 

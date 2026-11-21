@@ -40,6 +40,21 @@ describe("embedTexts", () => {
     ]);
   });
 
+  it("sin LLM_BASE_URL usa el endpoint compatible de Google (misma clave que el chat)", async () => {
+    vi.stubEnv("LLM_API_KEY", "gemini-key");
+    vi.stubEnv("LLM_BASE_URL", "");
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: RequestInfo | URL) => {
+        calls.push(String(url));
+        return okJson({ data: [{ index: 0, embedding: [1, 2] }] });
+      }),
+    );
+    await embedTexts(["hola"]);
+    expect(calls[0]).toBe("https://generativelanguage.googleapis.com/v1beta/openai/embeddings");
+  });
+
   it("compat fallido en host de Google cae al endpoint nativo", async () => {
     vi.stubEnv("LLM_API_KEY", "gemini-key");
     vi.stubEnv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");

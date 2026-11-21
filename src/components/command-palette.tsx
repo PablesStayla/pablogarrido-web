@@ -151,7 +151,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
                         data-index={index}
                         onMouseEnter={() => setActive(index)}
                         onClick={() => go(item.href)}
-                        className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${
+                        className={`flex min-h-11 w-full items-center justify-between px-3 py-2 text-left text-sm ${
                           index === active ? "bg-surface text-ink" : "text-muted"
                         }`}
                       >

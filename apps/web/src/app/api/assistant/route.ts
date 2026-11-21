@@ -9,6 +9,7 @@ import { knowledgeBrief } from "@/lib/assistant/knowledge";
 import { type ChatTurn, llmAnswer, llmConfigured } from "@/lib/assistant/llm";
 import { formatRagContext, ragSources, retrieveRagChunks } from "@/lib/assistant/rag";
 import { clientIp, consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
+import { isSameOrigin } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
 
@@ -35,8 +36,7 @@ const json = (status: number, body: unknown) =>
 function perimeter(request: NextRequest): Response | null {
   const ua = request.headers.get("user-agent") ?? "";
   // Mismo origen únicamente: el widget usa rutas relativas.
-  if (request.headers.get("origin") !== request.nextUrl.origin)
-    return json(403, { error: "forbidden" });
+  if (!isSameOrigin(request)) return json(403, { error: "forbidden" });
   if (isBotUserAgent(ua)) return new Response(null, { status: 204 });
   return null;
 }

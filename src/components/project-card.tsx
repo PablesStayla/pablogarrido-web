@@ -9,7 +9,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
   return (
     <article
       data-analytics-project={project.id}
-      className="project-lift group flex h-full flex-col border border-line p-6 hover:border-accent md:p-8"
+      className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8"
     >
       <div className="flex items-baseline justify-between">
         <p className="font-serif text-sm text-muted">{String(index + 1).padStart(2, "0")}</p>
@@ -23,6 +23,12 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
       <h3 className="mt-2 font-serif text-xl leading-snug text-balance">{project.title}</h3>
 
       <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{project.summary}</p>
+
+      {project.outcome ? (
+        <p className="mt-4 border-l-2 border-signal pl-3 text-xs leading-relaxed text-ink">
+          {project.outcome}
+        </p>
+      ) : null}
 
       <ul className="mt-6 flex flex-wrap gap-2">
         {project.tags.map((tag) => (

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CartLink } from "@/components/cart/cart-link";
 import { openCommandPalette } from "@/components/command-palette";
 import { Icon, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -39,16 +40,16 @@ export function SiteHeader({ name }: { name: string }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-bg/90 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-5 md:px-12">
+      <div className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3 sm:flex-nowrap sm:py-0 md:px-12">
         <Link
           href={english ? "/en" : "/"}
           className="font-serif text-xl tracking-tight transition-colors hover:text-accent font-semibold"
         >
           {name}
-          <span className="text-accent">.</span>
+          <span className="brand-dot">.</span>
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-6">
+        <div className="ml-auto flex items-center gap-3 sm:gap-6">
           <nav className="hidden items-center gap-6 text-sm lg:flex font-medium">
             {links.map((link) => {
               const href = english && link.href === "/" ? "/en" : link.href;
@@ -58,7 +59,7 @@ export function SiteHeader({ name }: { name: string }) {
                   key={link.href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`site-nav-link transition-colors hover:text-accent ${
+                  className={`transition-colors hover:text-accent ${
                     active ? "text-accent font-semibold" : "text-muted"
                   }`}
                 >
@@ -73,7 +74,7 @@ export function SiteHeader({ name }: { name: string }) {
               href={english ? "/" : "/en"}
               hrefLang={english ? "es" : "en"}
               aria-label={english ? "ES — cambiar a español" : "EN — switch to English"}
-              className="text-xs font-semibold text-muted hover:text-accent"
+              className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-muted hover:text-accent"
             >
               {english ? "ES" : "EN"}
             </Link>
@@ -82,16 +83,26 @@ export function SiteHeader({ name }: { name: string }) {
               type="button"
               onClick={openCommandPalette}
               aria-label={dict.nav.search}
-              className="flex size-8 items-center justify-center rounded border border-line text-muted transition-colors hover:border-accent hover:text-accent"
+              className="flex size-11 items-center justify-center rounded border border-line text-muted transition-colors hover:border-accent hover:text-accent"
             >
               <Icon path={icons.search} />
             </button>
 
             <ThemeToggle />
 
+            <CartLink />
+
+            <a
+              href="/cv-pablo-garrido.pdf"
+              download
+              className="hidden min-h-11 items-center gap-1.5 rounded-sm border border-line px-3.5 text-xs font-semibold tracking-wider text-ink uppercase transition-colors hover:border-accent hover:text-accent lg:inline-flex"
+            >
+              CV <span aria-hidden="true">↓</span>
+            </a>
+
             <a
               href={english ? "/en#contacto" : "/#contacto"}
-              className="hidden border border-accent bg-accent/5 px-4 py-2 text-xs font-semibold tracking-wider text-accent uppercase transition-all hover:bg-accent hover:text-white lg:inline-flex items-center gap-1 rounded-sm"
+              className="hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
             >
               {dict.nav.contact}
             </a>
@@ -105,7 +116,7 @@ export function SiteHeader({ name }: { name: string }) {
             aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-controls="site-mobile-navigation"
             aria-expanded={mobileMenuOpen}
-            className="flex size-10 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent lg:hidden"
+            className="flex size-11 items-center justify-center border border-line text-muted transition-colors hover:border-accent hover:text-accent lg:hidden"
           >
             <Icon path={icons.menu} />
           </button>
@@ -133,6 +144,14 @@ export function SiteHeader({ name }: { name: string }) {
               </Link>
             );
           })}
+          <a
+            className="mobile-nav-link"
+            href="/cv-pablo-garrido.pdf"
+            download
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            {dict.hero.downloadCta} <span aria-hidden="true">↓</span>
+          </a>
           <a
             className="mobile-nav-link mobile-nav-contact"
             href={english ? "/en#contacto" : "/#contacto"}

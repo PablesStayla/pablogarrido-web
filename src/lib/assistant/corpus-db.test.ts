@@ -27,6 +27,7 @@ function dbRows(): CorpusRows {
         company: "ACME SA",
         highlights: ["uno"],
         sortOrder: 0,
+        deletedAt: null,
       },
     ],
     projects: [
@@ -36,8 +37,12 @@ function dbRows(): CorpusRows {
         category: "Cat",
         year: "2026",
         summary: "Resumen del proyecto DB",
+        outcome: "",
         tags: ["x"],
         featured: false,
+        status: "published",
+        publishAt: null,
+        deletedAt: null,
         sortOrder: 0,
         createdAt: NOW,
         updatedAt: NOW,
@@ -86,6 +91,8 @@ describe("corpus-db (mapper puro rows → chunks)", () => {
           landingMd: "",
           priceClp: 1,
           status: "draft",
+          publishAt: null,
+          deletedAt: null,
           sortOrder: 0,
           createdAt: NOW,
           updatedAt: NOW,
@@ -110,6 +117,8 @@ describe("corpus-db (mapper puro rows → chunks)", () => {
           landingMd: "",
           priceClp: 1000,
           status: "published",
+          publishAt: null,
+          deletedAt: null,
           sortOrder: 0,
           createdAt: NOW,
           updatedAt: NOW,
@@ -155,6 +164,24 @@ describe("corpus-db (mapper puro rows → chunks)", () => {
     expect(joined).toContain("db@example.com");
     expect(joined).toContain("Sobre mí DB");
     expect(joined).toContain("Disponibilidad DB");
+  });
+
+  it("excluye proyectos en papelera, borradores y programados a futuro", () => {
+    const base = dbRows().projects[0];
+    const chunks = mapRowsToCorpus({
+      ...EMPTY,
+      projects: [
+        { ...base, id: 1, title: "Público", deletedAt: null },
+        { ...base, id: 2, title: "Papelera", deletedAt: new Date() },
+        { ...base, id: 3, title: "Borrador", status: "draft" },
+        { ...base, id: 4, title: "Programado", publishAt: new Date(Date.now() + 86_400_000) },
+      ],
+    });
+    const titles = chunks.filter((c) => c.kind === "proyecto").map((c) => c.title);
+    expect(titles).toContain("Público");
+    expect(titles).not.toContain("Papelera");
+    expect(titles).not.toContain("Borrador");
+    expect(titles).not.toContain("Programado");
   });
 
   it("ningún chunk duplica (kind, locator, title)", () => {

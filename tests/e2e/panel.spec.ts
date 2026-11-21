@@ -5,7 +5,7 @@ test.describe("Panel: CRUD de proyectos", () => {
   const suffix = Date.now();
   const title = `Proyecto E2E ${suffix}`;
 
-  test("crear → ver en panel, portada y portafolio → eliminar con confirmación", async ({
+  test("crear → ver en panel, portada y portafolio → enviar a papelera con confirmación", async ({
     page,
   }) => {
     await login(page);
@@ -47,8 +47,11 @@ test.describe("Panel: CRUD de proyectos", () => {
       .locator("article", { has: page.getByRole("heading", { name: title }) })
       .getByRole("button", { name: "Eliminar" })
       .click();
-    await page.waitForURL("**/admin/proyectos?deleted=1");
+    await page.waitForURL("**/admin/proyectos?trashed=1");
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+
+    await appReady(page, "/admin/papelera");
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
     // 6) ya no aparece en la portada
     await appReady(page, "/");
