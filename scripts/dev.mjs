@@ -18,10 +18,10 @@ const webDir = resolve(root, "apps", "web");
 
 // Buscar el binario de next en node_modules (raíz del monorepo o apps/web)
 const candidates = [
-  resolve(root, "node_modules", ".bin", "next"),
-  resolve(webDir, "node_modules", ".bin", "next"),
   resolve(root, "node_modules", "next", "dist", "bin", "next"),
   resolve(webDir, "node_modules", "next", "dist", "bin", "next"),
+  resolve(root, "node_modules", ".bin", "next"),
+  resolve(webDir, "node_modules", ".bin", "next"),
 ];
 const nextBin = candidates.find(existsSync);
 if (!nextBin) {

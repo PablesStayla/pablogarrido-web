@@ -15,12 +15,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 
 function runNext(appDir, ...args) {
-  // Buscar next en root/node_modules o en el propio app/node_modules
+  // Priorizar el punto de entrada JS directo para compatibilidad cross-platform con Node.exe
   const candidates = [
-    resolve(root, "node_modules", ".bin", "next"),
-    resolve(appDir, "node_modules", ".bin", "next"),
     resolve(root, "node_modules", "next", "dist", "bin", "next"),
     resolve(appDir, "node_modules", "next", "dist", "bin", "next"),
+    resolve(root, "node_modules", ".bin", "next"),
+    resolve(appDir, "node_modules", ".bin", "next"),
   ];
   const nextBin = candidates.find(existsSync);
   if (!nextBin) {
