@@ -22,6 +22,44 @@ export const en: Dictionary = {
     location: "Concepción, Chile — Available for relocation within Chile",
     portraitAlt: "Pablo Garrido, Metallurgical Engineer",
   },
+  specialties: {
+    eyebrow: "02 / Technical Specialties",
+    heading: { lines: ["Core domains and", "applied"], accent: "engineering." },
+    intro:
+      "Bridging metallurgical fundamentals, computational fluid dynamics and high-standard software engineering.",
+    items: [
+      {
+        title: "Hydrometallurgy & Processes",
+        description:
+          "Leaching, agglomeration, wetting and experimental characterization of oxidized copper ores.",
+      },
+      {
+        title: "CFD Simulation",
+        description:
+          "OpenFOAM and ANSYS Fluent: geometry, boundary conditions, polyhedral meshing and convergence.",
+      },
+      {
+        title: "Software & Applied AI",
+        description:
+          "Engineering systems in TypeScript and Python, service integration and MCP servers for LLMs.",
+      },
+      {
+        title: "Data & Automation",
+        description:
+          "Python/pandas, R, SQL, Excel/VBA, Power BI and Tableau for reproducible operational reporting.",
+      },
+      {
+        title: "Process Simulation",
+        description:
+          "Foundational METSIM and HSC Chemistry thermodynamic modeling for mass and energy balances.",
+      },
+      {
+        title: "Projects & Research",
+        description:
+          "Experimental design, technical reporting and communication across industrial and academic teams.",
+      },
+    ],
+  },
   about: {
     eyebrow: "01 / The approach",
     anchor: "about",

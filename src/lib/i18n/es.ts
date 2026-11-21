@@ -60,6 +60,12 @@ export type Dictionary = {
     location: string;
     portraitAlt: string;
   };
+  specialties: {
+    eyebrow: string;
+    heading: Headline;
+    intro: string;
+    items: Array<{ title: string; description: string }>;
+  };
   about: AboutSection;
   projects: {
     eyebrow: string;
@@ -132,6 +138,44 @@ export const es: Dictionary = {
     downloadCta: "Descargar CV",
     location: "Concepción, Chile — Movilidad nacional",
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
+  },
+  specialties: {
+    eyebrow: "02 / Especialidades técnicas",
+    heading: { lines: ["Áreas de dominio e", "ingeniería"], accent: "aplicada." },
+    intro:
+      "Integración de fundamentos metalúrgicos, modelamiento computacional y desarrollo de software técnico de alto nivel.",
+    items: [
+      {
+        title: "Hidrometalurgia y procesos",
+        description:
+          "Lixiviación, aglomeración, humectación y caracterización experimental de minerales oxidados de cobre.",
+      },
+      {
+        title: "Simulación CFD",
+        description:
+          "OpenFOAM y ANSYS Fluent: geometría, mallado poliédrico, condiciones de borde y convergencia.",
+      },
+      {
+        title: "Software e IA aplicada",
+        description:
+          "Desarrollo con TypeScript y Python, integración de servicios y servidores MCP para modelos de lenguaje.",
+      },
+      {
+        title: "Datos y automatización",
+        description:
+          "Python/pandas, R, SQL, Excel/VBA, Power BI y Tableau para reportabilidad reproducible.",
+      },
+      {
+        title: "Simulación de procesos",
+        description:
+          "Formación en METSIM y herramientas termodinámicas HSC Chemistry para balance de materia y energía.",
+      },
+      {
+        title: "Proyectos e investigación",
+        description:
+          "Planificación experimental, documentación técnica y comunicación entre equipos industriales y académicos.",
+      },
+    ],
   },
   about: {
     eyebrow: "01 / Mi historia",
