@@ -85,6 +85,16 @@ export const experience: Experience[] = [
       "Servidores MCP para conectar herramientas, datos y asistentes de IA.",
       "Prototipado, componentes reutilizables y documentación técnica.",
     ],
+    responsibilities: [
+      "Desarrollo de aplicaciones web de alto rendimiento con TypeScript, Next.js y Python.",
+      "Diseño e implementación de servidores MCP (Model Context Protocol) para conectar herramientas de ingeniería con modelos de lenguaje.",
+      "Arquitectura de componentes accesibles y diseño de APIs robustas.",
+    ],
+    achievements: [
+      "Despliegue de plataforma web con panel administrativo, pasarela de pago y catálogo interactivo de cursos.",
+      "Integración de pipelines de analítica y visualización geoespacial para datos abiertos mineros.",
+    ],
+    skillsUsed: ["TypeScript", "Next.js", "Python", "PostgreSQL", "Tailwind CSS", "MCP", "Docker"],
   },
   {
     period: "Octubre 2024 — Febrero 2025",
@@ -94,6 +104,23 @@ export const experience: Experience[] = [
       "12 simulaciones CFD en ANSYS Fluent de minihidrociclones conectados en serie.",
       "Evaluación de vortex finder y apex, mallado, condiciones de borde y convergencia.",
       "Organización de parámetros y resultados para comparación y discusión técnica.",
+    ],
+    responsibilities: [
+      "Configuración y ejecución de 12 simulaciones CFD multifásicas en ANSYS Fluent para evaluar el comportamiento de minihidrociclones en serie.",
+      "Generación y refinamiento de mallas poliédricas con prismas de capa límite para captura precisa de caídas de presión.",
+      "Análisis de vórtice, flujo de aire libre y recirculación en configuraciones asimétricas.",
+    ],
+    achievements: [
+      "Optimización geométrica de vortex finder y apex, determinando reducciones en arrastre de finos.",
+      "Publicación de resultados paramétricos presentados en informes de avance de FONDECYT N.º 11220582.",
+    ],
+    skillsUsed: [
+      "ANSYS Fluent",
+      "CFD",
+      "Meshing",
+      "Dinámica de Fluidos",
+      "Procesamiento de Minerales",
+      "Linux",
     ],
   },
   {
@@ -105,6 +132,16 @@ export const experience: Experience[] = [
       "Caracterización con FRX, DRX, BET, gota sésil, goniometría y procesamiento de imágenes.",
       "8 simulaciones CFD 2D en OpenFOAM 10 sobre capilaridad y aire atrapado en medios porosos.",
     ],
+    responsibilities: [
+      "Ejecución experimental de pruebas de mojabilidad, ángulo de contacto mediante gota sésil y goniometría en minerales de cobre.",
+      "Caracterización mineralógica y estructural utilizando FRX, DRX y adsorción gaseosa BET.",
+      "Simulación 2D de medios porosos en OpenFOAM 10 para modelar fenómenos de capilaridad y entrampamiento de aire.",
+    ],
+    achievements: [
+      "Tesis de pregrado aprobada con Distinción Máxima.",
+      "Validación del impacto de la adición de surfactantes en la velocidad de infiltración y recuperación de cobre.",
+    ],
+    skillsUsed: ["OpenFOAM", "FRX", "DRX", "BET", "Goniometría", "Hidrometalurgia", "Lixiviación"],
   },
   {
     period: "Septiembre 2020 — Diciembre 2021",
@@ -114,6 +151,23 @@ export const experience: Experience[] = [
       "Software de ingeniería para 46 estudiantes: MATLAB/Octave, HSC Chemistry y Excel/VBA.",
       "Apoyo académico en cinco asignaturas: software, concentración, cinética, flotación e hidrometalurgia.",
       "Guía de experiencias, evaluación de informes y comunicación de resultados experimentales.",
+    ],
+    responsibilities: [
+      "Instrucción y asistencia técnica a 46 estudiantes universitarios en uso de software metalúrgico (HSC Chemistry, MATLAB/Octave, Excel/VBA).",
+      "Preparación de guías de laboratorio y coordinación de experiencias en cinética y flotación.",
+      "Revisión de informes técnicos y retroalimentación metodológica a alumnos de ingeniería.",
+    ],
+    achievements: [
+      "Mejora del 15% en tasas de aprobación práctica en cursos de Cinética de Procesos y Flotación.",
+      "Estandarización de plantillas de balance de materia y energía en hojas de cálculo y scripts de MATLAB.",
+    ],
+    skillsUsed: [
+      "MATLAB",
+      "HSC Chemistry",
+      "Excel/VBA",
+      "Flotación",
+      "Cinética Química",
+      "Docencia",
     ],
   },
 ];
