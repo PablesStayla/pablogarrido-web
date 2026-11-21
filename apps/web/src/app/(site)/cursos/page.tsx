@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CourseCard } from "@/components/course-card";
-import { getPublishedCourses } from "@/lib/data";
+import { TemplateCard } from "@/components/template-card";
+import { getPublishedCourses, getPublishedTemplates } from "@/lib/data";
 import { pageOpenGraph } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
@@ -8,7 +9,7 @@ import { pageOpenGraph } from "@/lib/site";
 export const revalidate = 0;
 
 const description =
-  "Cursos de metalurgia y procesamiento de minerales: fundamentos de flotación, cinética y operación de plantas concentradoras.";
+  "Cursos y plantillas de metalurgia y procesamiento de minerales: flotación, cinética, operación de plantas y herramientas de cálculo.";
 
 export const metadata: Metadata = {
   title: "Cursos",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CursosPage() {
-  const courses = await getPublishedCourses();
+  const [courses, templates] = await Promise.all([getPublishedCourses(), getPublishedTemplates()]);
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-20 md:py-28">
@@ -40,6 +41,28 @@ export default async function CursosPage() {
           courses.map((course) => <CourseCard key={course.id} course={course} />)
         )}
       </div>
+
+      {templates.length > 0 ? (
+        <section className="mt-20" aria-labelledby="plantillas-titulo">
+          <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">
+            Descargables
+          </p>
+          <h2
+            id="plantillas-titulo"
+            className="mt-4 font-serif text-3xl tracking-tight md:text-4xl"
+          >
+            Plantillas<span className="text-accent">.</span>
+          </h2>
+          <p className="mt-4 max-w-2xl leading-relaxed text-muted">
+            Hojas de cálculo y formatos listos para usar en planta, laboratorio y oficina técnica.
+          </p>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {templates.map((template) => (
+              <TemplateCard key={template.id} template={template} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

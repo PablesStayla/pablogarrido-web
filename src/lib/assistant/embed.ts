@@ -11,6 +11,9 @@
  * y la ruta decide (el sitio nunca se rompe: cae a recuperación local).
  */
 const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
+// Mismo endpoint por defecto que el chat (llm.ts): una sola LLM_API_KEY de
+// Google AI Studio habilita chat + embeddings sin configurar nada más.
+const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 const OUTPUT_DIMENSIONS = 768;
 
 export function embeddingsConfigured(): boolean {
@@ -24,7 +27,7 @@ export function embeddingModel(): string {
 type TaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 
 function endpointBase(): string {
-  return (process.env.LLM_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+  return (process.env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
 }
 
 function googleNativeBase(): string | null {
@@ -88,6 +91,7 @@ async function embedViaGoogleNative(texts: string[], taskType: TaskType): Promis
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.LLM_API_KEY}`,
+        "x-goog-api-key": process.env.LLM_API_KEY ?? "",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

@@ -146,38 +146,66 @@ const LIMITACIONES = [
   "En corridas reanudadas el diff es acumulativo (incluye el trabajo previo del mismo clon).",
 ];
 
+function dato(valor) {
+  return valor ?? SIN_DATO;
+}
+
+function tareaDe(primera) {
+  return dato(primera?.task_id);
+}
+
+function baseDe(baseline, primera) {
+  if (baseline) return baseline.base_commit;
+  return dato(primera?.base_commit);
+}
+
+function agenteDe(primera) {
+  const agente = primera?.agente ?? {};
+  return { tool: dato(agente.tool), model: dato(agente.model), version: dato(agente.version) };
+}
+
+function lineaBaseline(baseline) {
+  return baseline
+    ? `- Baseline sobre la base pristine: gates ${resumenGates(baseline.gates)}`
+    : "- Baseline: sin registrar";
+}
+
+function tablaBaselineSeccion(baseline) {
+  return baseline ? tablaBaseline(baseline) : ["Sin baseline registrado."];
+}
+
+function conDatos(corridas, render, vacio) {
+  return corridas.length > 0 ? render(corridas) : [vacio];
+}
+
 /** Informe completo en Markdown; pura: no toca el disco. */
 export function buildInforme({ experimento, baseline = null, corridas = [] }) {
   const primera = corridas[0] ?? null;
-  const tarea = primera?.task_id ?? SIN_DATO;
-  const base = baseline?.base_commit ?? primera?.base_commit ?? SIN_DATO;
-  const version = primera?.agente.version ?? SIN_DATO;
+  const agente = agenteDe(primera);
   const lineas = [
     `# Informe del experimento \`${experimento}\``,
     "",
-    `- Tarea: ${tarea}`,
-    `- Base: \`${base}\``,
-    `- Agente: \`${primera?.agente.tool ?? SIN_DATO}\` ${version} · modelo \`${primera?.agente.model ?? SIN_DATO}\``,
+    `- Tarea: ${tareaDe(primera)}`,
+    `- Base: \`${baseDe(baseline, primera)}\``,
+    `- Agente: \`${agente.tool}\` ${agente.version} · modelo \`${agente.model}\``,
     `- Corridas registradas: ${corridas.length}`,
-    baseline
-      ? `- Baseline sobre la base pristine: gates ${resumenGates(baseline.gates)}`
-      : "- Baseline: sin registrar",
+    lineaBaseline(baseline),
     "",
     "## Resultados por corrida",
     "",
-    ...(corridas.length > 0 ? tablaCorridas(corridas) : ["Sin corridas registradas todavía."]),
+    ...conDatos(corridas, tablaCorridas, "Sin corridas registradas todavía."),
     "",
     "## Baseline (sin agente)",
     "",
-    ...(baseline ? tablaBaseline(baseline) : ["Sin baseline registrado."]),
+    ...tablaBaselineSeccion(baseline),
     "",
     "## Narrativa",
     "",
-    ...(corridas.length > 0 ? seccionNarrativa(corridas) : ["—"]),
+    ...conDatos(corridas, seccionNarrativa, "—"),
     "",
     "## Comparación entre corridas",
     "",
-    ...(corridas.length > 0 ? seccionComparacion(corridas) : ["—"]),
+    ...conDatos(corridas, seccionComparacion, "—"),
     "",
     "## Limitaciones",
     "",
@@ -195,6 +223,66 @@ function leerJson(archivo) {
   }
 }
 
+/** Nombres de experimento con resultados, o solo el pedido (debe existir). */
+function nombresDe(resultadosDir, experimento) {
+  if (experimento) {
+    if (!fs.existsSync(path.join(resultadosDir, experimento))) {
+      throw new Error(`no existe evals/results/${experimento}`);
+    }
+    return [experimento];
+  }
+  return fs
+    .readdirSync(resultadosDir, { withFileTypes: true })
+    .filter((entrada) => entrada.isDirectory())
+    .map((entrada) => entrada.name)
+    .sort();
+}
+
+function baselineDe(dir) {
+  const archivo = path.join(dir, "baseline.json");
+  if (!fs.existsSync(archivo)) return null;
+  return BaselineSchema.parse(leerJson(archivo));
+}
+
+function corridaDe(dir, nombre, entrada) {
+  const archivo = path.join(dir, entrada.name, "result.json");
+  if (!fs.existsSync(archivo)) return null;
+  const resultado = ResultadoSchema.parse(leerJson(archivo));
+  if (resultado.experimento !== nombre) {
+    throw new Error(
+      `${archivo} declara experimento "${resultado.experimento}" pero vive en "${nombre}"`,
+    );
+  }
+  return resultado;
+}
+
+function corridasDe(dir, nombre) {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entrada) => entrada.isDirectory() && /^run-\d+$/.test(entrada.name))
+    .map((entrada) => corridaDe(dir, nombre, entrada))
+    .filter((resultado) => resultado !== null)
+    .sort((a, b) => a.run - b.run);
+}
+
+function escribirInforme(root, nombre, baseline, corridas) {
+  const informe = buildInforme({ experimento: nombre, baseline, corridas });
+  const reportsDir = path.join(root, "evals", "reports");
+  fs.mkdirSync(reportsDir, { recursive: true });
+  const destino = path.join(reportsDir, `${nombre}.md`);
+  fs.writeFileSync(destino, informe, "utf8");
+  return destino;
+}
+
+/** Ruta del informe escrito, o `null` si el experimento no tiene evidencia. */
+function informeDe(root, resultadosDir, nombre) {
+  const dir = path.join(resultadosDir, nombre);
+  const baseline = baselineDe(dir);
+  const corridas = corridasDe(dir, nombre);
+  if (!baseline && corridas.length === 0) return null;
+  return escribirInforme(root, nombre, baseline, corridas);
+}
+
 /**
  * Genera `evals/reports/<experimento>.md` por cada experimento con evidencia
  * (baseline o corridas). Sin `experimento`, recorre todos. Devuelve las rutas
@@ -203,49 +291,10 @@ function leerJson(archivo) {
 export function generarInformes({ root, experimento = null }) {
   const resultadosDir = path.join(root, "evals", "results");
   if (!fs.existsSync(resultadosDir)) return [];
-  let nombres;
-  if (experimento) {
-    if (!fs.existsSync(path.join(resultadosDir, experimento))) {
-      throw new Error(`no existe evals/results/${experimento}`);
-    }
-    nombres = [experimento];
-  } else {
-    nombres = fs
-      .readdirSync(resultadosDir, { withFileTypes: true })
-      .filter((entrada) => entrada.isDirectory())
-      .map((entrada) => entrada.name)
-      .sort();
-  }
   const escritos = [];
-  for (const nombre of nombres) {
-    const dir = path.join(resultadosDir, nombre);
-    const archivoBaseline = path.join(dir, "baseline.json");
-    const baseline = fs.existsSync(archivoBaseline)
-      ? BaselineSchema.parse(leerJson(archivoBaseline))
-      : null;
-    const corridas = fs
-      .readdirSync(dir, { withFileTypes: true })
-      .filter((entrada) => entrada.isDirectory() && /^run-\d+$/.test(entrada.name))
-      .map((entrada) => {
-        const archivo = path.join(dir, entrada.name, "result.json");
-        if (!fs.existsSync(archivo)) return null;
-        const resultado = ResultadoSchema.parse(leerJson(archivo));
-        if (resultado.experimento !== nombre) {
-          throw new Error(
-            `${archivo} declara experimento "${resultado.experimento}" pero vive en "${nombre}"`,
-          );
-        }
-        return resultado;
-      })
-      .filter((resultado) => resultado !== null)
-      .sort((a, b) => a.run - b.run);
-    if (!baseline && corridas.length === 0) continue;
-    const informe = buildInforme({ experimento: nombre, baseline, corridas });
-    const reportsDir = path.join(root, "evals", "reports");
-    fs.mkdirSync(reportsDir, { recursive: true });
-    const destino = path.join(reportsDir, `${nombre}.md`);
-    fs.writeFileSync(destino, informe, "utf8");
-    escritos.push(destino);
+  for (const nombre of nombresDe(resultadosDir, experimento)) {
+    const destino = informeDe(root, resultadosDir, nombre);
+    if (destino) escritos.push(destino);
   }
   return escritos;
 }

@@ -36,33 +36,37 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 <!-- BEGIN:docs-sync:env -->
 | Variable | Detalle |
 |---|---|
+| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
+| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
+| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
 | `ADMIN_EMAIL` | Correo administrador inicial; solo el proyecto admin |
 | `ADMIN_PASSWORD` | Contraseña administrador inicial; solo el proyecto admin |
+| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
+| `CONTACT_RATE_LIMIT_PER_HOUR` | Límite por hora de mensajes del formulario de contacto por IP (opcional; entero ≥ 1, defecto 5) |
+| `MP_ACCESS_TOKEN` | Token de acceso de Mercado Pago para Checkout Pro (opcional; sin él la compra en línea queda desactivada) |
+| `MP_WEBHOOK_SECRET` | Clave secreta del webhook de Mercado Pago (opcional; sin ella el webhook responde 503 y las compras quedan pendientes) |
+| `MP_API_BASE` | Base URL de la API de Mercado Pago (opcional; por defecto https://api.mercadopago.com; útil en pruebas) |
+| `MP_SANDBOX` | Redirige el checkout de Mercado Pago a sandbox_init_point con 1 o true (opcional; solo credenciales de prueba, vacío en producción) |
+| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
 | `ADMIN_TOTP_SECRET` | Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera) |
-| `AI_SUGGEST_API_KEY` | Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin) |
-| `AI_SUGGEST_BASE_URL` | Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM) |
-| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-2.5-flash) |
-| `AUTH_SECRET` | Secreto para firmar sesiones del admin; obligatorio en producción |
-| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
 | `CRON_SECRET` | Bearer que Vercel Cron usa para la purga diaria de analítica |
-| `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
-| `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
-| `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
-| `GEMINI_API_KEY` | Clave oficial de Gemini API para el asistente multi-turno (@google/genai, solo servidor) |
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
+| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-3.5-flash) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
-| `LLM_MODEL` | Modelo para el asistente IA (opcional; por defecto gemini-2.5-flash) |
-| `NEXT_PUBLIC_PUBLIC_SITE_URL` | URL pública para enlace desde el panel |
+| `AI_SUGGEST_API_KEY` | Clave del proveedor para el asistente editorial «Mejora IA» (opcional; sin ella, reutiliza LLM_API_KEY; solo admin) |
+| `AI_SUGGEST_BASE_URL` | Base URL OpenAI-compatible solo para Mejora IA (opcional; p. ej. https://integrate.api.nvidia.com/v1 de NVIDIA NIM) |
+| `AI_SUGGEST_MODEL` | Modelo instruct para Mejora IA (opcional; p. ej. meta/llama-3.3-70b-instruct; por defecto LLM_MODEL o gemini-3.5-flash) |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry (opcional). Sin él el SDK no se inicializa y el build no sube sourcemaps |
-| `NEXT_PUBLIC_SITE_URL` | URL del frontend público (sitemap, SEO, canonical) |
-| `RATE_LIMIT_SECRET` | Clave HMAC para rate-limit público; nunca publicar |
 | `SENTRY_AUTH_TOKEN` | Token sólo-build para subir sourcemaps (opcional; con SENTRY_ORG y SENTRY_PROJECT) |
 | `SENTRY_ORG` | Slug de la organización Sentry (opcional; activa subida de sourcemaps junto a las otras dos) |
 | `SENTRY_PROJECT` | Slug del proyecto Sentry (opcional; como SENTRY_ORG) |
-| `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL) |
-| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
+| `CACHE_REVALIDATE_SECRET` | Secreto HMAC compartido admin↔web para POST /api/revalidate (opcional; sin él el web respeta su TTL de 300 s) |
 | `WEB_ORIGIN` | URL pública del sitio que el panel avisa al invalidar caché (opcional; solo admin) |
+| `UPSTASH_REDIS_REST_URL` | Base REST de Upstash Redis para rate-limit externo (opcional; sin ella se usa Postgres) |
+| `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional; par de UPSTASH_REDIS_REST_URL) |
 <!-- END:docs-sync:env -->
 
 En el frontend: `DATABASE_URL`, `DATABASE_SSL_CA`, `ANALYTICS_SECRET`, `RATE_LIMIT_SECRET` y
@@ -167,6 +171,14 @@ El sitio cachea las lecturas públicas con `unstable_cache` (tags `settings`, `p
   ```
 
 - Sin estas variables, todo funciona como antes (TTL 300 s). El webhook **no es autenticación**: solo gatilla expiración de caché pública; no filtra datos ni ejecuta writes.
+
+## Venta de cursos y plantillas (Mercado Pago Checkout Pro)
+
+- Migración: `drizzle/0008_carrito_compras.sql` crea `purchases`, `purchase_items` y `payment_events` (RLS + grants para `pegm_web`/`pegm_admin`).
+- Configuración en **web**: `MP_ACCESS_TOKEN` (credencial de producción o prueba) y `MP_WEBHOOK_SECRET` (clave secreta del webhook). Sin la primera, el carrito avisa que el pago no está configurado; sin la segunda, `POST /api/mp/webhook` responde 503 y las compras quedan pendientes.
+- **Sandbox**: con credenciales de prueba hay que definir `MP_SANDBOX=1` en el proyecto web; el checkout redirige a `sandbox_init_point` en vez de `init_point`. La API devuelve ambos URLs con cualquier credencial, así que el modo no se infiere de la respuesta: en producción `MP_SANDBOX` debe quedar vacío (o `0`). Para probar el webhook en local hace falta un túnel público y `NEXT_PUBLIC_SITE_URL` apuntando a él, porque Mercado Pago no alcanza `localhost`.
+- En el panel de Mercado Pago → Webhooks: URL `https://<tu-dominio>/api/mp/webhook`, evento **Pagos**. La firma `x-signature` se valida con HMAC-SHA256 y ventana anti-replay de 5 minutos; el estado del pago siempre se consulta a la API, nunca se confía en el cuerpo de la notificación.
+- Los precios se recalculan en el servidor desde la base de datos; el navegador solo envía `{ type, id }`. La compra se confirma de forma idempotente y las pendientes se pueden reintentar desde `/admin/ventas`.
 
 ## Rate-limit con Upstash Redis (opcional, enterprise)
 

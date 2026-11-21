@@ -1,7 +1,4 @@
-/** Postgres integration test fixture: creates a unique isolated schema.
- * Aplica 0000 (esquema base) + 0004 (FK lessons→courses) + 0005
- * (ai_suggestions): todas son DDL vanilla. 0001–0003 asumen roles/policies
- * de Supabase y se excluyen a propósito. */
+// Las migraciones 0001–0003 requieren roles de Supabase y se excluyen del esquema aislado.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,11 +34,19 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
     const base = readFileSync(path.join(root, "0000_supabase_postgres.sql"), "utf8");
     const fkSource = readFileSync(path.join(root, "0004_lessons_course_fk.sql"), "utf8");
     const aiSource = readFileSync(path.join(root, "0005_ai_suggestions.sql"), "utf8");
+    const outcomeSource = readFileSync(path.join(root, "0006_project_outcome.sql"), "utf8");
+    const trashSource = readFileSync(path.join(root, "0007_papelera_y_programacion.sql"), "utf8");
     const PUBLIC_REF = '"public"."courses"';
     if (!fkSource.includes(PUBLIC_REF)) {
       throw new Error(`0004 no contiene ${PUBLIC_REF}; ajustar el fixture test-db.ts`);
     }
-    const sources = [base, fkSource.replaceAll(PUBLIC_REF, '"courses"'), aiSource];
+    const sources = [
+      base,
+      fkSource.replaceAll(PUBLIC_REF, '"courses"'),
+      aiSource,
+      outcomeSource,
+      trashSource,
+    ];
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

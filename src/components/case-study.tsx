@@ -1,30 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { PrintButton } from "@/components/print-button";
-import { PrintDocumentShell } from "@/components/print-document-chrome";
-import { buildCasePrintMeta } from "@/lib/print-meta";
 
 export type CaseStudyAnchor = { id: string; label: string };
-
-export function CaseStudyDocument({
-  number,
-  category,
-  title,
-  children,
-}: {
-  number: string;
-  category: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <article className="case-page">
-      <PrintDocumentShell meta={buildCasePrintMeta({ number, category, title })}>
-        {children}
-      </PrintDocumentShell>
-    </article>
-  );
-}
 
 type HeaderProps = {
   number: string;
@@ -67,7 +44,7 @@ export function CaseStudyHeader({
             </p>
             <h1>
               {title}
-              <span className="copper-dot">.</span>
+              <span className="brand-dot">.</span>
             </h1>
             <p className="case-lead">{lead}</p>
             <div className="case-hero-actions">
@@ -77,11 +54,6 @@ export function CaseStudyHeader({
               <Link className="case-cta-secondary" href="/cv">
                 Ver trayectoria <span aria-hidden="true">↗</span>
               </Link>
-              <PrintButton
-                label="Imprimir"
-                ariaLabel="Imprimir caso de estudio"
-                className="case-cta-secondary case-cta-print"
-              />
             </div>
           </div>
           <aside className="case-hero-facts" aria-label="Ficha del proyecto">

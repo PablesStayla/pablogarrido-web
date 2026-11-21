@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ConfirmButton } from "@/components/admin/confirm-button";
+import { ListToolbar } from "@/components/admin/list-toolbar";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { errorText, Field, Flash, PageHeader } from "@/components/admin/ui";
+import { Field, PageHeader } from "@/components/admin/ui";
 import {
   deleteCertification,
   deleteEducation,
@@ -71,12 +72,12 @@ function Row({
 export default async function AdminEducationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   await requireAdminPage();
-  const params = await searchParams;
+  const query = (await searchParams).q ?? "";
   const [education, certifications, languages] = await Promise.all([
-    adminAllEducation(),
+    adminAllEducation({ query }),
     adminAllCertifications(),
     adminAllLanguages(),
   ]);
@@ -84,10 +85,11 @@ export default async function AdminEducationPage({
   return (
     <>
       <PageHeader title="Formación" description="Educación, certificaciones e idiomas del CV." />
-      <Flash
-        saved={"saved" in params}
-        deleted={"deleted" in params}
-        error={errorText(params.error)}
+
+      <ListToolbar
+        query={query}
+        placeholder="Buscar en educación por título, institución o nota…"
+        clearHref="/admin/educacion"
       />
 
       <div className="space-y-10">

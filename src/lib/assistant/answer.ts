@@ -2,16 +2,7 @@
  * Recuperación local sin LLM: responde desde el contenido real del sitio.
  * Determinista y testeable; el LLM solo se usa si hay clave configurada.
  */
-import {
-  about,
-  certifications,
-  experience,
-  projects,
-  seedCourses,
-  site,
-  skills,
-  specialities,
-} from "@/lib/content";
+import { experience, projects, site, skills, specialities } from "@/lib/content";
 
 type Entry = { keys: string[]; es: string; en: string };
 
@@ -104,33 +95,7 @@ function tokens(text: string): string[] {
     .map(stem);
 }
 
-const publishedCourses = seedCourses.filter((course) => course.status === "published");
-
 const entries: Entry[] = [
-  {
-    keys: ["hola", "buenas", "saludo", "ayuda", "hello", "hi", "hey", "help"],
-    es: `¡Hola! Soy el asistente del portafolio de ${site.name} (${site.title}). Puedo responder sobre su experiencia en CODELCO y UdeC (FONDECYT), proyectos CFD, certificaciones, cursos, su CV o conceptos metalúrgicos como flotación, balances de masa y diagramas Eh–pH.`,
-    en: `Hi! I'm ${site.name}'s portfolio assistant (${site.title}). Ask me about his experience at CODELCO and UdeC (FONDECYT), CFD projects, certifications, courses, his CV, or metallurgical concepts like flotation, mass balances, and Eh–pH diagrams.`,
-  },
-  {
-    keys: [
-      "quien es pablo",
-      "who is pablo",
-      "quien",
-      "historia",
-      "biografia",
-      "impulsa",
-      "profesionalmente",
-      "perfil",
-      "resumen",
-      "background",
-      "drives",
-      "professionally",
-      "story",
-    ],
-    es: `${site.name} es ${site.title} (Universidad de Concepción, Distinción Máxima) y estudiante de Magíster en Ingeniería Metalúrgica. ${about.paragraphs[2]} Ubicación: ${site.location}.`,
-    en: `${site.name} is a Metallurgical Engineer (${site.title}, Universidad de Concepción, highest distinction) and MSc candidate in Metallurgical Engineering. He connects experimental metallurgy, CFD simulation, data analytics, and software to support traceable technical decisions.`,
-  },
   {
     keys: [
       "experiencia",
@@ -138,55 +103,22 @@ const entries: Entry[] = [
       "trayectoria",
       "laboral",
       "empleo",
-      "rol",
-      "roles",
-      "cargo",
       "work",
       "experience",
       "career",
-      "role",
-      "held",
     ],
     es: `Experiencia: ${experience.map((item) => `${item.period}: ${item.role} (${item.company})`).join(" · ")}. Detalle completo en /cv.`,
     en: `Experience: ${experience.map((item) => `${item.period}: ${item.role} (${item.company})`).join(" · ")}. Full detail at /cv (Spanish).`,
   },
   {
-    keys: [
-      "code",
-      "codelco",
-      "memorista",
-      "mojabilidad",
-      "infiltracion",
-      "memoria",
-      "openfoam",
-      "valida",
-      "validacion",
-      "medicion",
-      "mediciones",
-      "gota",
-      "validate",
-    ],
-    es: `CODELCO División Chuquicamata (2022–2023): memoria sobre mojabilidad e infiltración en minerales oxidados del Distrito Norte — caracterización y validación experimental con FRX, DRX, BET, gota sésil y goniometría, integrada con 8 simulaciones CFD 2D en OpenFOAM 10 para capilaridad y aire atrapado.`,
-    en: `CODELCO Chuquicamata (2022–2023): undergraduate thesis on wetting/infiltration in oxidized minerals — experimental validation with XRF, XRD, BET, sessile drop and goniometry, integrated with 8 2D OpenFOAM CFD simulations (capillarity, trapped air).`,
+    keys: ["code", "codelco", "memorista", "mojabilidad", "infiltracion", "memoria"],
+    es: `CODELCO División Chuquicamata (2022–2023): memoria sobre mojabilidad e infiltración en minerales oxidados del Distrito Norte — FRX, DRX, BET, gota sésil y 8 simulaciones CFD 2D en OpenFOAM 10 para capilaridad y aire atrapado.`,
+    en: `CODELCO Chuquicamata (2022–2023): undergraduate thesis on wetting/infiltration in oxidized minerals — XRF, XRD, BET, sessile drop and 8 2D OpenFOAM CFD simulations (capillarity, trapped air).`,
   },
   {
-    keys: [
-      "fondecyt",
-      "fondercyt",
-      "minihidrociclon",
-      "ciclon",
-      "ciclones",
-      "hidrociclones",
-      "fonder",
-      "cfd",
-      "simulacion",
-      "simulaciones",
-      "fluent",
-      "ansys",
-      "simulation",
-    ],
-    es: `FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones CFD en ANSYS Fluent de dos minihidrociclones en serie variando vortex finder y apex, con mallado, condiciones de borde y análisis paramétrico, complementadas con 8 simulaciones en OpenFOAM 10 para CODELCO.`,
-    en: `FONDECYT 11220582 (2024–2025, UdeC): 12 ANSYS Fluent CFD simulations of two series minihydrocyclones varying vortex finder and apex, with meshing, boundary conditions and parametric analysis, plus 8 OpenFOAM 10 simulations for CODELCO.`,
+    keys: ["fondercyt", "minihidrociclon", "ciclon", "ciclones", "hidrociclones", "fonder"],
+    es: `FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones en serie variando vortex finder y apex, con mallado, condiciones de borde y análisis paramétrico.`,
+    en: `FONDECYT 11220582 (2024–2025, UdeC): 12 ANSYS Fluent simulations of two series minihydrocyclones varying vortex finder and apex, with meshing, boundary conditions and parametric analysis.`,
   },
   {
     keys: [
@@ -213,21 +145,7 @@ const entries: Entry[] = [
     en: `Education: MSc in Metallurgical Engineering (in progress, mineral processing; thesis on CFD of two minihydrocyclones, asymmetric second stage). BEng Metallurgical Engineering 2024, highest distinction, Universidad de Concepción.`,
   },
   {
-    keys: [
-      "certificacion",
-      "certificaciones",
-      "certificado",
-      "diploma",
-      "credencial",
-      "certification",
-      "certificate",
-      "hold",
-    ],
-    es: `Certificaciones destacadas (220+ horas): ${certifications.slice(0, 5).join(" · ")}. Lista completa en /cv.`,
-    en: `Highlighted certifications (220+ hours): ${certifications.slice(0, 5).join(" · ")}. Full list at /cv.`,
-  },
-  {
-    keys: ["proyecto", "portafolio", "portfolio", "project", "repositories", "liderado", "led"],
+    keys: ["proyecto", "portafolio", "portfolio", "project", "repositories"],
     es: `Proyectos destacados: ${projects.map((item) => `${item.title} (${item.year})`).join("; ")}. Detalle en /proyectos.`,
     en: `Featured projects: ${projects.map((item) => `${item.title} (${item.year})`).join("; ")}. Details at /proyectos.`,
   },
@@ -242,7 +160,7 @@ const entries: Entry[] = [
     en: specialities.map((item) => `${item.title}: ${item.description}`).join(" · "),
   },
   {
-    keys: ["cv", "curriculum", "descarga", "descargarlo", "download", "pdf"],
+    keys: ["cv", "curriculum", "descarga", "download", "pdf"],
     es: `El CV está en /cv y también en PDF: /cv-pablo-garrido.pdf (clic en «Descargar CV» del hero).`,
     en: `The CV is at /cv (Spanish) and as a PDF at /cv-pablo-garrido.pdf.`,
   },
@@ -256,18 +174,16 @@ const entries: Entry[] = [
       "disponibilidad",
       "disponible",
       "oportunidad",
-      "consultoria",
       "contrat",
       "reclut",
       "buscar trabajo",
       "available",
       "opportunity",
-      "consulting",
       "hiring",
       "relocation",
     ],
-    es: `Disponibilidad: ${site.availability}. Abierto a roles y consultoría en procesos, proyectos, CFD y analítica de datos aplicada.`,
-    en: `Availability: ${site.availability} (in Chile). Open to roles and consulting in processes, projects, CFD and applied data analytics.`,
+    es: `Disponibilidad: ${site.availability}. Abierto a roles de procesos, proyectos, CFD y analítica de datos aplicada.`,
+    en: `Availability: ${site.availability} (in Chile). Open to roles in processes, projects, CFD and applied data analytics.`,
   },
   {
     keys: ["salario", "sueldo", "remuneracion", "pretension", "salary", "pay", "compensation"],
@@ -278,41 +194,6 @@ const entries: Entry[] = [
     keys: ["ingles", "english", "idioma", "language"],
     es: `Idiomas: Español nativo; Inglés B2 estimado con lectura técnica alta.`,
     en: `Languages: Spanish (native); English (estimated B2, strong technical reading).`,
-  },
-  {
-    keys: [
-      "curso",
-      "cursos",
-      "publicado",
-      "leccion",
-      "lecciones",
-      "plantilla",
-      "video",
-      "hd",
-      "course",
-      "published",
-      "lesson",
-      "video",
-    ],
-    es: `En /cursos está publicado «${publishedCourses[0]?.title ?? "Fundamentos de flotación"}»: incluye capítulos interactivos con ecuaciones técnicas, ejercicios prácticos y plantillas de cálculo descargables.`,
-    en: `At /cursos you can find "${publishedCourses[0]?.title ?? "Fundamentos de flotación"}": it features interactive technical lessons, equations, and downloadable calculation templates.`,
-  },
-  {
-    keys: [
-      "laboratorio",
-      "experimento",
-      "experimentos",
-      "intenta",
-      "dato",
-      "datos",
-      "publica",
-      "lab",
-      "experiment",
-      "data",
-      "publish",
-    ],
-    es: `En /laboratorio hay 4 módulos interactivos: cinética de flotación R = R∞(1 − e^(−k·t)), balance de masa a dos productos, diagrama Eh–pH del cobre y telemetría de planta en vivo, además de casos con datos públicos WDI del Banco Mundial en /proyectos.`,
-    en: `At /laboratorio there are 4 interactive modules: flotation kinetics R = R∞(1 − e^(−k·t)), two-product mass balance, copper Eh–pH diagram, and live plant telemetry, plus World Bank WDI open-data case studies at /proyectos.`,
   },
   {
     keys: ["flotacion", "flota", "colector", "espumante", "burbuja", "flotation"],

@@ -1,99 +1,60 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { FieldError } from "@/components/field-error";
+import { useActionState, useEffect, useRef } from "react";
 import { Icon, icons } from "@/components/icons";
 import { type ContactState, sendMessage } from "@/lib/actions/contact";
-import {
-  CONTACT_FIELD_ORDER,
-  type ContactErrors,
-  type ContactField,
-  type ContactValues,
-  firstInvalidField,
-  validateContactField,
-  validateContactForm,
-} from "@/lib/form-validation";
 
 const initial: ContactState = {};
-const initialValues: ContactValues = { name: "", email: "", body: "" };
 
 export function ContactForm() {
   const [state, formAction, pending] = useActionState<ContactState, FormData>(sendMessage, initial);
-  const [values, setValues] = useState<ContactValues>(initialValues);
-  const [touched, setTouched] = useState<Partial<Record<ContactField, boolean>>>({});
-  const [errors, setErrors] = useState<ContactErrors>({});
-  const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [serverErrorDirty, setServerErrorDirty] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const successRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (state.ok) window.dispatchEvent(new Event("pegm-contact-success"));
   }, [state.ok]);
 
+  // Lleva el foco al campo inválido (o al aviso) para que el error no pase inadvertido.
+  useEffect(() => {
+    if (state.ok) {
+      successRef.current?.focus();
+      return;
+    }
+    if (!state.error) return;
+    const fields = { name: nameRef, email: emailRef, body: bodyRef };
+    const target = state.field ? fields[state.field] : errorRef;
+    target.current?.focus();
+  }, [state.ok, state.error, state.field]);
+
   if (state.ok) {
     return (
-      <div className="flex h-full min-h-64 flex-col items-center justify-center border border-line bg-surface p-8 text-center">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        aria-live="polite"
+        className="flex h-full min-h-64 flex-col items-center justify-center border border-line bg-surface p-8 text-center"
+      >
         <span className="flex size-11 items-center justify-center rounded-full border border-accent text-accent">
           <Icon path={icons.check} className="size-5" />
         </span>
         <h3 className="mt-4 font-serif text-xl">¡Mensaje enviado!</h3>
-        <div className="mt-2 max-w-xs text-sm text-muted">
+        <p className="mt-2 max-w-xs text-sm text-muted">
           Gracias por escribirme. Te responderé a la brevedad.
-        </div>
+        </p>
       </div>
     );
   }
 
-  function handleChange(field: ContactField, nextValue: string) {
-    setValues((prev) => ({ ...prev, [field]: nextValue }));
-    setServerErrorDirty(true);
-
-    if (touched[field] || hasSubmitted || errors[field]) {
-      const nextError = validateContactField(field, nextValue);
-      setErrors((prev) => ({ ...prev, [field]: nextError }));
-    }
-  }
-
-  function handleBlur(field: ContactField) {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-    const nextError = validateContactField(field, values[field]);
-    setErrors((prev) => ({ ...prev, [field]: nextError }));
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    const result = validateContactForm(values);
-    if (!result.valid) {
-      event.preventDefault();
-      setHasSubmitted(true);
-      setTouched({ name: true, email: true, body: true });
-      setErrors(result.errors);
-      const firstField = firstInvalidField(CONTACT_FIELD_ORDER, result.errors);
-      if (firstField) {
-        const control = formRef.current?.elements.namedItem(firstField);
-        if (control instanceof HTMLElement) control.focus();
-      }
-      return;
-    }
-
-    setErrors({});
-    setServerErrorDirty(false);
-  }
-
-  const baseField =
-    "w-full border bg-bg px-4 py-3 text-sm text-ink transition-colors placeholder:text-muted focus:border-accent";
-  const fieldClass = (hasError?: string) =>
-    `${baseField} ${hasError ? "border-accent bg-accent/5" : "border-line"}`;
-  const bodyLength = values.body.trim().length;
-  const serverError = !serverErrorDirty ? state.error : undefined;
+  const field =
+    "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-signal";
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      action={formAction}
-      onSubmit={handleSubmit}
-      className="space-y-4 text-ink"
-    >
+    <form action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label
@@ -103,19 +64,16 @@ export function ContactForm() {
             Nombre
           </label>
           <input
+            ref={nameRef}
             id="nombre"
             name="name"
             required
             autoComplete="name"
             placeholder="Tu nombre"
-            value={values.name}
-            onChange={(event) => handleChange("name", event.target.value)}
-            onBlur={() => handleBlur("name")}
-            aria-invalid={errors.name ? "true" : undefined}
-            aria-describedby={errors.name ? "nombre-error" : undefined}
-            className={fieldClass(errors.name)}
+            aria-invalid={state.field === "name" || undefined}
+            aria-describedby={state.field === "name" ? "contacto-error" : undefined}
+            className={field}
           />
-          <FieldError id="nombre-error" message={errors.name} />
         </div>
         <div>
           <label
@@ -125,51 +83,39 @@ export function ContactForm() {
             Correo
           </label>
           <input
+            ref={emailRef}
             id="correo"
             name="email"
             type="email"
             required
             autoComplete="email"
             placeholder="tu@correo.cl"
-            value={values.email}
-            onChange={(event) => handleChange("email", event.target.value)}
-            onBlur={() => handleBlur("email")}
-            aria-invalid={errors.email ? "true" : undefined}
-            aria-describedby={errors.email ? "correo-error" : undefined}
-            className={fieldClass(errors.email)}
+            aria-invalid={state.field === "email" || undefined}
+            aria-describedby={state.field === "email" ? "contacto-error" : undefined}
+            className={field}
           />
-          <FieldError id="correo-error" message={errors.email} />
         </div>
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <label
-            htmlFor="mensaje"
-            className="block text-xs font-medium tracking-wider text-muted uppercase"
-          >
-            Mensaje
-          </label>
-          <span id="mensaje-contador" className="text-xs text-muted tabular-nums">
-            {bodyLength < 10 ? `${bodyLength}/10 mín.` : `${bodyLength}/5000`}
-          </span>
-        </div>
+        <label
+          htmlFor="mensaje"
+          className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
+        >
+          Mensaje
+        </label>
         <textarea
+          ref={bodyRef}
           id="mensaje"
           name="body"
           required
           rows={5}
           minLength={10}
-          maxLength={5000}
           placeholder="Cuéntame sobre tu proyecto o consulta…"
-          value={values.body}
-          onChange={(event) => handleChange("body", event.target.value)}
-          onBlur={() => handleBlur("body")}
-          aria-invalid={errors.body ? "true" : undefined}
-          aria-describedby={errors.body ? "mensaje-error mensaje-contador" : "mensaje-contador"}
-          className={`${fieldClass(errors.body)} resize-y`}
+          aria-invalid={state.field === "body" || undefined}
+          aria-describedby={state.field === "body" ? "contacto-error" : undefined}
+          className={`${field} resize-y`}
         />
-        <FieldError id="mensaje-error" message={errors.body} />
       </div>
 
       {/* Honeypot anti-bots: invisible para humanos */}
@@ -182,13 +128,16 @@ export function ContactForm() {
         className="absolute -left-[9999px] size-0 opacity-0"
       />
 
-      {serverError ? (
-        <div
+      {state.error ? (
+        <p
+          ref={errorRef}
+          id="contacto-error"
           role="alert"
-          className="border border-accent/40 bg-accent/5 px-4 py-3 text-sm text-accent"
+          tabIndex={-1}
+          className="border border-signal/40 bg-signal/5 px-4 py-3 text-sm text-signal"
         >
-          {serverError}
-        </div>
+          {state.error}
+        </p>
       ) : null}
 
       <button

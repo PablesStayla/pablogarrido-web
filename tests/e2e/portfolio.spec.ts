@@ -48,6 +48,15 @@ test("el buscador se cierra con Escape y con Ctrl+K, y enfoca el campo", async (
   await expect(dialog).not.toBeVisible();
 });
 
+test("los proyectos destacados enlazan a su ficha y muestran evidencia", async ({ page }) => {
+  await appReady(page, "/");
+  const card = page.locator(".selected-project h3 a").first();
+  await expect(card).toHaveAttribute("href", /^\/proyectos#/);
+  await expect(page.locator(".project-outcome").first()).toBeVisible();
+  await card.click();
+  await expect(page).toHaveURL(/\/proyectos#.+/);
+});
+
 test("la portada presenta Mi historia y permite leer la biografía completa", async ({ page }) => {
   await appReady(page, "/");
   const storyLink = page.getByRole("link", { name: "Leer mi historia" });

@@ -5,7 +5,7 @@ import { FRAUNCES_600 } from "./og-font";
 /**
  * Imagen Open Graph del sitio (1200×630), generada dinámicamente desde los
  * ajustes de la base de datos con la misma identidad visual del sitio:
- * navy carbón, serif Fraunces y acento champagne «Midnight Executive».
+ * papel cálido, serif Fraunces y acento azul real.
  *
  * - Se genera bajo demanda: la web y el panel son despliegues separados.
  * - Evita conexiones a PostgreSQL durante el build de Vercel.
@@ -27,19 +27,19 @@ export default async function Image() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#0d1d36",
+        backgroundColor: "#fbf9f5",
         padding: "72px 80px",
-        backgroundImage: "linear-gradient(135deg, rgba(28,86,174,0.28) 0%, rgba(28,86,174,0) 52%)",
+        backgroundImage: "linear-gradient(135deg, rgba(36,80,159,0.06) 0%, rgba(36,80,159,0) 45%)",
       }}
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#ef5b55" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#24509f" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#ef5b55",
+            color: "#24509f",
             textTransform: "uppercase",
           }}
         >
@@ -54,14 +54,14 @@ export default async function Image() {
             display: "flex",
             fontFamily: "Fraunces",
             fontSize: 106,
-            color: "#f7f9fc",
+            color: "#181c24",
             lineHeight: 1,
           }}
         >
           {settings.name}
-          <span style={{ color: "#ef5b55" }}>.</span>
+          <span style={{ color: "#b02f36" }}>.</span>
         </div>
-        <div style={{ fontSize: 30, color: "#a6b6cf", lineHeight: 1.4, maxWidth: 900 }}>
+        <div style={{ fontSize: 30, color: "#656b76", lineHeight: 1.4, maxWidth: 900 }}>
           {settings.tagline.slice(0, 150) + (settings.tagline.length > 150 ? "…" : "")}
         </div>
       </div>
@@ -72,10 +72,10 @@ export default async function Image() {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTop: "1px solid #213b66",
+          borderTop: "1px solid #e6e1d7",
           paddingTop: 28,
           fontSize: 25,
-          color: "#a6b6cf",
+          color: "#656b76",
         }}
       >
         <div style={{ display: "flex", gap: 32 }}>
@@ -84,8 +84,8 @@ export default async function Image() {
         </div>
         <div
           style={{
-            backgroundColor: "rgba(239,91,85,0.16)",
-            color: "#f68882",
+            backgroundColor: "rgba(36,80,159,0.10)",
+            color: "#24509f",
             padding: "10px 24px",
             borderRadius: 999,
             fontSize: 23,

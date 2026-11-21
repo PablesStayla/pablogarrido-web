@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddToCart } from "@/components/cart/add-to-cart";
 import type { CourseRow } from "@/lib/data";
 
 type CourseCardProps = {
@@ -17,7 +18,7 @@ export function CourseCard({ course }: CourseCardProps) {
   return (
     <article
       data-analytics-course={course.id}
-      className="project-lift group flex h-full flex-col border border-line p-6 hover:border-accent md:p-8"
+      className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8"
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="inline-block border border-line rounded px-2.5 py-0.5 text-[10px] font-medium tracking-[0.15em] text-muted uppercase">
@@ -30,12 +31,24 @@ export function CourseCard({ course }: CourseCardProps) {
 
       <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{course.summary}</p>
 
-      <Link
-        href={`/cursos/${course.slug}`}
-        className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
-      >
-        Ver ficha &rarr;
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={`/cursos/${course.slug}`}
+          className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
+        >
+          Ver ficha &rarr;
+        </Link>
+        <AddToCart
+          compact
+          item={{
+            type: "course",
+            id: course.id,
+            slug: course.slug,
+            title: course.title,
+            priceClp: course.priceClp,
+          }}
+        />
+      </div>
     </article>
   );
 }

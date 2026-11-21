@@ -84,16 +84,21 @@ pnpm audit --prod --audit-level=high
 | `/admin/ajustes` | Página |
 | `/admin/analitica` | Página |
 | `/admin/auditoria` | Página |
+| `/admin/buscar` | Página |
 | `/admin/cursos` | Página |
 | `/admin/cursos/[id]` | Página |
 | `/admin/educacion` | Página |
 | `/admin/experiencia` | Página |
+| `/admin/exportar` | API |
 | `/admin/habilidades` | Página |
+| `/admin/historial` | Página |
 | `/admin/login` | Página |
 | `/admin/mensajes` | Página |
+| `/admin/papelera` | Página |
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
 | `/admin/sugerencias` | Página |
+| `/admin/ventas` | Página |
 | `/api/analytics` | API |
 | `/api/assistant` | API |
 | `/api/assistant/feedback` | API |
@@ -101,18 +106,20 @@ pnpm audit --prod --audit-level=high
 | `/api/cron/purge-analytics` | API |
 | `/api/cron/reindex-assistant` | API |
 | `/api/health` | API |
+| `/api/mp/webhook` | API |
 | `/api/revalidate` | API |
+| `/carrito` | Página |
 | `/casos/analitica-industrial` | Página |
 | `/casos/cartografia-minera` | Página |
 | `/cursos` | Página |
 | `/cursos/[slug]` | Página |
+| `/cursos/gracias` | Página |
 | `/cv` | Página |
 | `/en` | Página |
 | `/indicadores-mineros` | Página |
 | `/laboratorio` | Página |
 | `/llms.txt` | API |
 | `/mi-historia` | Página |
-| `/print-preview` | Página |
 | `/privacidad` | Página |
 | `/proyectos` | Página |
 <!-- END:docs-sync:routes -->
@@ -222,16 +229,25 @@ Más comandos del proyecto:
 | Comando | Descripción |
 |---|---|
 | `pnpm dev` | Servidor público de desarrollo en :3000 |
+| `pnpm dev:admin` | Servidor administrativo en :3001 |
 | `pnpm build` | Compilar por separado ambas aplicaciones Next.js |
 | `pnpm start` | Servidor de producción en :3000 |
 | `pnpm type-check` | TypeScript estricto en web y admin |
 | `pnpm test` | Pruebas unitarias (Vitest) |
 | `pnpm test:watch` | Pruebas unitarias en modo watch |
+| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto + JSON para el candado diferencial) |
 | `pnpm lint` | Biome: lint + formato (src, apps, scripts, tests) |
 | `pnpm lint:fix` | Biome con corrección automática |
 | `pnpm format` | Biome: solo formato |
 | `pnpm check:agents` | Verificación multiagente (AGENTS.md, adaptadores, skills, packageManager pnpm) |
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
+| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
+| `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
+| `pnpm check:complexity` | Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros |
+| `pnpm check:new-coverage` | Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json) |
+| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
+| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
+| `pnpm check:metrics` | Métricas enterprise locales: sin circulares + duplicación ≤ 1 % + complejidad ≤ 5 |
 | `pnpm docs:sync` | Regenerar los bloques de documentación viva |
 | `pnpm docs:check` | Verificar la documentación viva (candado de CI) |
 | `pnpm ingest:assistant` | Reingerir el corpus del asistente IA (RAG) y regenerar embeddings en assistant_chunks |
@@ -243,13 +259,6 @@ Más comandos del proyecto:
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
 | `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
-| `pnpm dev:admin` | Servidor administrativo en :3001 |
-| `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
-| `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
-| `pnpm test:coverage` | Pruebas unitarias con cobertura (v8, reporte texto) |
-| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
-| `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
-| `pnpm check:metrics` | Métricas enterprise locales: sin importaciones circulares + duplicación ≤ 1 % |
 | `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 
@@ -262,7 +271,7 @@ Más comandos del proyecto:
 | `NEXT_PUBLIC_SITE_URL` | URL pública (sitemap, canonical, JSON-LD) — solo producción |
 | `LLM_API_KEY` | Clave para el asistente IA (opcional; sin ella el asistente responde por recuperación local del contenido del sitio) |
 | `LLM_BASE_URL` | Base OpenAI-compatible del proveedor (opcional; por defecto el endpoint OpenAI-compatible de Gemini) |
-| `LLM_MODEL` | Modelo a usar (opcional; por defecto `gemini-2.5-flash`; p. ej. OpenAI/Groq vía su endpoint OpenAI-compatible) |
+| `LLM_MODEL` | Modelo a usar (opcional; por defecto `gemini-3.5-flash`; p. ej. OpenAI/Groq vía su endpoint OpenAI-compatible) |
 
 ## ✏️ Cómo editar el contenido
 
@@ -304,11 +313,15 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
 - **build**: auditoría de dependencias de producción como puerta dura (nivel alto;
   `pnpm audit --prod --audit-level=high`, desde 2026-11-10), lint (Biome; incluye la puerta de
   complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
+  complejidad ciclomática por función 1–5 (`check:complexity`; avisa además de
+  funciones > 50 líneas, archivos > 400 líneas, anidamiento > 3 y parámetros > 4),
   ausencia de importaciones circulares (`madge --circular`), duplicación de código
   ≤ 1 % con clones de ≥ 30 líneas (jscpd), documentación viva (`docs:check`),
-  tests unitarios (Vitest + cobertura v8 con suelo: líneas/declaraciones ≥ 40 %,
-  ramas ≥ 48 %, funciones ≥ 40 %), verificación de tipos y build de producción
-  (Next.js + Turbopack).
+  tests unitarios (Vitest + cobertura v8 con suelo sobre `src/`: líneas/declaraciones
+  ≥ 40 %, ramas ≥ 48 %, funciones ≥ 40 %) y cobertura **diferencial** de código nuevo
+  (≥ 80 % de líneas y ramas; mide lo que Vitest instrumenta: `src/` sin componentes y
+  el directorio `scripts/`; las apps se validan con E2E y build), verificación de tipos
+  y build de producción (Next.js + Turbopack).
 - **e2e**: suite E2E completa de Playwright (Chromium; reporte HTML como artefacto),
   incluida `tests/e2e/a11y.spec.ts`: auditoría axe-core (WCAG 2.0/2.1 A y AA) de las
   páginas públicas principales; falla ante violaciones de impacto `serious` o
@@ -317,10 +330,11 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
   (`check:scripts`), aislamiento web/admin (`check:split`) y auditoría de
   dependencias de producción (puerta dura, nivel alto).
 
-El suelo de cobertura y los umbrales de duplicación son suelos, no metas: solo
-pueden subir (levantarlos en un PR es bienvenido; bajarlos requiere justificar
-por qué). La auditoría de accesibilidad a11y cubre lo escaneable por máquina
-(≈⅓ de los criterios WCAG); el resto requiere revisión manual.
+El suelo de cobertura, el 80 % diferencial y los umbrales de duplicación y
+complejidad ciclomática son puertas duras, no metas: solo pueden subir (levantarlos
+en un PR es bienvenido; bajarlos requiere justificar por qué). No hay líneas base
+ni exclusiones para ocultar violaciones. La auditoría de accesibilidad a11y cubre lo
+escaneable por máquina (≈⅓ de los criterios WCAG); el resto requiere revisión manual.
 
 Además, dos flujos fuera del CI principal vigilan el entorno real:
 `.github/workflows/uptime.yml` (sondea `/api/health` y la portada cada 15 min) y

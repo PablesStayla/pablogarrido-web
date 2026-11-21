@@ -1,41 +1,35 @@
-import type { NextRequest } from "next/server";
-
 /**
- * Comprueba que la petición provenga del mismo origen público (directo o
- * detrás de un proxy inverso que reenvía `x-forwarded-host`, `host` o
- * `sec-fetch-site: same-origin` hacia un contenedor local).
+ * Mismo origen real para peticiones del navegador.
+ *
+ * `request.nextUrl.origin` refleja la dirección de bind en desarrollo: con
+ * `next dev -H 0.0.0.0` vale `http://0.0.0.0:3000` aunque el navegador entre
+ * por `localhost` o `127.0.0.1`, y toda petición same-origin acababa en 403.
+ * Se compara contra el Host real (o X-Forwarded-Host detrás de Vercel) y se
+ * exige que el protocolo coincida con X-Forwarded-Proto cuando existe.
  */
-export function isSameOrigin(request: NextRequest): boolean {
+export function isSameOrigin(request: {
+  headers: Headers;
+  nextUrl: { origin: string; protocol: string };
+}): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
-  if (origin === request.nextUrl.origin) return true;
-
-  let parsedOrigin: URL;
+  let parsed: URL;
   try {
-    parsedOrigin = new URL(origin);
+    parsed = new URL(origin);
   } catch {
     return false;
   }
+  const host =
+    firstHeaderValue(request.headers.get("x-forwarded-host")) ??
+    firstHeaderValue(request.headers.get("host"));
+  if (!host) return origin === request.nextUrl.origin;
+  if (parsed.host.toLowerCase() !== host.toLowerCase()) return false;
+  const forwardedProto = firstHeaderValue(request.headers.get("x-forwarded-proto"));
+  const protocol = forwardedProto ? `${forwardedProto.toLowerCase()}:` : request.nextUrl.protocol;
+  return parsed.protocol === protocol;
+}
 
-  const forwardedProto =
-    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-    parsedOrigin.protocol.replace(":", "") ||
-    "https";
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  if (forwardedHost && origin === `${forwardedProto}://${forwardedHost}`) {
-    return true;
-  }
-
-  const hostHeader = request.headers.get("host")?.split(",")[0]?.trim();
-  if (hostHeader && parsedOrigin.host === hostHeader) {
-    return true;
-  }
-
-  const fetchSite = request.headers.get("sec-fetch-site");
-  const isLocalUpstream = ["localhost", "127.0.0.1", "0.0.0.0"].includes(request.nextUrl.hostname);
-  if (fetchSite === "same-origin" && isLocalUpstream) {
-    return parsedOrigin.protocol === "https:" || parsedOrigin.protocol === "http:";
-  }
-
-  return false;
+function firstHeaderValue(value: string | null): string | null {
+  const head = value?.split(",")[0]?.trim();
+  return head ? head : null;
 }

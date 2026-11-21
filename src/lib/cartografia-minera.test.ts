@@ -3,7 +3,6 @@ import {
   CHILE_FEATURE,
   filterYacimientos,
   formatCoordinates,
-  roundSvgCoord,
   YACIMIENTOS,
 } from "./cartografia-minera";
 
@@ -73,19 +72,5 @@ describe("filterYacimientos", () => {
 describe("formatCoordinates", () => {
   it("formatea hemisferio sur y oeste con decimales chilenos", () => {
     expect(formatCoordinates(-22.32, -68.9)).toBe("22,32° S · 68,90° O");
-  });
-});
-
-describe("roundSvgCoord", () => {
-  it("redondea a 2 decimales por defecto para garantizar paridad SSR/cliente", () => {
-    expect(roundSvgCoord(111.60580193327658)).toBe(111.61);
-    expect(roundSvgCoord(111.60580193327647)).toBe(111.61);
-    expect(roundSvgCoord(42.12345, 3)).toBe(42.123);
-  });
-
-  it("normaliza -0 y valores no finitos a 0", () => {
-    expect(Object.is(roundSvgCoord(-0.001), 0)).toBe(true);
-    expect(roundSvgCoord(Number.NaN)).toBe(0);
-    expect(roundSvgCoord(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });

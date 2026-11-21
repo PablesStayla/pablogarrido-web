@@ -8,7 +8,6 @@ import {
   formatCoordinates,
   OPERATOR_FILTERS,
   type OperatorFilter,
-  roundSvgCoord,
   YACIMIENTOS,
 } from "@/lib/cartografia-minera";
 
@@ -41,15 +40,12 @@ export function ChileMiningMap() {
       ),
     [],
   );
-  const path = useMemo(() => geoPath(projection).digits(2), [projection]);
+  const path = useMemo(() => geoPath(projection), [projection]);
   const land = path(CHILE_FEATURE) ?? "";
   const graticule = path(geoGraticule10()) ?? "";
 
   const privateCount = YACIMIENTOS.length - codelcoCount;
-  const rawSelectedPoint = selected ? projection([selected.lon, selected.lat]) : null;
-  const selectedPoint = rawSelectedPoint
-    ? ([roundSvgCoord(rawSelectedPoint[0]), roundSvgCoord(rawSelectedPoint[1])] as const)
-    : null;
+  const selectedPoint = selected ? projection([selected.lon, selected.lat]) : null;
 
   // Escala gráfica honesta: válida cerca de los 34° S.
   const scaleBar = useMemo(() => {
@@ -59,7 +55,7 @@ export function ChileMiningMap() {
     const pxPerDegree = Math.abs(b[0] - a[0]);
     const kmPerDegree = 111.32 * Math.cos((34 * Math.PI) / 180);
     const targetKm = 200;
-    return { px: roundSvgCoord((targetKm / kmPerDegree) * pxPerDegree), targetKm };
+    return { px: (targetKm / kmPerDegree) * pxPerDegree, targetKm };
   }, [projection]);
 
   return (
@@ -98,8 +94,7 @@ export function ChileMiningMap() {
             {visible.map((item) => {
               const point = projection([item.lon, item.lat]);
               if (!point) return null;
-              const cx = roundSvgCoord(point[0]);
-              const cy = roundSvgCoord(point[1]);
+              const [cx, cy] = point;
               const isSelected = item.id === selectedId;
               return (
                 // biome-ignore lint/a11y/useSemanticElements: dentro de <svg> no existe <button>; círculo con role="button" y manejo de Enter/Espacio
@@ -138,7 +133,7 @@ export function ChileMiningMap() {
                 <text
                   className="mine-label"
                   x={selectedPoint[0]}
-                  y={roundSvgCoord(selectedPoint[1] - 16)}
+                  y={selectedPoint[1] - 16}
                   textAnchor="middle"
                 >
                   {selected?.name}
@@ -166,7 +161,7 @@ export function ChileMiningMap() {
                 <line x1="0" y1="0" x2={scaleBar.px} y2="0" />
                 <line x1="0" y1="0" x2="0" y2="-5" />
                 <line x1={scaleBar.px} y1="0" x2={scaleBar.px} y2="-5" />
-                <text x="0" y="-9" textAnchor="start">
+                <text x={scaleBar.px / 2} y="-9" textAnchor="middle">
                   ≈{scaleBar.targetKm} km (34° S)
                 </text>
               </g>

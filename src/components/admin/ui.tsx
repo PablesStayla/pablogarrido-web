@@ -121,31 +121,6 @@ export function Checkbox({
   );
 }
 
-export function Flash({
-  saved,
-  deleted,
-  error,
-}: {
-  saved?: boolean;
-  deleted?: boolean;
-  error?: string;
-}) {
-  if (!saved && !deleted && !error) return null;
-
-  return (
-    <p
-      role="status"
-      className={`mb-6 border px-4 py-3 text-sm ${
-        error
-          ? "border-accent/50 bg-accent/5 text-accent"
-          : "border-accent/30 bg-accent/5 text-accent"
-      }`}
-    >
-      {error ? `Error: ${error}` : deleted ? "Elemento eliminado." : "Cambios guardados."}
-    </p>
-  );
-}
-
 export function errorText(code?: string): string | undefined {
   switch (code) {
     case "required":
@@ -158,6 +133,12 @@ export function errorText(code?: string): string | undefined {
       return "Datos inválidos. Revisa el formulario.";
     case "missing-id":
       return "Identificador no encontrado.";
+    case "mp-disabled":
+      return "Mercado Pago no está configurado.";
+    case "payment-not-found":
+      return "No se encontró un pago de Mercado Pago para esta compra.";
+    case "retry-failed":
+      return "El pago no coincide con la compra o no se pudo aplicar.";
     default:
       return undefined;
   }

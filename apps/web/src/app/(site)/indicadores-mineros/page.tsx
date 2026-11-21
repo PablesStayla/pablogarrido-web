@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CaseStudyBody,
-  CaseStudyDocument,
   CaseStudyHeader,
   CaseStudyNext,
   CaseStudyProcess,
@@ -34,11 +33,7 @@ export default async function MiningIndicatorsPage() {
     .catch(() => ({ observations: [], error: true }));
 
   return (
-    <CaseStudyDocument
-      number="02"
-      category="Datos abiertos y minería"
-      title="De una API pública a un análisis verificable"
-    >
+    <article className="case-page">
       <CaseStudyHeader
         number="02"
         category="Datos abiertos y minería"
@@ -232,6 +227,6 @@ export default async function MiningIndicatorsPage() {
           </Link>
         </CaseStudySection>
       </CaseStudyBody>
-    </CaseStudyDocument>
+    </article>
   );
 }

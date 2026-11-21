@@ -84,13 +84,3 @@ export function formatCoordinates(lat: number, lon: number): string {
   const we = lon < 0 ? "O" : "E";
   return `${format(lat)}° ${ns} · ${format(lon)}° ${we}`;
 }
-
-/**
- * Redondea coordenadas proyectadas para SVG a decimales fijos, evitando
- * discrepancias de hidratación SSR/cliente por precisión flotante entre motores JS.
- */
-export function roundSvgCoord(value: number, decimals = 2): number {
-  if (!Number.isFinite(value)) return 0;
-  const rounded = Number(value.toFixed(decimals));
-  return rounded === 0 ? 0 : rounded;
-}

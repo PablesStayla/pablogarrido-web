@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PerformanceMetricsDashboard } from "@/components/admin/performance-d3-charts";
 import { VisitsChart } from "@/components/admin/visits-chart";
 import { requireAdminPage } from "@/lib/admin-session";
 import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
@@ -90,15 +89,12 @@ function RankingPanel({
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ days?: string }>;
 }) {
   await requireAdminPage();
-  const params = await searchParams;
-  const [report, projects] = await Promise.all([
-    getAnalyticsReport({ days: params.days, from: params.from, to: params.to }),
-    getProjects(),
-  ]);
-  const days = report.range.days;
+  const requested = Number((await searchParams).days ?? 30);
+  const days = [7, 30, 90].includes(requested) ? requested : 30;
+  const [report, projects] = await Promise.all([getAnalyticsReport(days), getProjects()]);
   const actions = (name: string) => report.actions.find((item) => item.label === name)?.value ?? 0;
   const metrics = [
     {
@@ -159,65 +155,25 @@ export default async function AnalyticsPage({
             Qué atrae interés y qué lleva al contacto profesional.
           </p>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <nav aria-label="Período de analítica" className="flex flex-wrap gap-2">
-            {[7, 30, 90].map((period) => {
-              const active = report.range.mode === "preset" && days === period;
-              return (
-                <Link
-                  key={period}
-                  href={`/admin/analitica?days=${period}`}
-                  aria-current={active ? "page" : undefined}
-                  className={`border px-3 py-2 text-xs ${active ? "border-ink bg-ink text-bg" : "border-line bg-bg"}`}
-                >
-                  {period} días
-                </Link>
-              );
-            })}
-          </nav>
-          <form
-            action="/admin/analitica"
-            method="GET"
-            className="flex flex-wrap items-end gap-2 border border-line bg-bg px-3 py-2"
-          >
-            <label className="flex items-center gap-1.5 text-[11px] text-muted">
-              <span>Desde</span>
-              <input
-                type="date"
-                name="from"
-                required
-                defaultValue={report.range.from}
-                className="border border-line bg-surface/40 px-2 py-1 text-xs text-ink tabular-nums"
-              />
-            </label>
-            <label className="flex items-center gap-1.5 text-[11px] text-muted">
-              <span>Hasta</span>
-              <input
-                type="date"
-                name="to"
-                required
-                defaultValue={report.range.to}
-                className="border border-line bg-surface/40 px-2 py-1 text-xs text-ink tabular-nums"
-              />
-            </label>
-            <button
-              type="submit"
-              className="border border-ink bg-ink px-3 py-1 text-xs text-bg transition-opacity hover:opacity-85"
+        <nav aria-label="Período de analítica" className="flex gap-2">
+          {[7, 30, 90].map((period) => (
+            <Link
+              key={period}
+              href={`/admin/analitica?days=${period}`}
+              aria-current={days === period ? "page" : undefined}
+              className={`border px-3 py-2 text-xs ${days === period ? "border-ink bg-ink text-bg" : "border-line bg-bg"}`}
             >
-              Filtrar
-            </button>
-          </form>
-        </div>
+              {period} días
+            </Link>
+          ))}
+        </nav>
       </div>
       <p className="mt-5 border border-line bg-bg p-4 text-xs leading-relaxed text-muted">
         Medición anónima y sin cookies: no hay banner porque no hay consentimiento que pedir — no
         identificamos personas. El servidor calcula un hash diario rotatorio (IP + navegador) que se
         descarta; ni la IP ni el User-Agent se almacenan. Se excluyen administradores autenticados,
-        bots conocidos y localhost (salvo prueba explícita).{" "}
-        {report.range.mode === "custom"
-          ? `Rango personalizado del ${report.range.from} al ${report.range.to} (${days} días)`
-          : `Ventana móvil de ${days} días (${report.range.from} → ${report.range.to})`}
-        ; fechas del gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
+        bots conocidos y localhost (salvo prueba explícita). Ventana móvil de
+        {days} días; fechas del gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
       </p>
       {process.env.ANALYTICS_DISABLED === "true" ? (
         <p role="status" className="mt-4 border border-accent p-4 text-sm">
@@ -444,21 +400,41 @@ export default async function AnalyticsPage({
         )}
       </section>
       <section className="mt-6 border border-line bg-bg p-5">
-        <h2 className="font-serif text-xl">Rendimiento y errores · Visualización D3</h2>
+        <h2 className="font-serif text-xl">Rendimiento y errores</h2>
         <p className="mt-2 text-xs leading-relaxed text-muted">
-          Percentil 75, mediana y distribución de Core Web Vitals (LCP, INP, CLS, TTFB y FCP) con
-          filtrado dinámico por fechas, dispositivo y ruta. Cada métrica tiene cobertura distinta
-          según navegador e interacción.
+          Percentil 75 de mediciones reales de navegación de documento recibidas, no una puntuación
+          Lighthouse. Cada métrica tiene cobertura distinta según navegador e interacción.
         </p>
-        <PerformanceMetricsDashboard
-          key={`${report.range.from}:${report.range.to}`}
-          samples={report.performanceSamples}
-          dailyErrors={report.dailyErrors}
-          dayKeys={report.dayKeys}
-          initialFrom={report.range.from}
-          initialTo={report.range.to}
-          sampleCapped={report.vitalSampleCapped}
-        />
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          {report.vitals.map((metric) => (
+            <div key={metric.label} className="border border-line p-4">
+              <h3 className="text-xs text-muted">{metric.label} · p75</h3>
+              <p className="mt-2 font-serif text-2xl">
+                {metric.p75 === null
+                  ? "—"
+                  : metric.label === "CLS"
+                    ? metric.p75.toFixed(3)
+                    : `${number(metric.p75)} ms`}
+              </p>
+              <p className="mt-1 text-[10px] text-muted">
+                {metric.samples} muestras
+                {metric.samples < 20 ? " · muestra insuficiente para conclusiones" : ""}
+              </p>
+            </div>
+          ))}
+          <div className="border border-line p-4">
+            <h3 className="text-xs text-muted">Errores del navegador</h3>
+            <p className="mt-2 font-serif text-2xl">{report.errors}</p>
+            <p className="mt-1 text-[10px] text-muted">
+              Solo categoría; no se guardan mensajes ni datos sensibles.
+            </p>
+          </div>
+        </div>
+        {report.vitalSampleCapped ? (
+          <p className="mt-4 text-xs text-muted">
+            Cálculo limitado a las 10.000 mediciones más recientes del período.
+          </p>
+        ) : null}
       </section>
       <p className="mt-6 text-xs leading-relaxed text-muted">
         El identificador diario es un hash rotatorio: no nombra personas ni las sigue entre días.

@@ -7,6 +7,7 @@ import {
   experienceSchema,
   languageSchema,
   lessonSchema,
+  messageIdSchema,
   projectSchema,
   settingsSchema,
   skillSchema,
@@ -57,6 +58,24 @@ describe("experienceSchema", () => {
     const parsed = experienceSchema.safeParse({ ...baseExperience, role: "" });
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues[0].path).toContain("role");
+  });
+  it("rechaza campos con solo espacios (nonEmptyString)", () => {
+    const parsedRole = experienceSchema.safeParse({ ...baseExperience, role: "   " });
+    expect(parsedRole.success).toBe(false);
+    expect(parsedRole.error?.issues[0].path).toContain("role");
+    const parsedCompany = experienceSchema.safeParse({ ...baseExperience, company: "   \t  " });
+    expect(parsedCompany.success).toBe(false);
+    expect(parsedCompany.error?.issues[0].path).toContain("company");
+  });
+  it("recorta espacios sobrantes antes de validar", () => {
+    const parsed = experienceSchema.safeParse({
+      ...baseExperience,
+      period: "  2026  ",
+      role: "  Rol  ",
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.period).toBe("2026");
+    expect(parsed.data?.role).toBe("Rol");
   });
 });
 
@@ -232,5 +251,21 @@ describe("templateSchema", () => {
     const parsed = templateSchema.safeParse({ ...baseTemplate, fileName: "" });
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues[0].path).toContain("fileName");
+  });
+});
+
+describe("messageIdSchema", () => {
+  it("acepta identificadores enteros positivos (texto o número)", () => {
+    for (const valid of ["1", "42", 42, "  7  "]) {
+      const parsed = messageIdSchema.safeParse(valid);
+      expect(parsed.success).toBe(true);
+      expect(parsed.data).toBe(Number(valid));
+    }
+  });
+
+  it("rechaza vacío, no numérico, cero, negativos, decimales y desbordamiento int4", () => {
+    for (const invalid of ["", "   ", "abc", "0", "-3", "1.5", null, undefined, "999999999999"]) {
+      expect(messageIdSchema.safeParse(invalid).success).toBe(false);
+    }
   });
 });

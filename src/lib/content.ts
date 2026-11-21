@@ -183,6 +183,8 @@ export type Project = {
   category: string;
   year: string;
   summary: string;
+  /** Evidencia breve del resultado; vacía si no aplica. */
+  outcome?: string;
   tags: string[];
   featured: boolean;
 };
@@ -193,6 +195,8 @@ export const projects: Project[] = [
     year: "2022–2023",
     summary:
       "Diseño experimental y caracterización de minerales DGM y DRT, integrados con 8 simulaciones CFD 2D para estudiar interacción mineral–solución, capilaridad y aire atrapado.",
+    outcome:
+      "8 simulaciones CFD 2D sobre un protocolo experimental reproducible para separar capilaridad y aire atrapado.",
     tags: ["OpenFOAM", "Hidrometalurgia", "FRX / DRX / BET"],
     featured: true,
   },
@@ -202,6 +206,8 @@ export const projects: Project[] = [
     year: "2024–2025",
     summary:
       "12 simulaciones en ANSYS Fluent variando vortex finder y apex. Comparación de geometrías, parámetros y convergencia para apoyar el estudio hidráulico y de separación.",
+    outcome:
+      "12 geometrías comparadas bajo un mismo criterio de convergencia para dimensionar vortex finder y apex.",
     tags: ["ANSYS Fluent", "CFD", "Análisis paramétrico"],
     featured: true,
   },
@@ -211,6 +217,7 @@ export const projects: Project[] = [
     year: "2026",
     summary:
       "Aplicaciones y prototipos con TypeScript y Python; servidores MCP para conectar servicios y recursos externos con asistentes de IA, con foco en modularidad y documentación.",
+    outcome: "Servidores MCP modulares y documentados, listos para conectar servicios externos.",
     tags: ["TypeScript", "Python", "MCP"],
     featured: true,
   },

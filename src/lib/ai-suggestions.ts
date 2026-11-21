@@ -12,7 +12,7 @@
  *   un mensaje legible (mismo patrón que reindex-assistant).
  */
 
-import { asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import * as t from "@/db/schema";
 import {
@@ -61,6 +61,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.projects)
+        .where(isNull(t.projects.deletedAt))
         .orderBy(asc(t.projects.sortOrder), asc(t.projects.id))
         .limit(40)) as unknown as Array<Record<string, unknown>>,
     },
@@ -70,7 +71,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.courses)
-        .where(eq(t.courses.status, "published"))
+        .where(and(eq(t.courses.status, "published"), isNull(t.courses.deletedAt)))
         .orderBy(asc(t.courses.sortOrder), asc(t.courses.id))
         .limit(40)) as unknown as Array<Record<string, unknown>>,
     },
@@ -80,7 +81,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.templates)
-        .where(eq(t.templates.status, "published"))
+        .where(and(eq(t.templates.status, "published"), isNull(t.templates.deletedAt)))
         .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
         .limit(40)) as unknown as Array<Record<string, unknown>>,
     },
@@ -90,6 +91,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.experience)
+        .where(isNull(t.experience.deletedAt))
         .orderBy(asc(t.experience.sortOrder), asc(t.experience.id))
         .limit(40)) as unknown as Array<Record<string, unknown>>,
     },
@@ -99,6 +101,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.education)
+        .where(isNull(t.education.deletedAt))
         .orderBy(asc(t.education.sortOrder), asc(t.education.id))
         .limit(40)) as unknown as Array<Record<string, unknown>>,
     },
@@ -108,6 +111,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.certifications)
+        .where(isNull(t.certifications.deletedAt))
         .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id))
         .limit(60)) as unknown as Array<Record<string, unknown>>,
     },
@@ -117,6 +121,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.skills)
+        .where(isNull(t.skills.deletedAt))
         .orderBy(asc(t.skills.sortOrder), asc(t.skills.id))
         .limit(60)) as unknown as Array<Record<string, unknown>>,
     },
@@ -126,6 +131,7 @@ export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
       rows: (await db
         .select()
         .from(t.languages)
+        .where(isNull(t.languages.deletedAt))
         .orderBy(asc(t.languages.sortOrder), asc(t.languages.id))
         .limit(20)) as unknown as Array<Record<string, unknown>>,
     },
@@ -294,25 +300,69 @@ async function readField(
     case "settings":
       return pick(await tx.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1));
     case "projects":
-      return pick(await tx.select().from(t.projects).where(eq(t.projects.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.projects)
+          .where(and(eq(t.projects.id, targetId), isNull(t.projects.deletedAt)))
+          .limit(1),
+      );
     case "courses":
-      return pick(await tx.select().from(t.courses).where(eq(t.courses.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.courses)
+          .where(and(eq(t.courses.id, targetId), isNull(t.courses.deletedAt)))
+          .limit(1),
+      );
     case "templates":
-      return pick(await tx.select().from(t.templates).where(eq(t.templates.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.templates)
+          .where(and(eq(t.templates.id, targetId), isNull(t.templates.deletedAt)))
+          .limit(1),
+      );
     case "experience":
       return pick(
-        await tx.select().from(t.experience).where(eq(t.experience.id, targetId)).limit(1),
+        await tx
+          .select()
+          .from(t.experience)
+          .where(and(eq(t.experience.id, targetId), isNull(t.experience.deletedAt)))
+          .limit(1),
       );
     case "education":
-      return pick(await tx.select().from(t.education).where(eq(t.education.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.education)
+          .where(and(eq(t.education.id, targetId), isNull(t.education.deletedAt)))
+          .limit(1),
+      );
     case "certifications":
       return pick(
-        await tx.select().from(t.certifications).where(eq(t.certifications.id, targetId)).limit(1),
+        await tx
+          .select()
+          .from(t.certifications)
+          .where(and(eq(t.certifications.id, targetId), isNull(t.certifications.deletedAt)))
+          .limit(1),
       );
     case "skills":
-      return pick(await tx.select().from(t.skills).where(eq(t.skills.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.skills)
+          .where(and(eq(t.skills.id, targetId), isNull(t.skills.deletedAt)))
+          .limit(1),
+      );
     case "languages":
-      return pick(await tx.select().from(t.languages).where(eq(t.languages.id, targetId)).limit(1));
+      return pick(
+        await tx
+          .select()
+          .from(t.languages)
+          .where(and(eq(t.languages.id, targetId), isNull(t.languages.deletedAt)))
+          .limit(1),
+      );
     default:
       return null;
   }

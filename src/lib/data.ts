@@ -1,24 +1,33 @@
-import { and, asc, count, desc, eq, gte, ilike, lt, max, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  max,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
-import {
-  type AdminSearchItem,
-  buildCourseSearchItem,
-  buildMessageSearchItem,
-  buildProjectSearchItem,
-} from "@/lib/admin-search";
 import { countPendingSuggestions, listSuggestions } from "@/lib/ai-suggestions";
-import {
-  buildAuditLikePattern,
-  CRITICAL_AUDIT_ACTION,
-  CRITICAL_AUDIT_WINDOW_MS,
-  resolveAuditDateBounds,
-  summarizeCriticalAuditEvents,
-} from "@/lib/audit-search";
 import { about, skills as seedSkills, site } from "@/lib/content";
+import { parseVersionDiff, type VersionRecord } from "@/lib/content-history";
 import { quiet } from "@/lib/log";
+import { hashPurchaseToken } from "@/lib/purchase-token";
+import type { PurchaseStatus } from "@/lib/purchases";
+import type { TrashTable } from "@/lib/trash";
 
 // Contenido estático (no administrado desde el panel)
 export { specialities, stats, techStack } from "@/lib/content";
@@ -73,6 +82,7 @@ export type PublicProject = {
   category: string;
   year: string;
   summary: string;
+  outcome: string;
   tags: string[];
   featured: boolean;
   sortOrder: number;
@@ -155,7 +165,18 @@ export const getProjects = cache(async (): Promise<PublicProject[]> => {
 
 /** Consulta de proyectos sin caché: inyectable para pruebas. */
 export async function getProjectsFromDb(db: Db): Promise<PublicProject[]> {
-  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
+  const now = new Date();
+  return db
+    .select()
+    .from(t.projects)
+    .where(
+      and(
+        eq(t.projects.status, "published"),
+        isNull(t.projects.deletedAt),
+        or(isNull(t.projects.publishAt), lte(t.projects.publishAt, now)),
+      ),
+    )
+    .orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
 }
 
 const experienceQuery = cachePublic(
@@ -175,7 +196,11 @@ export const getExperience = cache(async (): Promise<PublicExperience[]> => {
 
 /** Consulta de experiencia sin caché: inyectable para pruebas. */
 export async function getExperienceFromDb(db: Db): Promise<PublicExperience[]> {
-  return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
+  return db
+    .select()
+    .from(t.experience)
+    .where(isNull(t.experience.deletedAt))
+    .orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
 const educationQuery = cachePublic(async () => getEducationFromDb(await getDb()), ["education"], {
@@ -194,7 +219,11 @@ export const getEducation = cache(async (): Promise<PublicEducation[]> => {
 
 /** Consulta de educación sin caché: inyectable para pruebas. */
 export async function getEducationFromDb(db: Db): Promise<PublicEducation[]> {
-  return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
+  return db
+    .select()
+    .from(t.education)
+    .where(isNull(t.education.deletedAt))
+    .orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
 const certificationsQuery = cachePublic(
@@ -218,6 +247,7 @@ export async function getCertificationsFromDb(db: Db): Promise<{ name: string }[
   return db
     .select()
     .from(t.certifications)
+    .where(isNull(t.certifications.deletedAt))
     .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
@@ -246,7 +276,11 @@ export const getSkills = cache(
 
 /** Consulta de skills sin caché: inyectable para pruebas. */
 export async function getSkillsFromDb(db: Db): Promise<{ kind: string; name: string }[]> {
-  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
+  return db
+    .select()
+    .from(t.skills)
+    .where(isNull(t.skills.deletedAt))
+    .orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
 const languagesQuery = cachePublic(async () => getLanguagesFromDb(await getDb()), ["languages"], {
@@ -266,33 +300,11 @@ export const getLanguages = cache(async (): Promise<{ name: string; level: strin
 
 /** Consulta de idiomas sin caché: inyectable para pruebas. */
 export async function getLanguagesFromDb(db: Db): Promise<{ name: string; level: string }[]> {
-  return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
-}
-
-function parseDbDate(value: unknown): Date | undefined {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? undefined : value;
-  }
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-  }
-  return undefined;
-}
-
-/** Fecha de última modificación del portafolio de proyectos desde la BD (inyectable para pruebas). */
-export async function getProjectsLastUpdatedFromDb(db: Db): Promise<Date | undefined> {
-  const [rawProjectsMax, settingsRow] = await Promise.all([
-    db.select({ value: max(t.projects.updatedAt) }).from(t.projects),
-    db
-      .select({ updatedAt: t.settings.updatedAt })
-      .from(t.settings)
-      .where(eq(t.settings.id, 1))
-      .limit(1),
-  ]);
-  const projectsMax = parseDbDate(rawProjectsMax[0]?.value);
-  if (projectsMax) return projectsMax;
-  return parseDbDate(settingsRow[0]?.updatedAt);
+  return db
+    .select()
+    .from(t.languages)
+    .where(isNull(t.languages.deletedAt))
+    .orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
 const lastModifiedQuery = cachePublic(
@@ -302,21 +314,24 @@ const lastModifiedQuery = cachePublic(
     projects?: Date;
   }> => {
     const db = await getDb();
-    const [settingsRows, projectsMaxRows] = await Promise.all([
-      db
+    const settingsRow = (
+      await db
         .select({ updatedAt: t.settings.updatedAt })
         .from(t.settings)
         .where(eq(t.settings.id, 1))
-        .limit(1),
-      db.select({ value: max(t.projects.updatedAt) }).from(t.projects),
-    ]);
-    const settingsUpdated = parseDbDate(settingsRows[0]?.updatedAt);
-    const projectsMax = parseDbDate(projectsMaxRows[0]?.value);
-    if (!settingsUpdated && !projectsMax) return {};
+        .limit(1)
+    )[0];
+    const projectsMax = (
+      await db
+        .select({ value: max(t.projects.updatedAt) })
+        .from(t.projects)
+        .where(isNull(t.projects.deletedAt))
+    )[0]?.value;
+    if (!settingsRow && !projectsMax) return {};
     return {
-      home: settingsUpdated,
-      cv: settingsUpdated,
-      projects: projectsMax ?? settingsUpdated,
+      home: settingsRow?.updatedAt,
+      cv: settingsRow?.updatedAt,
+      projects: projectsMax ?? settingsRow?.updatedAt,
     };
   },
   ["content-last-modified"],
@@ -331,24 +346,13 @@ export const contentLastModified = cache(
     projects?: Date;
   }> => {
     try {
-      const result = await lastModifiedQuery();
-      return {
-        home: parseDbDate(result.home),
-        cv: parseDbDate(result.cv),
-        projects: parseDbDate(result.projects),
-      };
+      return await lastModifiedQuery();
     } catch (error) {
       quiet(error, "contentLastModified");
       return {};
     }
   },
 );
-
-/** Última actualización del portafolio de proyectos desde la BD (`undefined` si no hay registro o falla). */
-export const getProjectsLastUpdated = cache(async (): Promise<Date | undefined> => {
-  const { projects } = await contentLastModified();
-  return projects;
-});
 
 // ── Consultas de administración (sin degradación) ───────────────────────────
 
@@ -367,12 +371,12 @@ export async function adminSessionEpoch(email: string): Promise<number | null> {
 export async function adminDashboardStats() {
   const db = await getDb();
   const [projects, experienceRows, total, read, certifications, skills] = await Promise.all([
-    db.select({ value: count() }).from(t.projects),
-    db.select({ value: count() }).from(t.experience),
+    db.select({ value: count() }).from(t.projects).where(isNull(t.projects.deletedAt)),
+    db.select({ value: count() }).from(t.experience).where(isNull(t.experience.deletedAt)),
     db.select({ value: count() }).from(t.messages),
     db.select({ value: count() }).from(t.messages).where(eq(t.messages.read, true)),
-    db.select({ value: count() }).from(t.certifications),
-    db.select({ value: count() }).from(t.skills),
+    db.select({ value: count() }).from(t.certifications).where(isNull(t.certifications.deletedAt)),
+    db.select({ value: count() }).from(t.skills).where(isNull(t.skills.deletedAt)),
   ]);
   return {
     projects: projects[0]?.value ?? 0,
@@ -389,22 +393,22 @@ export async function adminRecentMessages(limit = 5) {
   return db.select().from(t.messages).orderBy(desc(t.messages.createdAt)).limit(limit);
 }
 
-export async function adminDashboardSearchItems(): Promise<AdminSearchItem[]> {
-  const [projectsRows, messagesRows, coursesRows] = await Promise.all([
-    adminAllProjects(),
-    adminAllMessages(),
-    adminAllCourses(),
-  ]);
-  return [
-    ...projectsRows.map((project) => buildProjectSearchItem(project)),
-    ...messagesRows.map((message) => buildMessageSearchItem(message)),
-    ...coursesRows.map((course) => buildCourseSearchItem(course)),
-  ];
+/** Escapa comodines de LIKE para que la búsqueda sea literal. */
+function likeTerm(query: string): string {
+  return `%${query.replace(/[\\%_]/g, "\\$&")}%`;
 }
 
-export async function adminAllMessages() {
+export async function adminAllMessages({ query = "" }: { query?: string } = {}) {
   const db = await getDb();
-  return db.select().from(t.messages).orderBy(desc(t.messages.createdAt));
+  const term = query.trim();
+  const where = term
+    ? or(
+        ilike(t.messages.name, likeTerm(term)),
+        ilike(t.messages.email, likeTerm(term)),
+        ilike(t.messages.body, likeTerm(term)),
+      )
+    : undefined;
+  return db.select().from(t.messages).where(where).orderBy(desc(t.messages.createdAt));
 }
 
 export async function adminUnreadMessageCount() {
@@ -419,35 +423,13 @@ export async function adminUnreadMessageCount() {
 export async function adminAuditLog({
   page = 1,
   action = "",
-  query = "",
-  from = "",
-  to = "",
 }: {
   page?: number;
   action?: string;
-  query?: string;
-  from?: string;
-  to?: string;
 } = {}) {
   const db = await getDb();
   const perPage = 25;
-  const pattern = buildAuditLikePattern(query);
-  const { start, endExclusive } = resolveAuditDateBounds(from, to);
-  const conditions = [
-    action ? eq(t.auditLog.action, action) : undefined,
-    pattern
-      ? or(ilike(t.auditLog.userEmail, pattern), ilike(t.auditLog.entity, pattern))
-      : undefined,
-    start ? gte(t.auditLog.createdAt, start) : undefined,
-    endExclusive ? lt(t.auditLog.createdAt, endExclusive) : undefined,
-  ].filter((condition): condition is NonNullable<typeof condition> => Boolean(condition));
-
-  const where =
-    conditions.length === 0
-      ? undefined
-      : conditions.length === 1
-        ? conditions[0]
-        : and(...conditions);
+  const where = action ? eq(t.auditLog.action, action) : undefined;
 
   const total = (await db.select({ value: count() }).from(t.auditLog).where(where))[0]?.value ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / perPage));
@@ -470,40 +452,108 @@ export async function adminDistinctAuditActions(): Promise<string[]> {
     .selectDistinct({ action: t.auditLog.action })
     .from(t.auditLog)
     .orderBy(asc(t.auditLog.action));
-  return [...new Set(rows.map((row) => row.action))];
+  return rows.map((row) => row.action);
 }
+
+type PublishStatus = "draft" | "published" | "scheduled";
 
 /**
- * Resume los eventos de auditoría críticos (acciones destructivas como borrado
- * de cursos, plantillas, lecciones o proyectos) en las últimas 24 horas.
+ * Filtro de listado del panel. "published" significa visible ahora (no
+ * programado a futuro); "scheduled" es publicado con fecha futura.
  */
-export async function adminCriticalAuditSummary(
-  now: Date = new Date(),
-  windowMs: number = CRITICAL_AUDIT_WINDOW_MS,
-) {
+function publishStatusFilter(
+  status: PublishStatus | undefined,
+  statusColumn: PgColumn,
+  publishAtColumn: PgColumn,
+): SQL | undefined {
+  if (!status) return undefined;
+  if (status === "scheduled") {
+    return and(eq(statusColumn, "published"), gt(publishAtColumn, new Date()));
+  }
+  if (status === "published") {
+    return and(
+      eq(statusColumn, "published"),
+      or(isNull(publishAtColumn), lte(publishAtColumn, new Date())),
+    );
+  }
+  return eq(statusColumn, status);
+}
+
+export async function adminAllProjects({
+  query = "",
+  sort = "manual",
+  status,
+}: {
+  query?: string;
+  sort?: "manual" | "recent";
+  status?: PublishStatus;
+} = {}) {
   const db = await getDb();
-  const cutoff = new Date(now.getTime() - windowMs);
-  const rows = await db
+  const term = query.trim();
+  const statusFilter = publishStatusFilter(status, t.projects.status, t.projects.publishAt);
+  const filters = [
+    isNull(t.projects.deletedAt),
+    statusFilter,
+    term
+      ? or(
+          ilike(t.projects.title, likeTerm(term)),
+          ilike(t.projects.category, likeTerm(term)),
+          ilike(t.projects.summary, likeTerm(term)),
+          sql`${t.projects.tags}::text ILIKE ${likeTerm(term)}`,
+        )
+      : undefined,
+  ].filter(Boolean);
+  const order =
+    sort === "recent"
+      ? [desc(t.projects.updatedAt), desc(t.projects.id)]
+      : [asc(t.projects.sortOrder), asc(t.projects.id)];
+  return db
     .select()
-    .from(t.auditLog)
-    .where(and(eq(t.auditLog.action, CRITICAL_AUDIT_ACTION), gte(t.auditLog.createdAt, cutoff)))
-    .orderBy(desc(t.auditLog.createdAt));
-  return summarizeCriticalAuditEvents(rows, now, windowMs);
+    .from(t.projects)
+    .where(and(...filters))
+    .orderBy(...order);
 }
 
-export async function adminAllProjects() {
+export async function adminAllExperience({ query = "" }: { query?: string } = {}) {
   const db = await getDb();
-  return db.select().from(t.projects).orderBy(asc(t.projects.sortOrder), asc(t.projects.id));
+  const term = query.trim();
+  const where = term
+    ? and(
+        isNull(t.experience.deletedAt),
+        or(
+          ilike(t.experience.role, likeTerm(term)),
+          ilike(t.experience.company, likeTerm(term)),
+          ilike(t.experience.period, likeTerm(term)),
+          sql`${t.experience.highlights}::text ILIKE ${likeTerm(term)}`,
+        ),
+      )
+    : isNull(t.experience.deletedAt);
+  return db
+    .select()
+    .from(t.experience)
+    .where(where)
+    .orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
 }
 
-export async function adminAllExperience() {
+export async function adminAllEducation({ query = "" }: { query?: string } = {}) {
   const db = await getDb();
-  return db.select().from(t.experience).orderBy(asc(t.experience.sortOrder), asc(t.experience.id));
-}
-
-export async function adminAllEducation() {
-  const db = await getDb();
-  return db.select().from(t.education).orderBy(asc(t.education.sortOrder), asc(t.education.id));
+  const term = query.trim();
+  const where = term
+    ? and(
+        isNull(t.education.deletedAt),
+        or(
+          ilike(t.education.degree, likeTerm(term)),
+          ilike(t.education.school, likeTerm(term)),
+          ilike(t.education.note, likeTerm(term)),
+          ilike(t.education.period, likeTerm(term)),
+        ),
+      )
+    : isNull(t.education.deletedAt);
+  return db
+    .select()
+    .from(t.education)
+    .where(where)
+    .orderBy(asc(t.education.sortOrder), asc(t.education.id));
 }
 
 export async function adminAllCertifications() {
@@ -511,17 +561,26 @@ export async function adminAllCertifications() {
   return db
     .select()
     .from(t.certifications)
+    .where(isNull(t.certifications.deletedAt))
     .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id));
 }
 
 export async function adminAllSkills() {
   const db = await getDb();
-  return db.select().from(t.skills).orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
+  return db
+    .select()
+    .from(t.skills)
+    .where(isNull(t.skills.deletedAt))
+    .orderBy(asc(t.skills.sortOrder), asc(t.skills.id));
 }
 
 export async function adminAllLanguages() {
   const db = await getDb();
-  return db.select().from(t.languages).orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
+  return db
+    .select()
+    .from(t.languages)
+    .where(isNull(t.languages.deletedAt))
+    .orderBy(asc(t.languages.sortOrder), asc(t.languages.id));
 }
 
 export async function adminGetSettings() {
@@ -535,15 +594,43 @@ export type CourseRow = typeof t.courses.$inferSelect;
 export type LessonRow = typeof t.lessons.$inferSelect;
 export type TemplateRow = typeof t.templates.$inferSelect;
 
-export async function adminAllCourses(): Promise<CourseRow[]> {
+export async function adminAllCourses({
+  query = "",
+  status,
+}: {
+  query?: string;
+  status?: PublishStatus;
+} = {}): Promise<CourseRow[]> {
   const db = await getDb();
-  return db.select().from(t.courses).orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
+  const term = query.trim();
+  const statusFilter = publishStatusFilter(status, t.courses.status, t.courses.publishAt);
+  const filters = [
+    isNull(t.courses.deletedAt),
+    statusFilter,
+    term
+      ? or(
+          ilike(t.courses.title, likeTerm(term)),
+          ilike(t.courses.slug, likeTerm(term)),
+          ilike(t.courses.summary, likeTerm(term)),
+        )
+      : undefined,
+  ].filter(Boolean);
+  return db
+    .select()
+    .from(t.courses)
+    .where(and(...filters))
+    .orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
 }
 
 export async function adminGetCourse(id: number): Promise<CourseRow | undefined> {
   const db = await getDb();
-  const rows = await db.select().from(t.courses).where(eq(t.courses.id, id)).limit(20);
-  return rows.find((course) => course.id === id);
+  return (
+    await db
+      .select()
+      .from(t.courses)
+      .where(and(eq(t.courses.id, id), isNull(t.courses.deletedAt)))
+      .limit(1)
+  )[0];
 }
 
 export async function adminCourseLessons(courseId: number): Promise<LessonRow[]> {
@@ -551,26 +638,282 @@ export async function adminCourseLessons(courseId: number): Promise<LessonRow[]>
   return db
     .select()
     .from(t.lessons)
-    .where(eq(t.lessons.courseId, courseId))
+    .where(and(eq(t.lessons.courseId, courseId), isNull(t.lessons.deletedAt)))
     .orderBy(asc(t.lessons.sortOrder), asc(t.lessons.id));
 }
 
-export async function adminAllTemplates(): Promise<TemplateRow[]> {
+export async function adminAllTemplates({
+  query = "",
+  status,
+}: {
+  query?: string;
+  status?: PublishStatus;
+} = {}): Promise<TemplateRow[]> {
   const db = await getDb();
-  return db.select().from(t.templates).orderBy(asc(t.templates.sortOrder), asc(t.templates.id));
+  const term = query.trim();
+  const statusFilter = publishStatusFilter(status, t.templates.status, t.templates.publishAt);
+  const filters = [
+    isNull(t.templates.deletedAt),
+    statusFilter,
+    term
+      ? or(
+          ilike(t.templates.title, likeTerm(term)),
+          ilike(t.templates.slug, likeTerm(term)),
+          ilike(t.templates.descriptionMd, likeTerm(term)),
+        )
+      : undefined,
+  ].filter(Boolean);
+  return db
+    .select()
+    .from(t.templates)
+    .where(and(...filters))
+    .orderBy(asc(t.templates.sortOrder), asc(t.templates.id));
+}
+
+export async function adminDraftCounts() {
+  const db = await getDb();
+  const [projects, courses, templates] = await Promise.all([
+    db
+      .select({ value: count() })
+      .from(t.projects)
+      .where(and(eq(t.projects.status, "draft"), isNull(t.projects.deletedAt))),
+    db
+      .select({ value: count() })
+      .from(t.courses)
+      .where(and(eq(t.courses.status, "draft"), isNull(t.courses.deletedAt))),
+    db
+      .select({ value: count() })
+      .from(t.templates)
+      .where(and(eq(t.templates.status, "draft"), isNull(t.templates.deletedAt))),
+  ]);
+  return {
+    projects: projects[0]?.value ?? 0,
+    courses: courses[0]?.value ?? 0,
+    templates: templates[0]?.value ?? 0,
+  };
+}
+
+export type GlobalSearchHit = {
+  entity: string;
+  title: string;
+  detail: string;
+  href: string;
+};
+
+/** Búsqueda global del panel: devuelve hasta 5 coincidencias por sección. */
+export async function adminGlobalSearch(query: string): Promise<GlobalSearchHit[]> {
+  const term = query.trim();
+  if (!term) return [];
+  const db = await getDb();
+  const like = likeTerm(term);
+
+  const [projects, courses, templates, experience, education, messages] = await Promise.all([
+    db
+      .select()
+      .from(t.projects)
+      .where(
+        and(
+          isNull(t.projects.deletedAt),
+          or(
+            ilike(t.projects.title, like),
+            ilike(t.projects.category, like),
+            ilike(t.projects.summary, like),
+            sql`${t.projects.tags}::text ILIKE ${like}`,
+          ),
+        ),
+      )
+      .orderBy(desc(t.projects.updatedAt))
+      .limit(5),
+    db
+      .select()
+      .from(t.courses)
+      .where(
+        and(
+          isNull(t.courses.deletedAt),
+          or(
+            ilike(t.courses.title, like),
+            ilike(t.courses.slug, like),
+            ilike(t.courses.summary, like),
+          ),
+        ),
+      )
+      .orderBy(asc(t.courses.sortOrder))
+      .limit(5),
+    db
+      .select()
+      .from(t.templates)
+      .where(
+        and(
+          isNull(t.templates.deletedAt),
+          or(
+            ilike(t.templates.title, like),
+            ilike(t.templates.slug, like),
+            ilike(t.templates.descriptionMd, like),
+          ),
+        ),
+      )
+      .orderBy(asc(t.templates.sortOrder))
+      .limit(5),
+    db
+      .select()
+      .from(t.experience)
+      .where(
+        and(
+          isNull(t.experience.deletedAt),
+          or(
+            ilike(t.experience.role, like),
+            ilike(t.experience.company, like),
+            sql`${t.experience.highlights}::text ILIKE ${like}`,
+          ),
+        ),
+      )
+      .orderBy(asc(t.experience.sortOrder))
+      .limit(5),
+    db
+      .select()
+      .from(t.education)
+      .where(
+        and(
+          isNull(t.education.deletedAt),
+          or(
+            ilike(t.education.degree, like),
+            ilike(t.education.school, like),
+            ilike(t.education.note, like),
+          ),
+        ),
+      )
+      .orderBy(asc(t.education.sortOrder))
+      .limit(5),
+    db
+      .select()
+      .from(t.messages)
+      .where(
+        or(
+          ilike(t.messages.name, like),
+          ilike(t.messages.email, like),
+          ilike(t.messages.body, like),
+        ),
+      )
+      .orderBy(desc(t.messages.createdAt))
+      .limit(5),
+  ]);
+
+  return [
+    ...projects.map((row) => ({
+      entity: "Proyecto",
+      title: row.title,
+      detail: `${row.category} · ${row.year}`,
+      href: `/admin/proyectos?q=${encodeURIComponent(row.title)}`,
+    })),
+    ...courses.map((row) => ({
+      entity: "Curso",
+      title: row.title,
+      detail: `${row.slug} · ${row.status === "published" ? "publicado" : "borrador"}`,
+      href: `/admin/cursos?q=${encodeURIComponent(row.slug)}`,
+    })),
+    ...templates.map((row) => ({
+      entity: "Plantilla",
+      title: row.title,
+      detail: `${row.slug} · ${row.status === "published" ? "publicada" : "borrador"}`,
+      href: `/admin/plantillas?q=${encodeURIComponent(row.slug)}`,
+    })),
+    ...experience.map((row) => ({
+      entity: "Experiencia",
+      title: row.role,
+      detail: `${row.company} · ${row.period}`,
+      href: `/admin/experiencia?q=${encodeURIComponent(row.role)}`,
+    })),
+    ...education.map((row) => ({
+      entity: "Formación",
+      title: row.degree,
+      detail: `${row.school} · ${row.period}`,
+      href: `/admin/educacion?q=${encodeURIComponent(row.degree)}`,
+    })),
+    ...messages.map((row) => ({
+      entity: "Mensaje",
+      title: row.name,
+      detail: row.email,
+      href: `/admin/mensajes?q=${encodeURIComponent(row.email)}`,
+    })),
+  ];
+}
+
+export type ContentVersion = {
+  id: number;
+  userEmail: string;
+  action: string;
+  entity: string;
+  detail: string;
+  event: string;
+  createdAt: Date;
+  before: VersionRecord | null;
+  after: VersionRecord | null;
+};
+
+/** Versiones de contenido derivadas de `audit_log` (las más recientes primero). */
+export async function adminContentHistory({
+  entity,
+  targetId,
+  limit = 40,
+}: {
+  entity?: string;
+  targetId?: number;
+  limit?: number;
+} = {}): Promise<ContentVersion[]> {
+  const db = await getDb();
+  const where = entity ? eq(t.auditLog.entity, entity) : sql`${t.auditLog.event} LIKE 'content.%'`;
+  const rows = await db
+    .select()
+    .from(t.auditLog)
+    .where(where)
+    .orderBy(desc(t.auditLog.createdAt))
+    .limit(targetId ? 200 : limit);
+  const versions: ContentVersion[] = rows.map((row) => ({
+    id: row.id,
+    userEmail: row.userEmail,
+    action: row.action,
+    entity: row.entity,
+    detail: row.detail,
+    event: row.event,
+    createdAt: row.createdAt,
+    ...parseVersionDiff(row.diff),
+  }));
+  if (!targetId) return versions;
+  return versions.filter((version) => Number(version.before?.id) === targetId).slice(0, limit);
+}
+
+export async function adminContentVersion(id: number): Promise<ContentVersion | null> {
+  const db = await getDb();
+  const row = (await db.select().from(t.auditLog).where(eq(t.auditLog.id, id)).limit(1))[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    userEmail: row.userEmail,
+    action: row.action,
+    entity: row.entity,
+    detail: row.detail,
+    event: row.event,
+    createdAt: row.createdAt,
+    ...parseVersionDiff(row.diff),
+  };
 }
 
 // ── Cursos: lecturas públicas (catálogo) ─────────────────────────────────────
-
 const publishedCoursesQuery = cachePublic(
   async () => {
     const db = await getDb();
-    const rows = await db
+    const now = new Date();
+    return db
       .select()
       .from(t.courses)
-      .where(eq(t.courses.status, "published"))
+      .where(
+        and(
+          eq(t.courses.status, "published"),
+          isNull(t.courses.deletedAt),
+          or(isNull(t.courses.publishAt), lte(t.courses.publishAt, now)),
+        ),
+      )
       .orderBy(asc(t.courses.sortOrder), asc(t.courses.id));
-    return rows.filter((course) => course.status === "published");
   },
   ["published-courses"],
   { revalidate: PUBLIC_DATA_TTL, tags: ["courses"] },
@@ -589,12 +932,21 @@ export const getPublishedCourses = cache(async (): Promise<CourseRow[]> => {
 const courseBySlugQuery = cachePublic(
   async (slug: string): Promise<CourseRow | undefined> => {
     const db = await getDb();
-    const rows = await db
-      .select()
-      .from(t.courses)
-      .where(and(eq(t.courses.status, "published"), eq(t.courses.slug, slug)))
-      .limit(10);
-    return rows.find((course) => course.status === "published" && course.slug === slug);
+    const now = new Date();
+    return (
+      await db
+        .select()
+        .from(t.courses)
+        .where(
+          and(
+            eq(t.courses.status, "published"),
+            eq(t.courses.slug, slug),
+            isNull(t.courses.deletedAt),
+            or(isNull(t.courses.publishAt), lte(t.courses.publishAt, now)),
+          ),
+        )
+        .limit(1)
+    )[0];
   },
   ["course-by-slug"],
   { revalidate: PUBLIC_DATA_TTL, tags: ["courses"] },
@@ -608,6 +960,286 @@ export const getCourseBySlug = cache(async (slug: string): Promise<CourseRow | u
     return undefined; // BD no disponible: curso no encontrado, el sitio no se rompe
   }
 });
+
+// ── Plantillas públicas y productos comprables ─────────────────────────────
+
+const publishedTemplatesQuery = cachePublic(
+  async () => {
+    const db = await getDb();
+    const now = new Date();
+    return db
+      .select()
+      .from(t.templates)
+      .where(
+        and(
+          eq(t.templates.status, "published"),
+          isNull(t.templates.deletedAt),
+          or(isNull(t.templates.publishAt), lte(t.templates.publishAt, now)),
+        ),
+      )
+      .orderBy(asc(t.templates.sortOrder), asc(t.templates.id));
+  },
+  ["published-templates"],
+  { revalidate: PUBLIC_DATA_TTL, tags: ["courses"] },
+);
+
+export const getPublishedTemplates = cache(async (): Promise<TemplateRow[]> => {
+  try {
+    return await publishedTemplatesQuery();
+  } catch (error) {
+    quiet(error, "getPublishedTemplates");
+    return [];
+  }
+});
+
+/** Filas visibles para cobrar: el checkout nunca confía en el navegador. */
+export async function getPurchasableCourses(ids: number[]): Promise<CourseRow[]> {
+  if (ids.length === 0) return [];
+  const db = await getDb();
+  const now = new Date();
+  return db
+    .select()
+    .from(t.courses)
+    .where(
+      and(
+        inArray(t.courses.id, ids),
+        eq(t.courses.status, "published"),
+        isNull(t.courses.deletedAt),
+        or(isNull(t.courses.publishAt), lte(t.courses.publishAt, now)),
+      ),
+    );
+}
+
+export async function getPurchasableTemplates(ids: number[]): Promise<TemplateRow[]> {
+  if (ids.length === 0) return [];
+  const db = await getDb();
+  const now = new Date();
+  return db
+    .select()
+    .from(t.templates)
+    .where(
+      and(
+        inArray(t.templates.id, ids),
+        eq(t.templates.status, "published"),
+        isNull(t.templates.deletedAt),
+        or(isNull(t.templates.publishAt), lte(t.templates.publishAt, now)),
+      ),
+    );
+}
+
+// ── Compras ────────────────────────────────────────────────────────────────
+
+export type PurchaseRow = typeof t.purchases.$inferSelect;
+export type PurchaseItemRow = typeof t.purchaseItems.$inferSelect;
+
+/** Compra + productos para la página de gracias, buscada por token público. */
+export async function getPurchaseByPublicToken(
+  token: string,
+): Promise<{ purchase: PurchaseRow; items: PurchaseItemRow[] } | null> {
+  const clean = token.trim();
+  if (clean.length < 20 || clean.length > 120) return null;
+  const db = await getDb();
+  const [purchase] = await db
+    .select()
+    .from(t.purchases)
+    .where(eq(t.purchases.publicTokenHash, hashPurchaseToken(clean)))
+    .limit(1);
+  if (!purchase) return null;
+  const items = await db
+    .select()
+    .from(t.purchaseItems)
+    .where(eq(t.purchaseItems.purchaseId, purchase.id))
+    .orderBy(asc(t.purchaseItems.id));
+  return { purchase, items };
+}
+
+export type PurchaseWithItems = PurchaseRow & { items: PurchaseItemRow[] };
+
+export async function adminAllPurchases({
+  status,
+  query = "",
+}: {
+  status?: PurchaseStatus;
+  query?: string;
+} = {}): Promise<PurchaseWithItems[]> {
+  const db = await getDb();
+  const term = query.trim();
+  const filters = [
+    status ? eq(t.purchases.status, status) : undefined,
+    term
+      ? or(
+          ilike(t.purchases.buyerName, likeTerm(term)),
+          ilike(t.purchases.buyerEmail, likeTerm(term)),
+        )
+      : undefined,
+  ].filter(Boolean);
+  const rows = await db
+    .select()
+    .from(t.purchases)
+    .where(filters.length > 0 ? and(...filters) : undefined)
+    .orderBy(desc(t.purchases.createdAt), desc(t.purchases.id))
+    .limit(200);
+  if (rows.length === 0) return [];
+  const items = await db
+    .select()
+    .from(t.purchaseItems)
+    .where(
+      inArray(
+        t.purchaseItems.purchaseId,
+        rows.map((row) => row.id),
+      ),
+    )
+    .orderBy(asc(t.purchaseItems.id));
+  return rows.map((row) => ({
+    ...row,
+    items: items.filter((item) => item.purchaseId === row.id),
+  }));
+}
+
+export async function adminGetPurchase(id: number): Promise<PurchaseRow | undefined> {
+  const db = await getDb();
+  return (await db.select().from(t.purchases).where(eq(t.purchases.id, id)).limit(1))[0];
+}
+
+export async function adminPurchaseStats() {
+  const db = await getDb();
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  const [approved, pending, revenue, monthRevenue] = await Promise.all([
+    db.select({ value: count() }).from(t.purchases).where(eq(t.purchases.status, "approved")),
+    db.select({ value: count() }).from(t.purchases).where(eq(t.purchases.status, "pending")),
+    db
+      .select({ value: sql<number>`coalesce(sum(${t.purchases.amountClp}), 0)::int` })
+      .from(t.purchases)
+      .where(eq(t.purchases.status, "approved")),
+    db
+      .select({ value: sql<number>`coalesce(sum(${t.purchases.amountClp}), 0)::int` })
+      .from(t.purchases)
+      .where(and(eq(t.purchases.status, "approved"), gte(t.purchases.createdAt, monthStart))),
+  ]);
+  return {
+    approved: approved[0]?.value ?? 0,
+    pending: pending[0]?.value ?? 0,
+    revenueClp: revenue[0]?.value ?? 0,
+    monthRevenueClp: monthRevenue[0]?.value ?? 0,
+  };
+}
+
+// ── Papelera (borrado suave) ────────────────────────────────────────────────
+
+export type TrashEntry = {
+  table: TrashTable;
+  id: number;
+  title: string;
+  detail: string;
+  deletedAt: Date;
+};
+
+const deletedDate = (value: Date | null): Date => value ?? new Date(0);
+
+/** Elementos en la papelera, del borrado más reciente al más antiguo. */
+export async function adminTrash(): Promise<TrashEntry[]> {
+  const db = await getDb();
+  const [
+    projects,
+    courses,
+    templates,
+    experienceRows,
+    educationRows,
+    certificationsRows,
+    skillsRows,
+    languagesRows,
+  ] = await Promise.all([
+    db.select().from(t.projects).where(isNotNull(t.projects.deletedAt)),
+    db.select().from(t.courses).where(isNotNull(t.courses.deletedAt)),
+    db.select().from(t.templates).where(isNotNull(t.templates.deletedAt)),
+    db.select().from(t.experience).where(isNotNull(t.experience.deletedAt)),
+    db.select().from(t.education).where(isNotNull(t.education.deletedAt)),
+    db.select().from(t.certifications).where(isNotNull(t.certifications.deletedAt)),
+    db.select().from(t.skills).where(isNotNull(t.skills.deletedAt)),
+    db.select().from(t.languages).where(isNotNull(t.languages.deletedAt)),
+  ]);
+
+  const entries: TrashEntry[] = [
+    ...projects.map((row) => ({
+      table: "project" as const,
+      id: row.id,
+      title: row.title,
+      detail: `${row.category} · ${row.year}`,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...courses.map((row) => ({
+      table: "course" as const,
+      id: row.id,
+      title: row.title,
+      detail: row.slug,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...templates.map((row) => ({
+      table: "template" as const,
+      id: row.id,
+      title: row.title,
+      detail: row.slug,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...experienceRows.map((row) => ({
+      table: "experience" as const,
+      id: row.id,
+      title: row.role,
+      detail: row.company,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...educationRows.map((row) => ({
+      table: "education" as const,
+      id: row.id,
+      title: row.degree,
+      detail: row.school,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...certificationsRows.map((row) => ({
+      table: "certification" as const,
+      id: row.id,
+      title: row.name,
+      detail: "",
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...skillsRows.map((row) => ({
+      table: "skill" as const,
+      id: row.id,
+      title: row.name,
+      detail: row.kind === "area" ? "Área" : "Software",
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+    ...languagesRows.map((row) => ({
+      table: "language" as const,
+      id: row.id,
+      title: row.name,
+      detail: row.level,
+      deletedAt: deletedDate(row.deletedAt),
+    })),
+  ];
+
+  return entries.sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+}
+
+export async function adminTrashCount(): Promise<number> {
+  const db = await getDb();
+  const rows = await Promise.all([
+    db.select({ value: count() }).from(t.projects).where(isNotNull(t.projects.deletedAt)),
+    db.select({ value: count() }).from(t.courses).where(isNotNull(t.courses.deletedAt)),
+    db.select({ value: count() }).from(t.templates).where(isNotNull(t.templates.deletedAt)),
+    db.select({ value: count() }).from(t.experience).where(isNotNull(t.experience.deletedAt)),
+    db.select({ value: count() }).from(t.education).where(isNotNull(t.education.deletedAt)),
+    db
+      .select({ value: count() })
+      .from(t.certifications)
+      .where(isNotNull(t.certifications.deletedAt)),
+    db.select({ value: count() }).from(t.skills).where(isNotNull(t.skills.deletedAt)),
+    db.select({ value: count() }).from(t.languages).where(isNotNull(t.languages.deletedAt)),
+  ]);
+  return rows.reduce((total, row) => total + (row[0]?.value ?? 0), 0);
+}
 
 // ── Mejora IA (sugerencias editoriales) ──────────────────────────────────────
 

@@ -16,9 +16,10 @@ const root = resolve(__dirname, "..");
 const webDir = resolve(root, "apps", "web");
 
 const candidates = [
+  resolve(root, "node_modules", "next", "dist", "bin", "next"),
+  resolve(webDir, "node_modules", "next", "dist", "bin", "next"),
   resolve(root, "node_modules", ".bin", "next"),
   resolve(webDir, "node_modules", ".bin", "next"),
-  resolve(root, "node_modules", "next", "dist", "bin", "next"),
 ];
 const nextBin = candidates.find(existsSync);
 if (!nextBin) {
@@ -29,8 +30,7 @@ if (!nextBin) {
 const result = spawnSync(process.execPath, [nextBin, "start", "-H", "0.0.0.0", "-p", "3000"], {
   cwd: webDir,
   stdio: "inherit",
-  // Asegurar modo producción aunque el entorno padre exporte NODE_ENV=development.
-  env: { ...process.env, NODE_ENV: "production" },
+  env: { ...process.env },
 });
 
 process.exit(result.status ?? 0);
