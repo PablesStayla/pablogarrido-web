@@ -59,60 +59,110 @@ function DiffTable({ before, after }: { before: VersionRecord; after: VersionRec
   );
 }
 
+function VersionRestoreForm({ id, back }: { id: number; back: string }) {
+  return (
+    <form action={restoreContentVersion}>
+      <input type="hidden" name="auditId" value={id} />
+      <input type="hidden" name="back" value={back} />
+      <ConfirmButton
+        icon={icons.restore}
+        message="¿Restaurar esta versión? Se sobrescribe el contenido actual."
+      >
+        Restaurar versión
+      </ConfirmButton>
+    </form>
+  );
+}
+
+function VersionDiffDetails({ version }: { version: ContentVersion }) {
+  if (!version.before) return null;
+  const label = version.after ? "Ver cambios" : "Ver contenido anterior";
+  return (
+    <details className="mt-4">
+      <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
+        {label}
+      </summary>
+      <div className="mt-3 overflow-x-auto border-t border-line pt-3">
+        <DiffTable before={version.before} after={version.after} />
+      </div>
+    </details>
+  );
+}
+
 function VersionCard({ version, back }: { version: ContentVersion; back: string }) {
   const restorable = Boolean(version.before) && isRestorableEvent(version.event);
+  const entityTitle = ENTITY_LABELS[version.entity] ?? version.entity;
+  const detailText = version.detail || `#${version.id}`;
+
   return (
     <article className="border border-line bg-bg p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-serif text-lg capitalize">
-            {version.action} {ENTITY_LABELS[version.entity] ?? version.entity}
+            {version.action} {entityTitle}
           </h2>
           <p className="mt-1 text-xs text-muted">
-            {version.detail || `#${version.id}`} · {formatChileDateTime(version.createdAt)} ·{" "}
-            {version.userEmail}
+            {detailText} · {formatChileDateTime(version.createdAt)} · {version.userEmail}
           </p>
         </div>
-        {restorable ? (
-          <form action={restoreContentVersion}>
-            <input type="hidden" name="auditId" value={version.id} />
-            <input type="hidden" name="back" value={back} />
-            <ConfirmButton
-              icon={icons.restore}
-              message="¿Restaurar esta versión? Se sobrescribe el contenido actual."
-            >
-              Restaurar versión
-            </ConfirmButton>
-          </form>
-        ) : null}
+        {restorable ? <VersionRestoreForm id={version.id} back={back} /> : null}
       </div>
-
-      {version.before ? (
-        <details className="mt-4">
-          <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-            {version.after ? "Ver cambios" : "Ver contenido anterior"}
-          </summary>
-          <div className="mt-3 overflow-x-auto border-t border-line pt-3">
-            <DiffTable before={version.before} after={version.after} />
-          </div>
-        </details>
-      ) : null}
+      <VersionDiffDetails version={version} />
     </article>
+  );
+}
+
+type HistoryParams = { entity?: string; id?: string; back?: string };
+
+function parsePositiveId(raw: string | undefined): number | undefined {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function parseBackUrl(raw: string | undefined): string {
+  return raw?.startsWith("/admin") ? raw : "/admin/historial";
+}
+
+function parseHistoryFilter(params: HistoryParams) {
+  const trimmed = params.entity ? params.entity.trim() : "";
+  const entity = trimmed || undefined;
+  const targetId = parsePositiveId(params.id);
+  const back = parseBackUrl(params.back);
+  return { entity, targetId, back, filtered: Boolean(entity || targetId) };
+}
+
+function HistoryFilterSummary({
+  count,
+  entity,
+  targetId,
+}: {
+  count: number;
+  entity?: string;
+  targetId?: number;
+}) {
+  const plural = count === 1 ? "" : "s";
+  const entitySuffix = entity ? ` de ${ENTITY_LABELS[entity] ?? entity}` : "";
+  const idSuffix = targetId ? ` #${targetId}` : "";
+  return (
+    <p className="mb-4 text-xs text-muted">
+      Mostrando {count} cambio{plural}
+      {entitySuffix}
+      {idSuffix}.
+    </p>
   );
 }
 
 export default async function AdminHistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string; id?: string; back?: string }>;
+  searchParams: Promise<HistoryParams>;
 }) {
   await requireAdminPage();
-  const params = await searchParams;
-  const entity = params.entity?.trim() || undefined;
-  const targetId = Number(params.id) || undefined;
-  const back = params.back?.startsWith("/admin") ? params.back : "/admin/historial";
-  const versions = await adminContentHistory({ entity, targetId });
-  const filtered = Boolean(entity || targetId);
+  const filter = parseHistoryFilter(await searchParams);
+  const versions = await adminContentHistory({
+    entity: filter.entity,
+    targetId: filter.targetId,
+  });
 
   return (
     <>
@@ -120,9 +170,9 @@ export default async function AdminHistoryPage({
         title="Historial"
         description="Versiones anteriores del contenido a partir de la auditoría. Puedes restaurar cualquier cambio."
       >
-        {filtered ? (
+        {filter.filtered ? (
           <Link
-            href={back}
+            href={filter.back}
             className="inline-flex min-h-11 items-center border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
           >
             ← Volver
@@ -130,12 +180,12 @@ export default async function AdminHistoryPage({
         ) : null}
       </PageHeader>
 
-      {filtered ? (
-        <p className="mb-4 text-xs text-muted">
-          Mostrando {versions.length} cambio{versions.length === 1 ? "" : "s"}
-          {entity ? ` de ${ENTITY_LABELS[entity] ?? entity}` : ""}
-          {targetId ? ` #${targetId}` : ""}.
-        </p>
+      {filter.filtered ? (
+        <HistoryFilterSummary
+          count={versions.length}
+          entity={filter.entity}
+          targetId={filter.targetId}
+        />
       ) : null}
 
       <div className="space-y-4">
@@ -144,7 +194,9 @@ export default async function AdminHistoryPage({
             Todavía no hay versiones registradas.
           </p>
         ) : (
-          versions.map((version) => <VersionCard key={version.id} version={version} back={back} />)
+          versions.map((version) => (
+            <VersionCard key={version.id} version={version} back={filter.back} />
+          ))
         )}
       </div>
     </>

@@ -62,37 +62,49 @@ function makeAdd(chunks: CorpusChunk[]) {
   };
 }
 
+function resolveProfileText(settings: SettingsRow | null) {
+  if (!settings) {
+    return {
+      name: site.name,
+      title: site.title,
+      tagline: site.tagline,
+      location: site.location,
+      availability: site.availability,
+      email: site.email,
+      aboutBody: `${about.heading}. ${about.paragraphs.join(" ")}`,
+    };
+  }
+  const paragraphs = [settings.aboutP1, settings.aboutP2, settings.aboutP3].filter(Boolean);
+  return {
+    name: settings.name,
+    title: settings.title,
+    tagline: settings.tagline,
+    location: settings.location,
+    availability: settings.availability,
+    email: settings.email,
+    aboutBody: `${settings.aboutHeading}. ${paragraphs.join(" ")}`,
+  };
+}
+
 /** sitio, sobre-mi y contacto (mezcla de settings + constantes estáticas). */
 function profileChunks(rows: CorpusRows): CorpusChunk[] {
   const chunks: CorpusChunk[] = [];
   const add = makeAdd(chunks);
-  const s = rows.settings;
-
-  const siteName = s?.name ?? site.name;
-  const availability = s?.availability ?? site.availability;
-  const email = s?.email ?? site.email;
+  const p = resolveProfileText(rows.settings);
+  const statsSummary = stats.map((item) => `${item.value} ${item.label}`).join("; ");
 
   add(
     "sitio",
     "/",
     "Perfil general de Pablo Garrido",
-    `${siteName} — ${s?.title ?? site.title}. ${s?.tagline ?? site.tagline} Ubicación: ${
-      s?.location ?? site.location
-    }. ${availability}. Indicadores: ${stats.map((item) => `${item.value} ${item.label}`).join("; ")}.`,
+    `${p.name} — ${p.title}. ${p.tagline} Ubicación: ${p.location}. ${p.availability}. Indicadores: ${statsSummary}.`,
   );
-  add(
-    "sobre-mi",
-    "/#quien-soy",
-    "Quién es Pablo",
-    s
-      ? `${s.aboutHeading}. ${[s.aboutP1, s.aboutP2, s.aboutP3].filter(Boolean).join(" ")}`
-      : `${about.heading}. ${about.paragraphs.join(" ")}`,
-  );
+  add("sobre-mi", "/#quien-soy", "Quién es Pablo", p.aboutBody);
   add(
     "contacto",
     "/#contacto",
     "Contacto y disponibilidad",
-    `${contact.text} Correo: ${email}. Disponibilidad: ${availability}. Mejor canal: correo directo.`,
+    `${contact.text} Correo: ${p.email}. Disponibilidad: ${p.availability}. Mejor canal: correo directo.`,
   );
   return chunks;
 }
@@ -164,15 +176,18 @@ function skillsChunks(rows: CorpusRows): CorpusChunk[] {
   return chunks;
 }
 
+function isFutureDate(date: Date | null | undefined, now: Date): boolean {
+  return date instanceof Date && date > now;
+}
+
 /** Regla de visibilidad pública: publicado, sin borrar y sin programación futura. */
 function isPublic(
   row: { status?: string; deletedAt?: Date | null; publishAt?: Date | null },
   now = new Date(),
 ): boolean {
   if (row.deletedAt) return false;
-  if (row.status !== undefined && row.status !== "published") return false;
-  if (row.publishAt && row.publishAt > now) return false;
-  return true;
+  if (row.status && row.status !== "published") return false;
+  return !isFutureDate(row.publishAt, now);
 }
 
 function projectsChunks(rows: CorpusRows): CorpusChunk[] {
@@ -231,11 +246,10 @@ export function mapRowsToCorpus(rows: CorpusRows): CorpusChunk[] {
   ];
 }
 
-export async function buildCorpusFromDb(db: Db): Promise<CorpusChunk[]> {
-  const now = new Date();
-  const [settingsRow] = await db.select().from(schema.settings).limit(1);
-  const [experience, education, certifications, skills, languages, projects, courses, templates] =
+async function fetchProfileTables(db: Db) {
+  const [settingsRows, experience, education, certifications, skills, languages] =
     await Promise.all([
+      db.select().from(schema.settings).limit(1),
       db
         .select()
         .from(schema.experience)
@@ -261,49 +275,54 @@ export async function buildCorpusFromDb(db: Db): Promise<CorpusChunk[]> {
         .from(schema.languages)
         .where(isNull(schema.languages.deletedAt))
         .orderBy(asc(schema.languages.sortOrder)),
-      db
-        .select()
-        .from(schema.projects)
-        .where(
-          and(
-            eq(schema.projects.status, "published"),
-            isNull(schema.projects.deletedAt),
-            or(isNull(schema.projects.publishAt), lte(schema.projects.publishAt, now)),
-          ),
-        )
-        .orderBy(asc(schema.projects.sortOrder), asc(schema.projects.id)),
-      db
-        .select()
-        .from(schema.courses)
-        .where(
-          and(
-            eq(schema.courses.status, "published"),
-            isNull(schema.courses.deletedAt),
-            or(isNull(schema.courses.publishAt), lte(schema.courses.publishAt, now)),
-          ),
-        )
-        .orderBy(asc(schema.courses.sortOrder), asc(schema.courses.id)),
-      db
-        .select()
-        .from(schema.templates)
-        .where(
-          and(
-            eq(schema.templates.status, "published"),
-            isNull(schema.templates.deletedAt),
-            or(isNull(schema.templates.publishAt), lte(schema.templates.publishAt, now)),
-          ),
-        )
-        .orderBy(asc(schema.templates.sortOrder), asc(schema.templates.id)),
     ]);
-  return mapRowsToCorpus({
-    settings: settingsRow ?? null,
+  return {
+    settings: settingsRows[0] ?? null,
     experience,
     education,
     certifications,
     skills,
     languages,
-    projects,
-    courses,
-    templates,
-  });
+  };
+}
+
+function publishedFilter(
+  table: typeof schema.projects | typeof schema.courses | typeof schema.templates,
+  now: Date,
+) {
+  return and(
+    eq(table.status, "published"),
+    isNull(table.deletedAt),
+    or(isNull(table.publishAt), lte(table.publishAt, now)),
+  );
+}
+
+async function fetchPublishedCatalog(db: Db, now: Date) {
+  const [projects, courses, templates] = await Promise.all([
+    db
+      .select()
+      .from(schema.projects)
+      .where(publishedFilter(schema.projects, now))
+      .orderBy(asc(schema.projects.sortOrder), asc(schema.projects.id)),
+    db
+      .select()
+      .from(schema.courses)
+      .where(publishedFilter(schema.courses, now))
+      .orderBy(asc(schema.courses.sortOrder), asc(schema.courses.id)),
+    db
+      .select()
+      .from(schema.templates)
+      .where(publishedFilter(schema.templates, now))
+      .orderBy(asc(schema.templates.sortOrder), asc(schema.templates.id)),
+  ]);
+  return { projects, courses, templates };
+}
+
+export async function buildCorpusFromDb(db: Db): Promise<CorpusChunk[]> {
+  const now = new Date();
+  const [profile, catalog] = await Promise.all([
+    fetchProfileTables(db),
+    fetchPublishedCatalog(db, now),
+  ]);
+  return mapRowsToCorpus({ ...profile, ...catalog });
 }

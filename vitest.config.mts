@@ -4,7 +4,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "scripts/**/*.test.mjs"],
+    include: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "scripts/**/*.test.mjs",
+      "tests/unit/**/*.test.ts",
+    ],
     coverage: {
       provider: "v8",
       // "json" (coverage-final.json) alimenta el candado diferencial de
@@ -19,11 +24,11 @@ export default defineConfig({
       ],
       // Suelo de cobertura de la capa compartida: por debajo, el job build
       // falla. Solo puede subir.
-      // 2026-11-07: ratchet 30/35/28/30 → 40/48/40/40 (medido unit-only:
-      // 42.23/51.54/42.96/40.74; en CI, con las suites de integración, es mayor).
+      // 2026-11-22: ratchet 40/48/40/40 → 58/60/58/58 tras cubrir las acciones
+      // del panel, cron-auth, reindexado del asistente y rutas API restantes.
       // El umbral se aplica al glob de src: scripts y apps no lo arrastran.
       thresholds: {
-        "src/**": { statements: 40, branches: 48, functions: 40, lines: 40 },
+        "src/**": { statements: 58, branches: 60, functions: 58, lines: 58 },
       },
     },
   },

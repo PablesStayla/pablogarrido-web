@@ -32,117 +32,127 @@ export type AiSuggestionRow = typeof t.aiSuggestions.$inferSelect;
 export type SuggestionStatus = "pending" | "applied" | "rejected" | "stale";
 
 type DbLike = Pick<Db, "select" | "insert" | "update" | "delete">;
+type SoftTable =
+  | typeof t.projects
+  | typeof t.courses
+  | typeof t.templates
+  | typeof t.experience
+  | typeof t.education
+  | typeof t.certifications
+  | typeof t.skills
+  | typeof t.languages;
+
+const SOFT_TABLES: Record<string, SoftTable> = {
+  projects: t.projects,
+  courses: t.courses,
+  templates: t.templates,
+  experience: t.experience,
+  education: t.education,
+  certifications: t.certifications,
+  skills: t.skills,
+  languages: t.languages,
+};
+
+const TIMESTAMPED_TARGETS = new Set(["settings", "projects", "courses", "templates"]);
 
 // ── Snapshot de contenido publicado ──────────────────────────────────────────
 
+type SnapshotSource = {
+  target: string;
+  fields: readonly string[];
+  rows: Array<Record<string, unknown>>;
+};
+
+type SnapshotFieldInput = {
+  target: string;
+  targetId: number;
+  field: string;
+  value: unknown;
+};
+
+function appendSnapshotField(entries: ContentSnapshot, input: SnapshotFieldInput): void {
+  if (typeof input.value !== "string" || entries.length >= MAX_SNAPSHOT_ENTRIES) return;
+  const trimmed = input.value.trim();
+  if (!trimmed) return;
+  entries.push({
+    target: input.target,
+    targetId: input.targetId,
+    field: input.field,
+    value: truncateForSnapshot(trimmed),
+  });
+}
+
+function appendTableRows(entries: ContentSnapshot, source: SnapshotSource): void {
+  for (const row of source.rows) {
+    const targetId = Number(row.id);
+    for (const field of source.fields) {
+      appendSnapshotField(entries, {
+        target: source.target,
+        targetId,
+        field,
+        value: row[field],
+      });
+    }
+  }
+}
+
+async function fetchSoftRows(
+  db: Db,
+  table: SoftTable,
+  limit: number,
+  publishedOnly = false,
+): Promise<Array<Record<string, unknown>>> {
+  const filter = publishedOnly
+    ? and(eq((table as typeof t.courses).status, "published"), isNull(table.deletedAt))
+    : isNull(table.deletedAt);
+  const rows = await db
+    .select()
+    .from(table)
+    .where(filter)
+    .orderBy(asc(table.sortOrder), asc(table.id))
+    .limit(limit);
+  return rows as unknown as Array<Record<string, unknown>>;
+}
+
+async function loadSnapshotSources(db: Db): Promise<SnapshotSource[]> {
+  const specs: Array<{ target: string; table: SoftTable; limit: number; publishedOnly?: boolean }> =
+    [
+      { target: "projects", table: t.projects, limit: 40 },
+      { target: "courses", table: t.courses, limit: 40, publishedOnly: true },
+      { target: "templates", table: t.templates, limit: 40, publishedOnly: true },
+      { target: "experience", table: t.experience, limit: 40 },
+      { target: "education", table: t.education, limit: 40 },
+      { target: "certifications", table: t.certifications, limit: 60 },
+      { target: "skills", table: t.skills, limit: 60 },
+      { target: "languages", table: t.languages, limit: 20 },
+    ];
+  return Promise.all(
+    specs.map(async (spec) => ({
+      target: spec.target,
+      fields: ALLOWED_TARGETS[spec.target],
+      rows: await fetchSoftRows(db, spec.table, spec.limit, spec.publishedOnly),
+    })),
+  );
+}
+
 export async function collectContentSnapshot(db: Db): Promise<ContentSnapshot> {
   const entries: ContentSnapshot = [];
-  const push = (target: string, targetId: number, field: string, value: unknown) => {
-    if (typeof value !== "string" || !value.trim()) return;
-    if (entries.length >= MAX_SNAPSHOT_ENTRIES) return;
-    entries.push({ target, targetId, field, value: truncateForSnapshot(value.trim()) });
-  };
-
-  const settings = (
-    await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1)
-  )[0] as unknown as Record<string, unknown> | undefined;
-  if (settings) {
-    for (const field of ALLOWED_TARGETS.settings) push("settings", 1, field, settings[field]);
-  }
-
-  const tableRows: Array<{
-    target: string;
-    fields: readonly string[];
-    rows: Array<Record<string, unknown>>;
-  }> = [
-    {
-      target: "projects",
-      fields: ALLOWED_TARGETS.projects,
-      rows: (await db
-        .select()
-        .from(t.projects)
-        .where(isNull(t.projects.deletedAt))
-        .orderBy(asc(t.projects.sortOrder), asc(t.projects.id))
-        .limit(40)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "courses",
-      fields: ALLOWED_TARGETS.courses,
-      rows: (await db
-        .select()
-        .from(t.courses)
-        .where(and(eq(t.courses.status, "published"), isNull(t.courses.deletedAt)))
-        .orderBy(asc(t.courses.sortOrder), asc(t.courses.id))
-        .limit(40)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "templates",
-      fields: ALLOWED_TARGETS.templates,
-      rows: (await db
-        .select()
-        .from(t.templates)
-        .where(and(eq(t.templates.status, "published"), isNull(t.templates.deletedAt)))
-        .orderBy(asc(t.templates.sortOrder), asc(t.templates.id))
-        .limit(40)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "experience",
-      fields: ALLOWED_TARGETS.experience,
-      rows: (await db
-        .select()
-        .from(t.experience)
-        .where(isNull(t.experience.deletedAt))
-        .orderBy(asc(t.experience.sortOrder), asc(t.experience.id))
-        .limit(40)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "education",
-      fields: ALLOWED_TARGETS.education,
-      rows: (await db
-        .select()
-        .from(t.education)
-        .where(isNull(t.education.deletedAt))
-        .orderBy(asc(t.education.sortOrder), asc(t.education.id))
-        .limit(40)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "certifications",
-      fields: ALLOWED_TARGETS.certifications,
-      rows: (await db
-        .select()
-        .from(t.certifications)
-        .where(isNull(t.certifications.deletedAt))
-        .orderBy(asc(t.certifications.sortOrder), asc(t.certifications.id))
-        .limit(60)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "skills",
-      fields: ALLOWED_TARGETS.skills,
-      rows: (await db
-        .select()
-        .from(t.skills)
-        .where(isNull(t.skills.deletedAt))
-        .orderBy(asc(t.skills.sortOrder), asc(t.skills.id))
-        .limit(60)) as unknown as Array<Record<string, unknown>>,
-    },
-    {
-      target: "languages",
-      fields: ALLOWED_TARGETS.languages,
-      rows: (await db
-        .select()
-        .from(t.languages)
-        .where(isNull(t.languages.deletedAt))
-        .orderBy(asc(t.languages.sortOrder), asc(t.languages.id))
-        .limit(20)) as unknown as Array<Record<string, unknown>>,
-    },
-  ];
-
-  for (const { target, fields, rows } of tableRows) {
-    for (const row of rows) {
-      for (const field of fields) push(target, Number(row.id), field, row[field]);
+  const [settingsRow] = await db.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1);
+  if (settingsRow) {
+    const record = settingsRow as unknown as Record<string, unknown>;
+    for (const field of ALLOWED_TARGETS.settings) {
+      appendSnapshotField(entries, {
+        target: "settings",
+        targetId: 1,
+        field,
+        value: record[field],
+      });
     }
   }
 
+  for (const source of await loadSnapshotSources(db)) {
+    appendTableRows(entries, source);
+  }
   return entries.slice(0, MAX_SNAPSHOT_ENTRIES);
 }
 
@@ -155,27 +165,7 @@ export type GenerateResult = {
   skippedPending: number;
 };
 
-export async function generateAiSuggestions(
-  db: Db,
-  options: { fetchImpl?: typeof fetch; log?: (message: string) => void } = {},
-): Promise<GenerateResult> {
-  const config = suggestConfig();
-  if (!config) return { configured: false, created: 0, rejected: 0, skippedPending: 0 };
-
-  const snapshot = await collectContentSnapshot(db);
-  if (snapshot.length === 0) {
-    throw new Error("snapshot de contenido vacío — abortar generación");
-  }
-  const log = options.log ?? (() => {});
-  log(`[ai-suggestions] snapshot: ${snapshot.length} campos`);
-
-  const { system, user } = buildSuggestionPrompt(snapshot);
-  const raw = await suggestChatComplete(config, system, user, options.fetchImpl ?? fetch);
-  if (!raw) {
-    throw new Error("el proveedor LLM no devolvió respuesta (clave, cuota o red)");
-  }
-  const { suggestions, rejected } = parseSuggestions(raw, snapshot);
-
+async function loadExistingPendingKeys(db: Db): Promise<Set<string>> {
   const existing = await db
     .select({
       target: t.aiSuggestions.target,
@@ -186,102 +176,86 @@ export async function generateAiSuggestions(
     .from(t.aiSuggestions)
     .where(eq(t.aiSuggestions.status, "pending"))
     .limit(500);
-  const existingKeys = new Set(existing.map(pendingKey));
+  return new Set(existing.map(pendingKey));
+}
 
+async function persistFreshSuggestions(
+  db: Db,
+  suggestions: ReturnType<typeof parseSuggestions>["suggestions"],
+): Promise<{ created: number; skippedPending: number }> {
+  const existingKeys = await loadExistingPendingKeys(db);
   const fresh = suggestions.filter((suggestion) => !existingKeys.has(pendingKey(suggestion)));
   if (fresh.length > 0) {
     await db.insert(t.aiSuggestions).values(fresh);
   }
-  log(
-    `[ai-suggestions] ${fresh.length} nuevas (${rejected} rechazadas, ${suggestions.length - fresh.length} duplicadas)`,
-  );
-  return {
-    configured: true,
-    created: fresh.length,
-    rejected,
-    skippedPending: suggestions.length - fresh.length,
-  };
+  return { created: fresh.length, skippedPending: suggestions.length - fresh.length };
+}
+
+async function fetchSnapshotAndRaw(
+  db: Db,
+  config: NonNullable<ReturnType<typeof suggestConfig>>,
+  options: { fetchImpl?: typeof fetch; log: (message: string) => void },
+): Promise<{ snapshot: ContentSnapshot; raw: string }> {
+  const snapshot = await collectContentSnapshot(db);
+  if (snapshot.length === 0) {
+    throw new Error("snapshot de contenido vacío — abortar generación");
+  }
+  options.log(`[ai-suggestions] snapshot: ${snapshot.length} campos`);
+  const { system, user } = buildSuggestionPrompt(snapshot);
+  const raw = await suggestChatComplete(config, system, user, options.fetchImpl ?? fetch);
+  if (!raw) {
+    throw new Error("el proveedor LLM no devolvió respuesta (clave, cuota o red)");
+  }
+  return { snapshot, raw };
+}
+
+export async function generateAiSuggestions(
+  db: Db,
+  options: { fetchImpl?: typeof fetch; log?: (message: string) => void } = {},
+): Promise<GenerateResult> {
+  const config = suggestConfig();
+  if (!config) return { configured: false, created: 0, rejected: 0, skippedPending: 0 };
+
+  const log = options.log ?? (() => {});
+  const { snapshot, raw } = await fetchSnapshotAndRaw(db, config, {
+    fetchImpl: options.fetchImpl,
+    log,
+  });
+  const { suggestions, rejected } = parseSuggestions(raw, snapshot);
+  const { created, skippedPending } = await persistFreshSuggestions(db, suggestions);
+  log(`[ai-suggestions] ${created} nuevas (${rejected} rechazadas, ${skippedPending} duplicadas)`);
+  return { configured: true, created, rejected, skippedPending };
 }
 
 // ── Aplicar / descartar (solo desde el panel, con sesión) ───────────────────
 
+type FieldUpdate = { target: string; targetId: number; field: string; value: string };
+
 // Drizzle no puede tipar un `set` con columna dinámica; los campos pasan por
 // ALLOWED_TARGETS antes de llegar aquí, así que el cast es seguro.
-async function updateField(
-  tx: DbLike,
-  target: string,
-  targetId: number,
-  field: string,
-  value: string,
-): Promise<void> {
-  const now = new Date();
-  const patch: Record<string, unknown> = { [field]: value };
-  if (
-    target === "settings" ||
-    target === "projects" ||
-    target === "courses" ||
-    target === "templates"
-  ) {
-    patch.updatedAt = now;
+async function updateField(tx: DbLike, update: FieldUpdate): Promise<void> {
+  const patch: Record<string, unknown> = { [update.field]: update.value };
+  if (TIMESTAMPED_TARGETS.has(update.target)) {
+    patch.updatedAt = new Date();
   }
-  switch (target) {
-    case "settings":
-      await tx
-        .update(t.settings as never)
-        .set(patch as never)
-        .where(eq(t.settings.id, 1));
-      return;
-    case "projects":
-      await tx
-        .update(t.projects as never)
-        .set(patch as never)
-        .where(eq(t.projects.id, targetId));
-      return;
-    case "courses":
-      await tx
-        .update(t.courses as never)
-        .set(patch as never)
-        .where(eq(t.courses.id, targetId));
-      return;
-    case "templates":
-      await tx
-        .update(t.templates as never)
-        .set(patch as never)
-        .where(eq(t.templates.id, targetId));
-      return;
-    case "experience":
-      await tx
-        .update(t.experience as never)
-        .set(patch as never)
-        .where(eq(t.experience.id, targetId));
-      return;
-    case "education":
-      await tx
-        .update(t.education as never)
-        .set(patch as never)
-        .where(eq(t.education.id, targetId));
-      return;
-    case "certifications":
-      await tx
-        .update(t.certifications as never)
-        .set(patch as never)
-        .where(eq(t.certifications.id, targetId));
-      return;
-    case "skills":
-      await tx
-        .update(t.skills as never)
-        .set(patch as never)
-        .where(eq(t.skills.id, targetId));
-      return;
-    case "languages":
-      await tx
-        .update(t.languages as never)
-        .set(patch as never)
-        .where(eq(t.languages.id, targetId));
-      return;
-    default:
-      throw new Error(`target no soportado: ${target}`);
+  if (update.target === "settings") {
+    await tx
+      .update(t.settings as never)
+      .set(patch as never)
+      .where(eq(t.settings.id, 1));
+    return;
   }
+  const table = SOFT_TABLES[update.target];
+  if (!table) throw new Error(`target no soportado: ${update.target}`);
+  await tx
+    .update(table as never)
+    .set(patch as never)
+    .where(eq(table.id, update.targetId));
+}
+
+function pickStringField(rows: Array<Record<string, unknown>>, field: string): string | null {
+  const value = rows[0]?.[field];
+  return typeof value === "string" ? value : null;
 }
 
 async function readField(
@@ -290,82 +264,18 @@ async function readField(
   targetId: number,
   field: string,
 ): Promise<string | null> {
-  const rowOf = <T extends Record<string, unknown>>(rows: T[] | undefined): T | undefined =>
-    rows?.[0];
-  const pick = (rows: Array<Record<string, unknown>> | undefined): string | null => {
-    const value = rowOf(rows)?.[field];
-    return typeof value === "string" ? value : null;
-  };
-  switch (target) {
-    case "settings":
-      return pick(await tx.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1));
-    case "projects":
-      return pick(
-        await tx
-          .select()
-          .from(t.projects)
-          .where(and(eq(t.projects.id, targetId), isNull(t.projects.deletedAt)))
-          .limit(1),
-      );
-    case "courses":
-      return pick(
-        await tx
-          .select()
-          .from(t.courses)
-          .where(and(eq(t.courses.id, targetId), isNull(t.courses.deletedAt)))
-          .limit(1),
-      );
-    case "templates":
-      return pick(
-        await tx
-          .select()
-          .from(t.templates)
-          .where(and(eq(t.templates.id, targetId), isNull(t.templates.deletedAt)))
-          .limit(1),
-      );
-    case "experience":
-      return pick(
-        await tx
-          .select()
-          .from(t.experience)
-          .where(and(eq(t.experience.id, targetId), isNull(t.experience.deletedAt)))
-          .limit(1),
-      );
-    case "education":
-      return pick(
-        await tx
-          .select()
-          .from(t.education)
-          .where(and(eq(t.education.id, targetId), isNull(t.education.deletedAt)))
-          .limit(1),
-      );
-    case "certifications":
-      return pick(
-        await tx
-          .select()
-          .from(t.certifications)
-          .where(and(eq(t.certifications.id, targetId), isNull(t.certifications.deletedAt)))
-          .limit(1),
-      );
-    case "skills":
-      return pick(
-        await tx
-          .select()
-          .from(t.skills)
-          .where(and(eq(t.skills.id, targetId), isNull(t.skills.deletedAt)))
-          .limit(1),
-      );
-    case "languages":
-      return pick(
-        await tx
-          .select()
-          .from(t.languages)
-          .where(and(eq(t.languages.id, targetId), isNull(t.languages.deletedAt)))
-          .limit(1),
-      );
-    default:
-      return null;
+  if (target === "settings") {
+    const rows = await tx.select().from(t.settings).where(eq(t.settings.id, 1)).limit(1);
+    return pickStringField(rows as unknown as Array<Record<string, unknown>>, field);
   }
+  const table = SOFT_TABLES[target];
+  if (!table) return null;
+  const rows = await tx
+    .select()
+    .from(table)
+    .where(and(eq(table.id, targetId), isNull(table.deletedAt)))
+    .limit(1);
+  return pickStringField(rows as unknown as Array<Record<string, unknown>>, field);
 }
 
 async function markResolved(
@@ -384,6 +294,43 @@ export type ApplyResult =
   | { ok: true; before: string; after: string; target: string; field: string; title: string }
   | { ok: false; reason: "not_found" | "not_pending" | "invalid" | "stale" };
 
+function validatePendingSuggestion(row: AiSuggestionRow | undefined): ApplyResult | null {
+  if (!row) return { ok: false, reason: "not_found" };
+  if (row.status !== "pending") return { ok: false, reason: "not_pending" };
+  if (!isAllowedField(row.target, row.field)) return { ok: false, reason: "invalid" };
+  return null;
+}
+
+async function applyVerifiedSuggestion(
+  tx: DbLike,
+  row: AiSuggestionRow,
+  resolvedBy: string,
+): Promise<ApplyResult> {
+  const before = await readField(tx, row.target, row.targetId, row.field);
+  if (before === null) return { ok: false, reason: "invalid" };
+  // Anti-drift: si el campo cambió desde que se generó la sugerencia, no la aplicamos a ciegas.
+  if (truncateForSnapshot(before.trim()) !== row.currentValue.trim()) {
+    await markResolved(tx, row.id, "stale", resolvedBy);
+    return { ok: false, reason: "stale" };
+  }
+
+  await updateField(tx, {
+    target: row.target,
+    targetId: row.targetId,
+    field: row.field,
+    value: row.suggestedValue,
+  });
+  await markResolved(tx, row.id, "applied", resolvedBy);
+  return {
+    ok: true,
+    before: before.trim(),
+    after: row.suggestedValue,
+    target: row.target,
+    field: row.field,
+    title: row.title,
+  };
+}
+
 export async function applySuggestion(
   db: Db,
   id: number,
@@ -395,28 +342,9 @@ export async function applySuggestion(
       .from(t.aiSuggestions)
       .where(eq(t.aiSuggestions.id, id))
       .limit(1);
-    if (!row) return { ok: false, reason: "not_found" } as const;
-    if (row.status !== "pending") return { ok: false, reason: "not_pending" } as const;
-    if (!isAllowedField(row.target, row.field)) return { ok: false, reason: "invalid" } as const;
-
-    const before = await readField(tx, row.target, row.targetId, row.field);
-    if (before === null) return { ok: false, reason: "invalid" } as const;
-    // Anti-drift: si el campo cambió desde que se generó la sugerencia, no la aplicamos a ciegas.
-    if (truncateForSnapshot(before.trim()) !== row.currentValue.trim()) {
-      await markResolved(tx, id, "stale", resolvedBy);
-      return { ok: false, reason: "stale" } as const;
-    }
-
-    await updateField(tx, row.target, row.targetId, row.field, row.suggestedValue);
-    await markResolved(tx, id, "applied", resolvedBy);
-    return {
-      ok: true,
-      before: before.trim(),
-      after: row.suggestedValue,
-      target: row.target,
-      field: row.field,
-      title: row.title,
-    } as const;
+    const invalid = validatePendingSuggestion(row);
+    if (invalid) return invalid;
+    return applyVerifiedSuggestion(tx, row, resolvedBy);
   });
 }
 

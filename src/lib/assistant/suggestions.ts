@@ -3,6 +3,8 @@
  * intacto «¿Cuál es la experiencia de Pablo?» (lo usa la prueba e2e).
  */
 
+type SuggestionSet = { es: string[]; en: string[] };
+
 const BASE_ES = [
   "¿Cuál es la experiencia de Pablo?",
   "¿Está disponible para oportunidades?",
@@ -14,7 +16,20 @@ const BASE_EN = [
   "How do I download his CV?",
 ];
 
-const BY_PATH: Record<string, { es: string[]; en: string[] }> = {
+const LAB_SUGGESTIONS: SuggestionSet = {
+  es: [
+    "¿Qué experimentos intenta en el laboratorio?",
+    "Explícame el diagrama Eh-pH del cobre",
+    "¿Qué datos publica en los simuladores?",
+  ],
+  en: [
+    "What experiments does he try in the lab?",
+    "Explain Eh-pH for copper to me",
+    "What data does he publish in the simulators?",
+  ],
+};
+
+const BY_PATH: Record<string, SuggestionSet> = {
   "/proyectos": {
     es: [
       "¿Qué proyectos ha liderado?",
@@ -27,6 +42,7 @@ const BY_PATH: Record<string, { es: string[]; en: string[] }> = {
       "How does he validate his results?",
     ],
   },
+  "/proyectos/simulacion-metalurgica-flotacion-pourbaix": LAB_SUGGESTIONS,
   "/cv": {
     es: [
       "¿Qué roles tiene Pablo?",
@@ -42,39 +58,29 @@ const BY_PATH: Record<string, { es: string[]; en: string[] }> = {
   "/cursos": {
     es: [
       "¿Qué cursos tiene publicados?",
-      "¿Cómo funciona el curso de flotación?",
-      "¿Los videos son en HD?",
+      "¿Qué plantillas descargables ofrece?",
+      "Explícame la flotación por espumas",
     ],
     en: [
       "Which courses are published?",
-      "How does the flotation course work?",
-      "Are the videos full HD?",
+      "Which downloadable templates are available?",
+      "Explain froth flotation",
     ],
   },
-  "/laboratorios": {
+  "/carrito": {
     es: [
-      "¿Qué experimentos intenta en el laboratorio?",
-      "Explícame el eh-pH del cobre",
-      "¿Qué datos pública?",
+      "¿Cómo accedo al material tras comprar?",
+      "¿Qué cursos tiene publicados?",
+      "¿Cómo contacto con Pablo?",
     ],
     en: [
-      "What experiments does he try in the lab?",
-      "Explain Eh-pH for copper to me",
-      "What data does he publish?",
+      "How do I access materials after purchase?",
+      "Which courses are published?",
+      "How do I contact Pablo?",
     ],
   },
-  "/lab": {
-    es: [
-      "¿Qué experimentos intenta en el laboratorio?",
-      "Explícame el eh-pH del cobre",
-      "¿Qué datos pública?",
-    ],
-    en: [
-      "What experiments does he try in the lab?",
-      "Explain Eh-pH for copper to me",
-      "What data does he publish?",
-    ],
-  },
+  "/laboratorios": LAB_SUGGESTIONS,
+  "/lab": LAB_SUGGESTIONS,
   "/mi-historia": {
     es: ["¿Quién es Pablo?", "¿Cuál es su trayectoria?", "¿Qué lo impulsa profesionalmente?"],
     en: ["Who is Pablo?", "What is his background?", "What drives him professionally?"],
@@ -85,12 +91,54 @@ const BY_PATH: Record<string, { es: string[]; en: string[] }> = {
   },
 };
 
+const PREFIX_SETS: Array<{ prefix: string; set: SuggestionSet }> = [
+  {
+    prefix: "/proyectos/",
+    set: {
+      es: [
+        "¿Qué herramientas y metodología usa en sus proyectos?",
+        "Háblame de la simulación CFD en minería",
+        "¿Qué otros proyectos destacados tiene?",
+      ],
+      en: [
+        "What tools and methodology does he use in his projects?",
+        "Tell me about the CFD mining simulations",
+        "What other featured projects has he built?",
+      ],
+    },
+  },
+  {
+    prefix: "/cursos/",
+    set: {
+      es: [
+        "¿Qué incluye este catálogo de cursos?",
+        "¿Qué plantillas descargables ofrece?",
+        "¿Cómo contacto con Pablo por dudas técnicas?",
+      ],
+      en: [
+        "What is included in the course catalog?",
+        "Which downloadable templates are available?",
+        "How do I contact Pablo for technical questions?",
+      ],
+    },
+  },
+];
+
+function lookupSuggestions(normalized: string): SuggestionSet | undefined {
+  const exact = BY_PATH[normalized];
+  if (exact) return exact;
+  return PREFIX_SETS.find((entry) => normalized.startsWith(entry.prefix))?.set;
+}
+
+function normalizeSuggestionPath(pathname: string): string {
+  return pathname.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase() || "/";
+}
+
 /** Normaliza la ruta (sin query/hash, minúsculas) y elige el conjunto. */
 export function suggestionsFor(pathname: string | null | undefined, english: boolean): string[] {
   const base = english ? BASE_EN : BASE_ES;
   if (!pathname) return base;
-  const normalized = pathname.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase() || "/";
-  const special = BY_PATH[normalized];
+  const special = lookupSuggestions(normalizeSuggestionPath(pathname));
   if (!special) return base;
   const contextual = english ? special.en : special.es;
   return [...contextual, ...base].slice(0, 4);

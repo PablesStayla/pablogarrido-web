@@ -3,7 +3,9 @@
    No reemplaza a gitleaks/trufflehog en profundidad; evita meterse a prod
    con patrones ruidosos fallando CI por falsos positivos. */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PATTERNS = [
   { name: "clave privada PEM", re: /-----BEGIN (?:RSA |OPENSSH |EC |PGP )?PRIVATE KEY-----/ },
@@ -27,6 +29,7 @@ const SKIP = [
   /^evals\//,
   /^legacy\//,
   /^scripts\/check-secrets\.mjs$/,
+  /^scripts\/check-secrets\.test\.mjs$/,
   /^pnpm-lock\.yaml$/,
   /\.svg$/,
   /^public\//,
@@ -34,35 +37,109 @@ const SKIP = [
   /^\.github\/workflows\/lighthouse\.yml$/,
 ];
 const TEXT_EXT = /\.(c?js|mjs|ts|tsx|json|ya?ml|toml|css|html?|py|sh|sql|txt|env(\..*)?)$/i;
+const IGNORED_DIRS = new Set([
+  ".git",
+  ".next",
+  ".playwright-cli",
+  ".vercel",
+  "coverage",
+  "dist",
+  "node_modules",
+  "playwright-report",
+  "test-results",
+]);
 
-const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
-  .split("\n")
-  .map((s) => s.trim())
-  .filter(Boolean);
+function isLocalEnvFile(relPath) {
+  const base = path.basename(relPath);
+  return base.startsWith(".env") && !base.endsWith(".example");
+}
 
-const findings = [];
-for (const file of files) {
-  if (SKIP.some((re) => re.test(file))) continue;
-  if (!TEXT_EXT.test(file)) continue;
-  let text;
-  try {
-    text = readFileSync(file, "utf8");
-  } catch {
-    continue;
+function visitEntry(rootDir, currentDir, entry, acc) {
+  const fullPath = path.join(currentDir, entry.name);
+  if (entry.isDirectory()) {
+    if (!IGNORED_DIRS.has(entry.name)) walkWorkspaceFiles(rootDir, fullPath, acc);
+    return;
   }
+  if (!entry.isFile()) return;
+  const rel = path.relative(rootDir, fullPath).split(path.sep).join("/");
+  if (!isLocalEnvFile(rel)) acc.push(rel);
+}
+
+/** Recorre archivos del repositorio cuando no hay metadatos de Git disponibles. */
+export function walkWorkspaceFiles(rootDir, currentDir = rootDir, acc = []) {
+  for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
+    visitEntry(rootDir, currentDir, entry, acc);
+  }
+  return acc;
+}
+
+/** Obtiene los archivos versionados con git o recurre al recorrido seguro del árbol. */
+export function collectTargetFiles(rootDir = process.cwd()) {
+  try {
+    const out = execFileSync("git", ["ls-files"], {
+      cwd: rootDir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const tracked = out
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return { files: tracked, source: "git" };
+  } catch {
+    return { files: walkWorkspaceFiles(rootDir), source: "filesystem" };
+  }
+}
+
+export function shouldScanFile(relPath) {
+  if (SKIP.some((re) => re.test(relPath))) return false;
+  return TEXT_EXT.test(relPath);
+}
+
+/** Escanea un texto línea por línea buscando patrones de alta precisión. */
+export function scanContent(relPath, text) {
+  const findings = [];
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     for (const { name, re } of PATTERNS) {
-      if (re.test(lines[i])) findings.push(`${file}:${i + 1} — ${name}`);
+      if (re.test(lines[i])) findings.push(`${relPath}:${i + 1} — ${name}`);
     }
+  }
+  return findings;
+}
+
+function readUtf8Safe(filePath) {
+  try {
+    return readFileSync(filePath, "utf8");
+  } catch {
+    return null;
   }
 }
 
-if (findings.length) {
-  console.error(`Posibles secretos encontrados:\n${findings.map((f) => `  ${f}`).join("\n")}`);
-  console.error(
-    "\nSi es un falso positivo, mueve el ejemplo a docs/ o añade la ruta a SKIP con justificación.",
-  );
-  process.exit(1);
+export function scanWorkspace(rootDir = process.cwd()) {
+  const { files, source } = collectTargetFiles(rootDir);
+  const findings = [];
+  for (const file of files) {
+    if (!shouldScanFile(file)) continue;
+    const text = readUtf8Safe(path.join(rootDir, file));
+    if (text !== null) findings.push(...scanContent(file, text));
+  }
+  return { count: files.length, source, findings };
 }
-console.log(`check-secrets: ${files.length} archivos versionados, 0 hallazgos`);
+
+function main() {
+  const { count, source, findings } = scanWorkspace();
+  if (findings.length > 0) {
+    console.error(`Posibles secretos encontrados:\n${findings.map((f) => `  ${f}`).join("\n")}`);
+    console.error(
+      "\nSi es un falso positivo, mueve el ejemplo a docs/ o añade la ruta a SKIP con justificación.",
+    );
+    return 1;
+  }
+  const label = source === "git" ? "archivos versionados" : "archivos del árbol";
+  console.log(`check-secrets: ${count} ${label}, 0 hallazgos`);
+  return 0;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) process.exitCode = main();

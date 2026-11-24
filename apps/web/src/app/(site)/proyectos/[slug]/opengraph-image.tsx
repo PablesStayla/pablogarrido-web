@@ -1,0 +1,123 @@
+import { ImageResponse } from "next/og";
+import { getProjectBySlug } from "@/lib/data";
+import { trimMetaDescription } from "@/lib/site";
+import { FRAUNCES_600 } from "../../../og-font";
+
+/**
+ * Imagen Open Graph dinámica para cada proyecto o simulador (`/proyectos/[slug]`).
+ * Sigue la identidad editorial del sitio (papel cálido, Fraunces y acento azul real)
+ * y se renderiza bajo demanda para no depender de PostgreSQL en build.
+ */
+export const dynamic = "force-dynamic";
+export const alt = "Ficha técnica del proyecto";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+const STATUS_LABELS: Record<string, string> = {
+  completado: "Completado",
+  mvp: "MVP Funcional",
+  en_desarrollo: "En desarrollo",
+  prototipo: "Prototipo",
+};
+
+export default async function ProjectOgImage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const project = await getProjectBySlug(slug);
+  if (!project) {
+    return new Response("Proyecto no encontrado", { status: 404 });
+  }
+
+  const statusLabel = STATUS_LABELS[project.developmentStatus] ?? "Proyecto";
+  const titleText = trimMetaDescription(project.title, 68);
+  const summaryText = trimMetaDescription(project.summary, 148);
+
+  return new ImageResponse(
+    <div
+      style={{
+        ...size,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        backgroundColor: "#fbf9f5",
+        padding: "68px 80px",
+        backgroundImage: "linear-gradient(135deg, rgba(36,80,159,0.06) 0%, rgba(36,80,159,0) 45%)",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 24,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{ width: 40, height: 4, backgroundColor: "#24509f", flexShrink: 0 }} />
+          <div
+            style={{
+              fontSize: 20,
+              letterSpacing: 3,
+              color: "#24509f",
+              textTransform: "uppercase",
+            }}
+          >
+            {`${project.category} · ${project.year}`}
+          </div>
+        </div>
+        <div
+          style={{
+            backgroundColor: "rgba(36,80,159,0.10)",
+            color: "#24509f",
+            padding: "8px 18px",
+            fontSize: 18,
+            letterSpacing: 1.5,
+            textTransform: "uppercase",
+            flexShrink: 0,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {statusLabel}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+        <div
+          style={{
+            fontFamily: "Fraunces",
+            fontSize: 60,
+            color: "#181c24",
+            lineHeight: 1.1,
+            maxWidth: 1020,
+          }}
+        >
+          {`${titleText}.`}
+        </div>
+        <div style={{ fontSize: 27, color: "#656b76", lineHeight: 1.42, maxWidth: 980 }}>
+          {summaryText}
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          borderTop: "1px solid #e6e1d7",
+          paddingTop: 26,
+          fontSize: 23,
+          color: "#656b76",
+        }}
+      >
+        <div style={{ display: "flex", gap: 18 }}>
+          <div style={{ color: "#181c24", fontWeight: 600 }}>Pablo Garrido</div>
+          <div>Ingeniero Civil Metalúrgico</div>
+        </div>
+        <div style={{ fontSize: 21, color: "#24509f" }}>{project.tags.slice(0, 3).join(" · ")}</div>
+      </div>
+    </div>,
+    {
+      ...size,
+      fonts: [{ name: "Fraunces", data: FRAUNCES_600, weight: 600, style: "normal" }],
+    },
+  );
+}

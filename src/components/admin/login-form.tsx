@@ -7,43 +7,52 @@ import { Icon, icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { type LoginState, login } from "@/lib/actions/auth";
 
+const PUBLIC_SITE_URL =
+  process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app";
+
+function LoginAside({ mfaEnabled }: { mfaEnabled: boolean }) {
+  return (
+    <aside className="admin-rail admin-rail-art flex flex-col justify-between gap-10 px-7 py-8 sm:px-10 lg:px-14 lg:py-14">
+      <div>
+        <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">
+          Panel<span className="text-[var(--admin-rail-active)]">.</span>
+        </h1>
+        <p className="mt-3 max-w-xs text-sm text-[var(--admin-rail-muted)]">
+          Acceso restringido al administrador del sitio.
+        </p>
+      </div>
+
+      <div className="hidden lg:block">
+        <p className="max-w-sm font-serif text-2xl leading-snug text-[var(--admin-rail-ink)]">
+          Contenido, métricas y auditoría del sitio en un solo lugar.
+        </p>
+        <dl className="mt-10 grid max-w-sm grid-cols-2 gap-6 border-t border-[var(--admin-rail-line)] pt-6">
+          <div>
+            <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
+              Sitio
+            </dt>
+            <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">pablogarrido.cl</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
+              Sesión
+            </dt>
+            <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">
+              {mfaEnabled ? "Firma + 2FA" : "Firma HS256"}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </aside>
+  );
+}
+
 export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabled?: boolean }) {
   const [state, formAction] = useActionState<LoginState, FormData>(login, {});
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <aside className="admin-rail admin-rail-art flex flex-col justify-between gap-10 px-7 py-8 sm:px-10 lg:px-14 lg:py-14">
-        <div>
-          <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">
-            Panel<span className="text-[var(--admin-rail-active)]">.</span>
-          </h1>
-          <p className="mt-3 max-w-xs text-sm text-[var(--admin-rail-muted)]">
-            Acceso restringido al administrador del sitio.
-          </p>
-        </div>
-
-        <div className="hidden lg:block">
-          <p className="max-w-sm font-serif text-2xl leading-snug text-[var(--admin-rail-ink)]">
-            Contenido, métricas y auditoría del sitio en un solo lugar.
-          </p>
-          <dl className="mt-10 grid max-w-sm grid-cols-2 gap-6 border-t border-[var(--admin-rail-line)] pt-6">
-            <div>
-              <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
-                Sitio
-              </dt>
-              <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">pablogarrido.cl</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold tracking-[0.18em] text-[var(--admin-rail-muted)] uppercase">
-                Sesión
-              </dt>
-              <dd className="mt-1.5 text-xs text-[var(--admin-rail-ink)]">
-                {mfaEnabled ? "Firma + 2FA" : "Firma HS256"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </aside>
+      <LoginAside mfaEnabled={mfaEnabled} />
 
       <main className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
         <div className="mx-auto w-full max-w-sm">
@@ -119,10 +128,7 @@ export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabl
           </form>
 
           <p className="mt-6 text-xs text-muted">
-            <a
-              href={process.env.NEXT_PUBLIC_PUBLIC_SITE_URL ?? "https://pablogarrido.vercel.app"}
-              className="underline underline-offset-4 hover:text-accent"
-            >
+            <a href={PUBLIC_SITE_URL} className="underline underline-offset-4 hover:text-accent">
               ← Volver al sitio público
             </a>
           </p>

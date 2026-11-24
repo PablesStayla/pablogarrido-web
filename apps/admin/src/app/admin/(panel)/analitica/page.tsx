@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AnalyticsDateRangePicker } from "@/components/admin/analytics-date-range";
+import { AssistantObservabilityPanel } from "@/components/admin/assistant-observability-panel";
 import { VisitsChart } from "@/components/admin/visits-chart";
 import { requireAdminPage } from "@/lib/admin-session";
+import { formatChileDayLabel, resolveAnalyticsDateWindow } from "@/lib/analytics/date-range";
 import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
+import { chileDay } from "@/lib/chile-time";
 import { getProjects } from "@/lib/data";
 import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
 
@@ -86,17 +89,15 @@ function RankingPanel({
   );
 }
 
-export default async function AnalyticsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ days?: string }>;
-}) {
-  await requireAdminPage();
-  const requested = Number((await searchParams).days ?? 30);
-  const days = [7, 30, 90].includes(requested) ? requested : 30;
-  const [report, projects] = await Promise.all([getAnalyticsReport(days), getProjects()]);
-  const actions = (name: string) => report.actions.find((item) => item.label === name)?.value ?? 0;
-  const metrics = [
+function formatOptional(value: number | null, suffix: string): string {
+  return value === null ? "—" : `${number(value)} ${suffix}`;
+}
+
+type AnalyticsReport = Awaited<ReturnType<typeof getAnalyticsReport>>;
+
+function buildAnalyticsMetrics(report: AnalyticsReport) {
+  const depthValue = report.current.views ? `${number(report.current.depth)} %` : "—";
+  return [
     {
       title: "Visitantes estimados",
       value: number(report.current.visitors),
@@ -119,30 +120,94 @@ export default async function AnalyticsPage({
     },
     {
       title: "Tiempo activo por página",
-      value: report.averageSeconds === null ? "—" : `${number(report.averageSeconds)} s`,
+      value: formatOptional(report.averageSeconds, "s"),
       detail: "Tiempo visible reportado por el navegador.",
     },
     {
       title: "Scroll medio",
-      value: report.current.views ? `${number(report.current.depth)} %` : "—",
+      value: depthValue,
       detail: "Profundidad máxima media por página.",
     },
     {
       title: "Sesiones interesadas",
-      value: report.engagementRate === null ? "—" : `${number(report.engagementRate)} %`,
+      value: formatOptional(report.engagementRate, "%"),
       detail: "Más de 1 página, ≥10 s activos o ≥75 % de scroll.",
     },
     {
       title: "Conversión profesional",
-      value: report.conversionRate === null ? "—" : `${number(report.conversionRate)} %`,
+      value: formatOptional(report.conversionRate, "%"),
       detail: "Sesiones con descarga de CV, clic en correo o formulario enviado.",
     },
   ];
+}
+
+function labelSectionRow(label: string, projects: Array<{ id: number; title: string }>): string {
+  if (label.startsWith("project-")) {
+    return projects.find((project) => `project-${project.id}` === label)?.title ?? label;
+  }
+  return sectionNames[label] ?? label;
+}
+
+function AnalyticsBanners({
+  from,
+  to,
+  days,
+  hasViews,
+}: {
+  from: string;
+  to: string;
+  days: number;
+  hasViews: boolean;
+}) {
+  const daysLabel = days === 1 ? "día" : "días";
+  return (
+    <>
+      <p className="mt-5 border border-line bg-bg p-4 text-xs leading-relaxed text-muted">
+        Medición anónima y sin cookies: no hay banner porque no hay consentimiento que pedir — no
+        identificamos personas. El servidor calcula un hash diario rotatorio (IP + navegador) que se
+        descarta; ni la IP ni el User-Agent se almacenan. Se excluyen administradores autenticados,
+        bots conocidos y localhost (salvo prueba explícita). Período seleccionado:{" "}
+        {formatChileDayLabel(from)} – {formatChileDayLabel(to)} ({days} {daysLabel}); fechas del
+        gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
+      </p>
+      {process.env.ANALYTICS_DISABLED === "true" ? (
+        <p role="status" className="mt-4 border border-accent p-4 text-sm">
+          La recogida de analítica está desactivada mediante ANALYTICS_DISABLED.
+        </p>
+      ) : null}
+      {!hasViews ? (
+        <div role="status" className="mt-6 border border-line bg-bg p-6">
+          <h2 className="font-serif text-xl">Listo para recibir visitas reales</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Todavía no hay páginas vistas registradas en este período. No se han añadido datos de
+            demostración. En localhost el seguimiento está excluido por defecto; empieza a medir al
+            publicar y recibir las primeras visitas.
+          </p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export default async function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; days?: string }>;
+}) {
+  await requireAdminPage();
+  const params = await searchParams;
+  const now = Date.now();
+  const window = resolveAnalyticsDateWindow(params, now);
+  const todayChile = chileDay(now);
+  const [report, projects] = await Promise.all([
+    getAnalyticsReport({ start: window.start, end: window.end }, now),
+    getProjects(),
+  ]);
+  const actions = (name: string) => report.actions.find((item) => item.label === name)?.value ?? 0;
+  const metrics = buildAnalyticsMetrics(report);
   const sectionRows = report.sections.map((item) => ({
     ...item,
-    label: item.label.startsWith("project-")
-      ? (projects.find((project) => `project-${project.id}` === item.label)?.title ?? item.label)
-      : (sectionNames[item.label] ?? item.label),
+    label: labelSectionRow(item.label, projects),
   }));
 
   return (
@@ -155,41 +220,19 @@ export default async function AnalyticsPage({
             Qué atrae interés y qué lleva al contacto profesional.
           </p>
         </div>
-        <nav aria-label="Período de analítica" className="flex gap-2">
-          {[7, 30, 90].map((period) => (
-            <Link
-              key={period}
-              href={`/admin/analitica?days=${period}`}
-              aria-current={days === period ? "page" : undefined}
-              className={`border px-3 py-2 text-xs ${days === period ? "border-ink bg-ink text-bg" : "border-line bg-bg"}`}
-            >
-              {period} días
-            </Link>
-          ))}
-        </nav>
+        <AnalyticsDateRangePicker
+          initialFrom={window.from}
+          initialTo={window.to}
+          maxDate={todayChile}
+          isCustom={window.isCustom}
+        />
       </div>
-      <p className="mt-5 border border-line bg-bg p-4 text-xs leading-relaxed text-muted">
-        Medición anónima y sin cookies: no hay banner porque no hay consentimiento que pedir — no
-        identificamos personas. El servidor calcula un hash diario rotatorio (IP + navegador) que se
-        descarta; ni la IP ni el User-Agent se almacenan. Se excluyen administradores autenticados,
-        bots conocidos y localhost (salvo prueba explícita). Ventana móvil de
-        {days} días; fechas del gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
-      </p>
-      {process.env.ANALYTICS_DISABLED === "true" ? (
-        <p role="status" className="mt-4 border border-accent p-4 text-sm">
-          La recogida de analítica está desactivada mediante ANALYTICS_DISABLED.
-        </p>
-      ) : null}
-      {!report.current.views ? (
-        <div role="status" className="mt-6 border border-line bg-bg p-6">
-          <h2 className="font-serif text-xl">Listo para recibir visitas reales</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Todavía no hay páginas vistas registradas en este período. No se han añadido datos de
-            demostración. En localhost el seguimiento está excluido por defecto; empieza a medir al
-            publicar y recibir las primeras visitas.
-          </p>
-        </div>
-      ) : null}
+      <AnalyticsBanners
+        from={window.from}
+        to={window.to}
+        days={window.days}
+        hasViews={Boolean(report.current.views)}
+      />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((metric) => (
           <section key={metric.title} className="border border-line bg-bg p-5">
@@ -436,6 +479,7 @@ export default async function AnalyticsPage({
           </p>
         ) : null}
       </section>
+      <AssistantObservabilityPanel data={report.assistant} />
       <p className="mt-6 text-xs leading-relaxed text-muted">
         El identificador diario es un hash rotatorio: no nombra personas ni las sigue entre días.
         Las sesiones expiran tras 30 minutos de inactividad y se separan por pestaña; retención de{" "}

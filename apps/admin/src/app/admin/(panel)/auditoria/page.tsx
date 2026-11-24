@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuditLogTable, buildAuditHref } from "@/components/admin/audit-log-table";
 import { PageHeader } from "@/components/admin/ui";
+import { Icon, icons } from "@/components/icons";
 import { requireAdminPage } from "@/lib/admin-session";
-import { formatChileDateTime } from "@/lib/chile-time";
 import { adminAuditLog, adminDistinctAuditActions } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -10,108 +11,100 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+function parseAuditQuery(params: { page?: string; action?: string }) {
+  const action = typeof params.action === "string" ? params.action : "";
+  const page = Number(params.page ?? "1") || 1;
+  return { action, page };
+}
+
+function ActionFilterChip({
+  href,
+  active,
+  label,
+}: {
+  href: string;
+  active: boolean;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`border px-3 py-1 text-xs ${
+        active ? "border-accent text-accent" : "border-line text-muted hover:text-accent"
+      }`}
+    >
+      {label}
+    </Link>
+  );
+}
+
 export default async function AdminAuditPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string; action?: string }>;
 }) {
   await requireAdminPage();
-  const params = await searchParams;
-  const action = typeof params.action === "string" ? params.action : "";
-  const requestedPage = Number(params.page ?? "1") || 1;
+  const { action, page: requestedPage } = parseAuditQuery(await searchParams);
 
   const [{ rows, total, page, pageCount }, actions] = await Promise.all([
     adminAuditLog({ page: requestedPage, action }),
     adminDistinctAuditActions(),
   ]);
 
-  function buildHref(next: { page?: number; action?: string }) {
-    const query = new URLSearchParams();
-    const nextAction = next.action ?? action;
-    const nextPage = next.page ?? 1;
-    if (nextAction) query.set("action", nextAction);
-    if (nextPage > 1) query.set("page", String(nextPage));
-    const suffix = query.toString();
-    return suffix ? `/admin/auditoria?${suffix}` : "/admin/auditoria";
-  }
-
-  const chip = (active: boolean) =>
-    `border px-3 py-1 text-xs ${
-      active ? "border-accent text-accent" : "border-line text-muted hover:text-accent"
-    }`;
-
   return (
     <>
       <PageHeader
         title="Auditoría"
         description={`Registro de todas las acciones realizadas en el panel (${total} entradas).`}
-      />
+      >
+        <a
+          href="/admin/exportar/csv?entity=audit"
+          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          <Icon path={icons.download} className="size-3.5" />
+          Exportar CSV
+        </a>
+      </PageHeader>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link href={buildHref({ action: "" })} className={chip(action === "")}>
-          Todas
-        </Link>
+        <ActionFilterChip
+          href={buildAuditHref(action, { action: "" })}
+          active={action === ""}
+          label="Todas"
+        />
         {actions.map((item) => (
-          <Link key={item} href={buildHref({ action: item })} className={chip(item === action)}>
-            {item}
-          </Link>
+          <ActionFilterChip
+            key={item}
+            href={buildAuditHref(action, { action: item })}
+            active={item === action}
+            label={item}
+          />
         ))}
       </div>
 
-      <div className="overflow-x-auto border border-line bg-bg">
-        {rows.length === 0 ? (
-          <p className="p-5 text-sm text-muted">Sin registros.</p>
-        ) : (
-          <table className="w-full min-w-160 text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs tracking-wider text-muted uppercase">
-                <th className="px-4 py-3 font-medium">Fecha</th>
-                <th className="px-4 py-3 font-medium">Usuario</th>
-                <th className="px-4 py-3 font-medium">Acción</th>
-                <th className="px-4 py-3 font-medium">Entidad</th>
-                <th className="px-4 py-3 font-medium">Detalle</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {rows.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="px-4 py-3 whitespace-nowrap text-muted">
-                    {formatChileDateTime(entry.createdAt)}
-                  </td>
-                  <td className="px-4 py-3">{entry.userEmail}</td>
-                  <td className="px-4 py-3">{entry.action}</td>
-                  <td className="px-4 py-3 text-accent">{entry.entity}</td>
-                  <td className="px-4 py-3 text-muted" title={entry.event}>
-                    {entry.detail || "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <AuditLogTable.Root>
+        <AuditLogTable.Frame>
+          {rows.length === 0 ? (
+            <AuditLogTable.Empty />
+          ) : (
+            <AuditLogTable.Table>
+              <AuditLogTable.Header />
+              <AuditLogTable.Body>
+                {rows.map((entry) => (
+                  <AuditLogTable.Row key={entry.id} entry={entry} />
+                ))}
+              </AuditLogTable.Body>
+            </AuditLogTable.Table>
+          )}
+        </AuditLogTable.Frame>
 
-      {pageCount > 1 ? (
-        <div className="mt-4 flex items-center justify-between text-sm text-muted">
-          <Link
-            href={buildHref({ page: page - 1 })}
-            aria-disabled={page <= 1}
-            className={page <= 1 ? "pointer-events-none opacity-40" : "hover:text-accent"}
-          >
-            ← Anterior
-          </Link>
-          <span>
-            Página {page} de {pageCount}
-          </span>
-          <Link
-            href={buildHref({ page: page + 1 })}
-            aria-disabled={page >= pageCount}
-            className={page >= pageCount ? "pointer-events-none opacity-40" : "hover:text-accent"}
-          >
-            Siguiente →
-          </Link>
-        </div>
-      ) : null}
+        <AuditLogTable.Pagination
+          page={page}
+          pageCount={pageCount}
+          prevHref={buildAuditHref(action, { page: page - 1 })}
+          nextHref={buildAuditHref(action, { page: page + 1 })}
+        />
+      </AuditLogTable.Root>
     </>
   );
 }

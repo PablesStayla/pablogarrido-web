@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { llmAnswer, llmConfigured } from "./llm";
+import { llmAnswer, llmAnswerStream, llmConfigured, parseSseDelta } from "./llm";
 
 const chatOk = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -75,6 +75,38 @@ describe("llmAnswer", () => {
       throw new Error("network down");
     }) as unknown as typeof fetch;
     expect(await llmAnswer("hola", [], "brief", throwing)).toBeNull();
+  });
+});
+
+describe("llmAnswerStream y parseSseDelta", () => {
+  it("parsea deltas SSE válidos e ignora líneas vacías o [DONE]", () => {
+    expect(parseSseDelta('data: {"choices":[{"delta":{"content":"Hola "}}]}')).toBe("Hola ");
+    expect(parseSseDelta("data: [DONE]")).toBeNull();
+    expect(parseSseDelta(": keepalive")).toBeNull();
+  });
+
+  it("emite fragmentos incrementalmente desde un stream SSE", async () => {
+    vi.stubEnv("LLM_API_KEY", "gemini-test");
+    const sse = [
+      'data: {"choices":[{"delta":{"content":"Hola "}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"mundo"}}]}\n\n',
+      "data: [DONE]\n\n",
+    ];
+    const body = new ReadableStream({
+      start(controller) {
+        const enc = new TextEncoder();
+        for (const chunk of sse) controller.enqueue(enc.encode(chunk));
+        controller.close();
+      },
+    });
+    const fetchImpl: typeof fetch = vi.fn(
+      async () => new Response(body, { status: 200 }),
+    ) as unknown as typeof fetch;
+    const chunks: string[] = [];
+    for await (const delta of llmAnswerStream("hola", [], "brief", { fetchImpl })) {
+      chunks.push(delta);
+    }
+    expect(chunks.join("")).toBe("Hola mundo");
   });
 });
 

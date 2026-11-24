@@ -1,6 +1,10 @@
+import { ArrowDown, Download } from "lucide-react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { CvComplementarySection } from "@/components/cv-complementary-section";
 import { CvPrintButton } from "@/components/cv-print-button";
 import { ExperienceTimeline } from "@/components/experience-timeline";
+import { JsonLd } from "@/components/json-ld";
 import {
   getCertifications,
   getEducation,
@@ -11,20 +15,20 @@ import {
   type PublicEducation,
   type SiteSettings,
 } from "@/lib/data";
-import { pageOpenGraph } from "@/lib/site";
+import { buildProfilePageJsonLd } from "@/lib/seo/structured-data";
+import { buildPageMetadata } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 export const revalidate = 0;
 
 const description =
-  "Expediente profesional digital, trayectoria, competencias técnicas e investigación de Pablo, Ingeniero Civil Metalúrgico.";
+  "CV profesional de Pablo Garrido, Ingeniero Civil Metalúrgico (UdeC): trayectoria en CODELCO, simulación CFD, hidrometalurgia, analítica de datos y actividades complementarias.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  path: "/cv",
   title: "CV Profesional",
-  alternates: { canonical: "/cv" },
   description,
-  openGraph: pageOpenGraph("/cv", "CV Profesional", description),
-};
+});
 
 function Block({
   title,
@@ -49,6 +53,49 @@ function githubLabel(url: string): string {
   return url.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 }
 
+function ProfileContactMeta({ settings }: { settings: SiteSettings }) {
+  const parts: { id: string; node: React.ReactNode }[] = [];
+  if (settings.location) parts.push({ id: "loc", node: <span>{settings.location}</span> });
+  if (settings.email) {
+    parts.push({
+      id: "email",
+      node: (
+        <a href={`mailto:${settings.email}`} className="hover:text-accent">
+          {settings.email}
+        </a>
+      ),
+    });
+  }
+  if (settings.github) {
+    parts.push({
+      id: "gh",
+      node: (
+        <a href={settings.github} target="_blank" rel="noreferrer" className="hover:text-accent">
+          {githubLabel(settings.github)}
+        </a>
+      ),
+    });
+  }
+  if (settings.linkedin) {
+    parts.push({
+      id: "li",
+      node: (
+        <a href={settings.linkedin} target="_blank" rel="noreferrer" className="hover:text-accent">
+          LinkedIn
+        </a>
+      ),
+    });
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-xs text-muted print:text-slate-700">
+      {parts.map((part) => (
+        <span key={part.id}>{part.node}</span>
+      ))}
+    </div>
+  );
+}
+
 function ProfileHeader({ settings }: { settings: SiteSettings }) {
   return (
     <header className="border-b border-line pb-12 print:border-slate-300 print:pb-8">
@@ -62,64 +109,32 @@ function ProfileHeader({ settings }: { settings: SiteSettings }) {
       <p className="mt-3 font-serif text-2xl text-ink/90 print:text-xl print:text-slate-900">
         {settings.title}
       </p>
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-muted print:text-slate-700">
-        {settings.location ? <span>📍 {settings.location}</span> : null}
-        {settings.email ? (
-          <a href={`mailto:${settings.email}`} className="hover:text-accent">
-            ✉️ {settings.email}
-          </a>
-        ) : null}
-        {settings.github ? (
-          <a href={settings.github} target="_blank" rel="noreferrer" className="hover:text-accent">
-            💻 {githubLabel(settings.github)}
-          </a>
-        ) : null}
-        {settings.linkedin ? (
-          <a
-            href={settings.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-accent"
-          >
-            🔗 LinkedIn
-          </a>
-        ) : null}
-      </div>
+      <ProfileContactMeta settings={settings} />
 
-      <div className="mt-6 max-w-3xl space-y-3 leading-relaxed text-muted text-sm print:text-slate-800">
-        <p className="text-base text-ink font-serif print:text-sm">{settings.tagline}</p>
-        <p>
-          Ingeniero Civil Metalúrgico graduado con Distinción Máxima (UdeC) y candidato a Magíster
-          en Ingeniería Metalúrgica. Especializado en dinámica de fluidos computacional (CFD),
-          lixiviación, procesamiento mineral y desarrollo de software técnico de alto nivel.
-          Experiencia combinada en investigación aplicada de frontera, análisis experimental en
-          laboratorio y construcción de soluciones digitales con TypeScript, Python y PostgreSQL.
-        </p>
-      </div>
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted print:text-slate-800">
+        Ingeniero Civil Metalúrgico titulado con Distinción Máxima (UdeC). Especializado en
+        procesamiento de grandes volúmenes de datos, simulación CFD, hidrometalurgia, automatización
+        e integración de Inteligencia Artificial (Python/pandas, SQL, TypeScript, R, flujos RAG,
+        servidores MCP, Power BI, Tableau y QGIS).
+      </p>
 
-      <div className="mt-8 flex flex-wrap items-center gap-4" data-print-hide>
+      <div className="mt-8 flex flex-wrap items-center gap-3" data-print-hide>
         <a
           href="/cv-pablo-garrido.pdf"
           download
-          className="inline-flex items-center gap-2 border border-ink bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:bg-accent hover:border-accent"
+          className="inline-flex min-h-10 whitespace-nowrap shrink-0 items-center gap-2 border border-ink bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:bg-accent hover:border-accent"
         >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-            />
-          </svg>
+          <Download className="h-4 w-4" aria-hidden="true" />
           <span>Descargar PDF</span>
         </a>
         <CvPrintButton />
+        <a
+          href="#complementarias"
+          className="inline-flex min-h-10 whitespace-nowrap shrink-0 items-center gap-2 border border-line px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink"
+        >
+          <span>Actividades complementarias</span>
+          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
       </div>
     </header>
   );
@@ -130,7 +145,10 @@ function EducationSection({ education }: { education: PublicEducation[] }) {
     <Block title="Formación Académica">
       <div className="space-y-6">
         {education.map((item) => (
-          <div key={item.id} className="border-l-2 border-line/60 pl-4 print:border-slate-300">
+          <div
+            key={item.id}
+            className="border-t border-line/60 pt-4 first:border-t-0 first:pt-0 print:border-slate-300"
+          >
             <p className="font-mono text-xs text-muted uppercase print:text-slate-600">
               {item.period}
             </p>
@@ -154,43 +172,43 @@ function EducationSection({ education }: { education: PublicEducation[] }) {
 
 const TECHNICAL_SPECIALTIES = [
   {
-    category: "Ingeniería de Procesos e Hidrometalurgia",
+    category: "Programación y grandes datos (Big Data / ETL)",
     skills: [
-      "Lixiviación de minerales oxidados y humectación",
-      "Balances de materia y energía",
-      "Cinética química y flotación",
-      "Caracterización mineralógica (FRX, DRX, BET)",
-      "Modelado termodinámico (HSC Chemistry, METSIM)",
+      "Python (pandas, scikit-learn), SQL, R, TypeScript, VBA y MATLAB/Octave",
+      "Limpieza, cruce de bases de datos y modelos predictivos",
+      "Pipelines analíticos reproducibles y trazables",
     ],
   },
   {
-    category: "Modelamiento CFD y Fenómenos de Transporte",
+    category: "BI, análisis geoespacial (QGIS) y productividad",
     skills: [
-      "Simulación de minihidrociclones en serie",
-      "Flujo capilar y aire atrapado en medios porosos",
-      "ANSYS Fluent y OpenFOAM",
-      "Mallado poliédrico y prismas de capa límite",
-      "Análisis de vortex finder, apex y convergencia",
+      "Power BI, Tableau y diseño de dashboards ejecutivos de KPIs",
+      "QGIS: procesamiento de datos espaciales, capas y cartografía",
+      "Excel avanzado / macros VBA, MS Project y documentación ejecutiva",
     ],
   },
   {
-    category: "Software, Inteligencia Artificial y Arquitectura",
+    category: "IA aplicada y automatización",
     skills: [
-      "TypeScript y Python para ingeniería",
-      "Arquitectura web (Next.js, React, Node.js)",
-      "Servidores MCP (Model Context Protocol)",
-      "Bases de datos relacionales (PostgreSQL, Drizzle)",
-      "APIs RESTful y contenedores Docker",
+      "Integración programática de modelos mediante APIs y agentes",
+      "Flujos RAG y servidores Model Context Protocol (MCP)",
+      "Arquitectura web técnica (Next.js, React, PostgreSQL)",
     ],
   },
   {
-    category: "Datos, Analítica y Automatización",
+    category: "Modelamiento numérico CFD y procesos metalúrgicos",
     skills: [
-      "Manipulación científica (pandas, NumPy, R)",
-      "Visualización y BI (Power BI, Tableau)",
-      "Modelamiento numérico (MATLAB / Simulink)",
-      "Automatización con Excel avanzado / VBA y SQL",
-      "Pipelines analíticos reproducibles",
+      "ANSYS Fluent, OpenFOAM, HSC Chemistry y METSIM",
+      "Hidrometalurgia, lixiviación de oxidados y caracterización FRX/DRX/BET",
+      "Validación numérica ASME V&V, GCI y análisis paramétrico",
+    ],
+  },
+  {
+    category: "Calidad y mejora continua",
+    skills: [
+      "Lean Six Sigma, Diseño de Experimentos (DOE) y Minitab",
+      "Validación de datos, revisión QA y evaluación de modelos",
+      "Documentación técnica auditable",
     ],
   },
 ];
@@ -208,10 +226,9 @@ function GroupedCompetenciesSection() {
                   key={skill}
                   className="flex items-start gap-2 text-xs text-muted print:text-slate-700"
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent print:bg-slate-500"
-                  />
+                  <span aria-hidden="true" className="text-accent print:text-slate-500">
+                    —
+                  </span>
                   <span>{skill}</span>
                 </li>
               ))}
@@ -226,16 +243,9 @@ function GroupedCompetenciesSection() {
 function SoftwareSkillsSection({ software }: { software: string[] }) {
   return (
     <Block title="Software y Herramientas">
-      <ul className="flex flex-wrap gap-1.5">
-        {software.map((tool) => (
-          <li
-            key={tool}
-            className="border border-line bg-surface/30 px-2.5 py-1 font-mono text-xs text-muted print:border-slate-300 print:text-slate-800"
-          >
-            {tool}
-          </li>
-        ))}
-      </ul>
+      <p className="font-mono text-xs leading-relaxed text-muted print:text-slate-800">
+        {software.join(", ")}.
+      </p>
     </Block>
   );
 }
@@ -274,45 +284,53 @@ function LanguagesSection({ languages }: { languages: { name: string; level: str
 }
 
 export default async function CvPage() {
-  const [settings, experience, education, certifications, skills, languages] = await Promise.all([
-    getSettings(),
-    getExperience(),
-    getEducation(),
-    getCertifications(),
-    getSkills(),
-    getLanguages(),
-  ]);
+  const [settings, experience, education, certifications, skills, languages, reqHeaders] =
+    await Promise.all([
+      getSettings(),
+      getExperience(),
+      getEducation(),
+      getCertifications(),
+      getSkills(),
+      getLanguages(),
+      headers(),
+    ]);
+  const nonce = reqHeaders.get("x-nonce") ?? undefined;
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-16 md:py-24 print:py-4 print:px-0">
+      <JsonLd data={buildProfilePageJsonLd(settings)} nonce={nonce} />
       <ProfileHeader settings={settings} />
 
-      <div className="mt-12 grid gap-14 lg:grid-cols-[1.65fr_1fr] print:grid-cols-1 print:gap-8">
-        {/* Columna Principal: Experiencia y Educación */}
-        <div className="space-y-14 print:space-y-8">
-          <Block title="Experiencia Laboral Detallada">
+      <div className="mt-12 grid gap-14 lg:grid-cols-[1.6fr_1fr] print:grid-cols-1 print:gap-8">
+        {/* Columna Principal: Experiencia */}
+        <div>
+          <Block title="Experiencia Profesional e Investigación">
             <ExperienceTimeline items={experience} />
           </Block>
-
-          <EducationSection education={education} />
         </div>
 
-        {/* Columna Lateral: Competencias agrupadas, Software, Certificaciones, Idiomas */}
+        {/* Columna Lateral: Competencias, Software e Idiomas */}
         <div className="space-y-12 print:space-y-8">
           <GroupedCompetenciesSection />
 
           <SoftwareSkillsSection software={skills.software} />
 
-          <CertificationsSection certifications={certifications} />
-
           <LanguagesSection languages={languages} />
         </div>
       </div>
 
+      {/* Bloque balanceado: Formación Académica + Certificaciones */}
+      <div className="mt-14 grid gap-12 border-t border-line pt-12 md:grid-cols-2 print:mt-8 print:grid-cols-1 print:gap-8 print:border-slate-300 print:pt-6">
+        <EducationSection education={education} />
+        <CertificationsSection certifications={certifications} />
+      </div>
+
+      <CvComplementarySection />
+
       <footer className="mt-16 border-t border-line pt-6 text-xs text-muted print:border-slate-300 print:mt-8">
         <p>
-          Referencias profesionales, certificados de grado y cartas de recomendación disponibles a
-          solicitud.
+          Referencias académicas (Departamento de Ingeniería Metalúrgica, UdeC), certificados de
+          grado y constancias disponibles a solicitud.
         </p>
       </footer>
     </div>

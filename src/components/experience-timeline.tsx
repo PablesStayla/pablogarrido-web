@@ -7,16 +7,15 @@ function ExperienceResponsibilities({ items }: { items: string[] }) {
       <h4 className="mb-2 text-xs font-semibold tracking-[0.12em] text-ink uppercase print:text-black">
         Funciones y responsabilidades
       </h4>
-      <ul className="space-y-1.5 pl-1">
+      <ul className="space-y-1.5">
         {items.map((resp) => (
           <li
             key={resp}
-            className="flex items-start gap-2.5 text-sm text-muted print:text-slate-700"
+            className="flex items-start gap-2.5 text-sm leading-relaxed text-muted print:text-slate-700"
           >
-            <span
-              aria-hidden
-              className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70 print:bg-slate-600"
-            />
+            <span aria-hidden="true" className="font-semibold text-accent print:text-slate-600">
+              —
+            </span>
             <span>{resp}</span>
           </li>
         ))}
@@ -32,11 +31,14 @@ function ExperienceAchievements({ items }: { items: string[] }) {
       <h4 className="mb-2 text-xs font-semibold tracking-[0.12em] text-accent uppercase print:text-slate-800">
         Resultados y contribuciones verificables
       </h4>
-      <ul className="space-y-1.5 pl-1">
+      <ul className="space-y-1.5">
         {items.map((ach) => (
-          <li key={ach} className="flex items-start gap-2.5 text-sm text-ink print:text-black">
+          <li
+            key={ach}
+            className="flex items-start gap-2.5 text-sm leading-relaxed text-ink print:text-black"
+          >
             <span
-              aria-hidden
+              aria-hidden="true"
               className="mt-0.5 text-xs font-semibold text-accent print:text-slate-800"
             >
               ✓
@@ -52,21 +54,10 @@ function ExperienceAchievements({ items }: { items: string[] }) {
 function ExperienceSkills({ items }: { items: string[] }) {
   if (!items.length) return null;
   return (
-    <div className="pt-1">
-      <h4 className="mb-2 text-xs font-semibold tracking-[0.12em] text-muted uppercase print:text-slate-600">
-        Herramientas aplicadas
-      </h4>
-      <div className="flex flex-wrap gap-1.5">
-        {items.map((skill) => (
-          <span
-            key={skill}
-            className="border border-line bg-surface/40 px-2 py-0.5 font-mono text-xs text-muted print:border-slate-300 print:text-slate-800"
-          >
-            {skill}
-          </span>
-        ))}
-      </div>
-    </div>
+    <p className="pt-1 text-xs leading-relaxed text-muted print:text-slate-700">
+      <span className="font-semibold text-ink print:text-black">Herramientas: </span>
+      <span className="font-mono">{items.join(", ")}.</span>
+    </p>
   );
 }
 
@@ -84,12 +75,25 @@ function ExperienceLegacyHighlights({ items }: { items: string[] }) {
   );
 }
 
-function ExperienceItem({ item }: { item: PublicExperience }) {
-  const hasStructured =
-    Boolean(item.responsibilities?.length) ||
-    Boolean(item.achievements?.length) ||
-    Boolean(item.skillsUsed?.length);
+function hasStructuredContent(item: PublicExperience): boolean {
+  const sections = [item.responsibilities, item.achievements, item.skillsUsed];
+  return sections.some((list) => Array.isArray(list) && list.length > 0);
+}
 
+function ExperienceDetails({ item }: { item: PublicExperience }) {
+  if (!hasStructuredContent(item)) {
+    return <ExperienceLegacyHighlights items={item.highlights} />;
+  }
+  return (
+    <div className="mt-5 space-y-4">
+      <ExperienceResponsibilities items={item.responsibilities ?? []} />
+      <ExperienceAchievements items={item.achievements ?? []} />
+      <ExperienceSkills items={item.skillsUsed ?? []} />
+    </div>
+  );
+}
+
+function ExperienceItem({ item }: { item: PublicExperience }) {
   return (
     <article className="relative border-l border-line pl-8 print:break-inside-avoid print:border-slate-300 print:pl-6">
       <span
@@ -103,16 +107,7 @@ function ExperienceItem({ item }: { item: PublicExperience }) {
         {item.role}
       </h3>
       <p className="mt-1 text-sm font-medium text-accent print:text-slate-800">{item.company}</p>
-
-      {hasStructured ? (
-        <div className="mt-5 space-y-4">
-          <ExperienceResponsibilities items={item.responsibilities ?? []} />
-          <ExperienceAchievements items={item.achievements ?? []} />
-          <ExperienceSkills items={item.skillsUsed ?? []} />
-        </div>
-      ) : (
-        <ExperienceLegacyHighlights items={item.highlights} />
-      )}
+      <ExperienceDetails item={item} />
     </article>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * Recuperación semántica (RAG) del asistente IA.
  *
- * - Cosende por fuerza bruta en memoria (decenas de chunks → microsegundos).
+ * - Coseno por fuerza bruta en memoria (decenas de chunks → microsegundos).
  * - Sin extensiones externas: la tabla `assistant_chunks` guarda `double precision[]`.
  * - Cualquier fallo se traduce a `null`/`[]`: el sitio sigue funcionando
  *   (cae a la recuperación local / brief sin contexto).
@@ -23,6 +23,7 @@ export interface RagHit {
 
 const TOP_K = 4;
 const MIN_SCORE = 0.2;
+const CURRENT_PAGE_BOOST = 0.12;
 
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length || a.length === 0) return Number.NaN;
@@ -62,27 +63,61 @@ function coerceEmbedding(value: unknown): number[] | null {
   return null;
 }
 
+function normalizeRoute(route: string): string {
+  return route.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase() || "/";
+}
+
+function pageBoost(locator: string, currentPage?: string): number {
+  if (!currentPage || currentPage === "/") return 0;
+  return normalizeRoute(locator) === normalizeRoute(currentPage) ? CURRENT_PAGE_BOOST : 0;
+}
+
+function scoreRow(
+  row: ChunkRow,
+  questionEmbedding: number[],
+  minScore: number,
+  currentPage?: string,
+): RagHit | null {
+  const embedding = coerceEmbedding(row.embedding);
+  if (!embedding || embedding.length !== questionEmbedding.length) return null;
+  const rawScore = cosineSimilarity(questionEmbedding, embedding);
+  if (!Number.isFinite(rawScore) || rawScore < minScore) return null;
+  const score = Math.min(1, rawScore + pageBoost(row.locator, currentPage));
+  return { kind: row.kind, locator: row.locator, title: row.title, body: row.body, score };
+}
+
+function collectRagHits(
+  rows: ChunkRow[],
+  questionEmbedding: number[],
+  minScore: number,
+  currentPage?: string,
+): RagHit[] {
+  const scored: RagHit[] = [];
+  for (const row of rows) {
+    const hit = scoreRow(row, questionEmbedding, minScore, currentPage);
+    if (hit) scored.push(hit);
+  }
+  return scored.sort((a, b) => b.score - a.score);
+}
+
 export async function retrieveRagChunks(
   pool: RagQueryable,
   questionEmbedding: number[],
   topK: number = TOP_K,
   minScore: number = MIN_SCORE,
+  currentPage?: string,
 ): Promise<RagHit[]> {
   const result = await pool.query(
     "select kind, locator, title, body, embedding from assistant_chunks",
   );
   const queryNorm = Math.sqrt(questionEmbedding.reduce((sum, x) => sum + x * x, 0));
   if (queryNorm === 0) return [];
-
-  const scored: RagHit[] = [];
-  for (const row of result.rows as unknown as ChunkRow[]) {
-    const embedding = coerceEmbedding(row.embedding);
-    if (!embedding || embedding.length !== questionEmbedding.length) continue;
-    const score = cosineSimilarity(questionEmbedding, embedding);
-    if (!Number.isFinite(score) || score < minScore) continue;
-    scored.push({ kind: row.kind, locator: row.locator, title: row.title, body: row.body, score });
-  }
-  scored.sort((a, b) => b.score - a.score);
+  const scored = collectRagHits(
+    result.rows as unknown as ChunkRow[],
+    questionEmbedding,
+    minScore,
+    currentPage,
+  );
   return scored.slice(0, topK);
 }
 

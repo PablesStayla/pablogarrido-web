@@ -26,13 +26,18 @@ const DEFAULT_CONTACT_RATE_LIMIT = 5;
  * Límite por hora de envíos de contacto por IP desde `CONTACT_RATE_LIMIT_PER_HOUR`.
  * Si falta, no es un entero válido o es menor que 1, vuelve al valor por defecto (5).
  */
+function parsePositiveInt(trimmed: string): number {
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_CONTACT_RATE_LIMIT;
+}
+
 export function contactRateLimitPerHour(
   raw: string | undefined = process.env.CONTACT_RATE_LIMIT_PER_HOUR,
 ): number {
-  const trimmed = raw?.trim() ?? "";
+  if (!raw) return DEFAULT_CONTACT_RATE_LIMIT;
+  const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return DEFAULT_CONTACT_RATE_LIMIT;
-  const parsed = Number(trimmed);
-  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : DEFAULT_CONTACT_RATE_LIMIT;
+  return parsePositiveInt(trimmed);
 }
 
 export function rateLimitKey(scope: string, value: string): string {
@@ -44,11 +49,16 @@ export function rateLimitKey(scope: string, value: string): string {
   return createHmac("sha256", key).update(`${scope}:${value}`).digest("hex");
 }
 
+function cleanIpToken(value: string | null | undefined): string {
+  const trimmed = value ? value.trim() : "";
+  return trimmed || "desconocida";
+}
+
 /** IP del cliente a partir de las cabeceras del proxy (Vercel). */
 export function clientIp(header: { get(name: string): string | null }): string {
   const forwarded = header.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "desconocida";
-  return header.get("x-real-ip")?.trim() || "desconocida";
+  if (forwarded) return cleanIpToken(forwarded.split(",")[0]);
+  return cleanIpToken(header.get("x-real-ip"));
 }
 
 function upstashConfig(): { url: string; token: string } | null {
@@ -80,6 +90,11 @@ async function upstashPipeline(commands: Array<Array<string | number>>): Promise
   return out;
 }
 
+function assertUpstashResult(entry: UpstashResult | undefined, command: string): unknown {
+  if (entry?.error) throw new Error(`upstash ${command}: ${entry.error}`);
+  return entry?.result;
+}
+
 /** Ventana fija por bucket temporal: INCR + EXPIRE NX (solo el primero fija TTL). */
 async function consumeUpstash(key: string, limit: number, windowMs: number): Promise<boolean> {
   const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
@@ -88,10 +103,9 @@ async function consumeUpstash(key: string, limit: number, windowMs: number): Pro
     ["INCR", bucket],
     ["EXPIRE", bucket, windowSec, "NX"],
   ]);
-  if (incr?.error) throw new Error(`upstash INCR: ${incr.error}`);
-  if (expire?.error) throw new Error(`upstash EXPIRE: ${expire.error}`);
-  const count = Number(incr?.result ?? 1);
-  return count <= limit;
+  const rawCount = assertUpstashResult(incr, "INCR");
+  assertUpstashResult(expire, "EXPIRE");
+  return Number(rawCount ?? 1) <= limit;
 }
 
 /**
@@ -146,20 +160,22 @@ async function consumePostgres(key: string, limit: number, windowMs: number): Pr
   return count <= limit;
 }
 
+async function scanAndDeleteUpstashBatch(key: string, cursor: string): Promise<string> {
+  const [scan] = await upstashPipeline([["SCAN", cursor, "MATCH", `rl:${key}:*`, "COUNT", 100]]);
+  const result = assertUpstashResult(scan, "SCAN");
+  const [next, keys] = (result as [string, string[]]) ?? ["0", []];
+  if (keys.length > 0) {
+    await upstashPipeline(keys.map((bucket) => ["DEL", bucket]));
+  }
+  return String(next);
+}
+
 /** Limpieza best-effort de buckets Upstash de un ámbito (SCAN + DEL, máx. 3 pasadas). */
 async function resetUpstashBuckets(key: string): Promise<void> {
   try {
     let cursor = "0";
     for (let round = 0; round < 3; round += 1) {
-      const [scan] = await upstashPipeline([
-        ["SCAN", cursor, "MATCH", `rl:${key}:*`, "COUNT", 100],
-      ]);
-      if (scan?.error) throw new Error(`upstash SCAN: ${scan.error}`);
-      const [next, keys] = (scan?.result as [string, string[]]) ?? ["0", []];
-      cursor = String(next);
-      if (keys?.length) {
-        await upstashPipeline(keys.map((bucket) => ["DEL", bucket]));
-      }
+      cursor = await scanAndDeleteUpstashBatch(key, cursor);
       if (cursor === "0") return;
     }
   } catch (error) {

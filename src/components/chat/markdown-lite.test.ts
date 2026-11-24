@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseInline, splitBlocks } from "@/components/chat/markdown-lite";
+import { isSafeInternalPath, parseInline, splitBlocks } from "@/components/chat/markdown-lite";
 
 describe("parseInline", () => {
   it("tokeniza negrita, cursiva, código y enlaces http(s)", () => {
@@ -17,6 +17,20 @@ describe("parseInline", () => {
     ]);
     const link = tokens.find((t) => t.kind === "link");
     expect(link && "href" in link && link.href).toBe("https://example.com/cv.pdf");
+  });
+
+  it("acepta rutas internas seguras (/...) y bloquea protocol-relative (//)", () => {
+    const internal = parseInline(
+      "Ver [Cursos](/cursos), **[Flotación](/cursos/flotacion)** y [PDF](/cv-pablo-garrido.pdf)",
+    );
+    const links = internal.filter((t) => t.kind === "link");
+    expect(links).toHaveLength(3);
+    expect(isSafeInternalPath("/proyectos/simulacion-metalurgica-flotacion-pourbaix#balance")).toBe(
+      true,
+    );
+    expect(isSafeInternalPath("//evil.com/phish")).toBe(false);
+    expect(parseInline("[malo](//evil.com)")[0]).toMatchObject({ kind: "text" });
+    expect(parseInline("[data](data:text/html,hi)")[0]).toMatchObject({ kind: "text" });
   });
 
   it("descarta enlaces que no son http(s)", () => {

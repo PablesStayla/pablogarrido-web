@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Field, PageHeader, TextArea } from "@/components/admin/ui";
 import { changePassword, saveSettings } from "@/lib/actions/content";
+import { revalidateAllWebTags, revokeAllAdminSessions } from "@/lib/actions/operations";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminGetSettings } from "@/lib/data";
 
@@ -10,9 +13,50 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+function SecurityOperationsSection({ mfaEnabled }: { mfaEnabled: boolean }) {
+  return (
+    <section className="mt-10 border border-line bg-bg">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div>
+          <h2 className="font-serif text-lg">Sesiones, MFA y sincronización</h2>
+          <p className="mt-1 text-xs text-muted">
+            Control de sesiones activas e invalidación inmediata de caché pública.
+          </p>
+        </div>
+        <span
+          className={`border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase ${
+            mfaEnabled ? "border-accent/50 text-accent" : "border-line text-muted"
+          }`}
+        >
+          {mfaEnabled ? "MFA TOTP activo" : "MFA TOTP opcional"}
+        </span>
+      </header>
+      <div className="flex flex-wrap items-center gap-3 p-5">
+        <form action={revokeAllAdminSessions}>
+          <input type="hidden" name="from" value="/admin/ajustes" />
+          <ConfirmButton message="¿Invalidar todas las demás sesiones abiertas en otros navegadores?">
+            Cerrar sesiones en otros dispositivos
+          </ConfirmButton>
+        </form>
+        <form action={revalidateAllWebTags}>
+          <input type="hidden" name="from" value="/admin/ajustes" />
+          <SubmitButton variant="ghost">Invalidar caché web ahora</SubmitButton>
+        </form>
+        <Link
+          href="/admin/sistema"
+          className="inline-flex min-h-11 items-center border border-line px-3.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          Abrir Centro del sistema →
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export default async function AdminSettingsPage() {
   await requireAdminPage();
   const settings = await adminGetSettings();
+  const mfaEnabled = Boolean(process.env.ADMIN_TOTP_SECRET?.trim());
 
   return (
     <>
@@ -108,6 +152,8 @@ export default async function AdminSettingsPage() {
           </div>
         </form>
       </section>
+
+      <SecurityOperationsSection mfaEnabled={mfaEnabled} />
     </>
   );
 }

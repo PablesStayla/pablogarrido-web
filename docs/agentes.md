@@ -24,11 +24,19 @@ Codex y Antigravity; reglas `.agents/rules/` fuera de Antigravity.
 
 Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `description`.
 
-- `modern-web-guidance` — guía web moderna (frontend).
+**Oficiales del stack:**
+- `modern-web-guidance` — estándares web modernos (Chrome/Web Platform; guías locales en `guides/`).
+- `vercel-react-best-practices` — optimización de rendimiento React/Next.js (`vercel-labs/agent-skills`).
+- `vercel-composition-patterns` — patrones escalables de composición React 19 (`vercel-labs/agent-skills`).
+- `supabase-postgres-best-practices` — rendimiento, pooling, índices y seguridad PostgreSQL/Supabase (`supabase/agent-skills`).
+- `sentry-instrument` — instrumentación y señales Sentry (`getsentry/sentry-for-ai`).
+
+**Propias del repositorio:**
 - `feature-workflow` — flujo end-to-end de funcionalidad (este repo).
 - `security-review` — checklist de revisión de seguridad (este repo).
-- `task-handoff` — empaquetar estado para transferir una tarea a otro modelo.
 - `admin-zone` — proceso para añadir una zona CRUD al panel de administración.
+- `docs-sync` — sincronización y verificación de documentación viva (`pnpm docs:sync` / `pnpm docs:check`).
+- `task-handoff` — empaquetar estado para transferir una tarea a otro modelo.
 
 ## Contrato de ingeniería (resumen operativo)
 

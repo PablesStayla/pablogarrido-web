@@ -184,6 +184,7 @@ export const STACK = [
 // (CI, Vercel, Node) o son ajustes internos de scripts/pruebas/analítica avanzada.
 export const ENV_INTERNAL = new Set([
   "CI",
+  "NEXT_RUNTIME",
   "NODE_ENV",
   "VERCEL",
   "VERCEL_ENV",

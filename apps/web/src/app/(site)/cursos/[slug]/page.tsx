@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { AddToCart } from "@/components/cart/add-to-cart";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { AddToCartPrimaryButton } from "@/components/cart/add-to-cart";
+import { JsonLd } from "@/components/json-ld";
 import { getCourseBySlug } from "@/lib/data";
 import { renderCourseMarkdown, withoutLeadingTitle } from "@/lib/markdown";
-import { pageOpenGraph, SITE_URL } from "@/lib/site";
+import { buildCourseStructuredData } from "@/lib/seo/structured-data";
+import { buildPageMetadata } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
@@ -27,95 +30,48 @@ export async function generateMetadata({
     notFound();
   }
 
-  const canonical = `${SITE_URL}/cursos/${slug}`;
-  return {
+  return buildPageMetadata({
+    path: `/cursos/${slug}`,
     title: course.title,
     description: course.summary,
-    alternates: { canonical },
     robots: { index: true },
-    openGraph: pageOpenGraph(`/cursos/${slug}`, course.title, course.summary),
-  };
+    hasRouteOgImage: true,
+  });
 }
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const course = await getCourseBySlug(slug);
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [course, reqHeaders] = await Promise.all([getCourseBySlug(slug), headers()]);
+  const nonce = reqHeaders.get("x-nonce") ?? undefined;
   if (!course) {
     notFound();
   }
 
-  const canonical = `${SITE_URL}/cursos/${slug}`;
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Course",
-        name: course.title,
-        description: course.summary,
-        provider: { "@type": "Organization", name: "Pablo — Ingeniería Metalúrgica" },
-        courseCode: course.slug,
-        url: canonical,
-      },
-      {
-        "@type": "Offer",
-        itemOffered: { "@id": canonical },
-        price: course.priceClp,
-        priceCurrency: "CLP",
-        availability: "https://schema.org/InStock",
-        url: canonical,
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: [
-          {
-            "@type": "Question",
-            name: "¿Puedo descargar el contenido?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Los materiales de apoyo se descargan desde la plataforma del curso.",
-            },
-          },
-          {
-            "@type": "Question",
-            name: "¿Hay certificado?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Sí. Al completar el curso se entrega un certificado de aprovechamiento.",
-            },
-          },
-          {
-            "@type": "Question",
-            name: "¿Cómo accedo tras la compra?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Compra en línea con Mercado Pago. Tras confirmarse el pago recibirás el acceso por correo.",
-            },
-          },
-        ],
-      },
-    ],
-  };
+  const jsonLd = buildCourseStructuredData(course);
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-20 md:py-28">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-10">
+      <Breadcrumbs
+        items={[
+          { label: "Inicio", href: "/" },
+          { label: "Cursos", href: "/cursos" },
+          { label: course.title },
+        ]}
+      />
+      <div className="mb-10 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">
             Ficha de venta
           </p>
           <h1 className="mt-2 font-serif text-4xl tracking-tight md:text-5xl">{course.title}</h1>
         </div>
-        <span
-          className={`inline-flex items-center justify-center rounded border px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase border-accent/50 text-accent`}
-        >
+        <span className="inline-flex items-center justify-center rounded border border-accent/50 px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-accent uppercase">
           Publicado
         </span>
       </div>
 
       <div className="mb-6">
-        <span className="text-accent font-bold tracking-tight text-2xl md:text-3xl">
+        <span className="text-2xl font-bold tracking-tight text-accent md:text-3xl">
           {clp.format(course.priceClp)}
         </span>
       </div>
@@ -131,7 +87,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       />
 
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-        <AddToCart
+        <AddToCartPrimaryButton
           item={{
             type: "course",
             id: course.id,
@@ -145,14 +101,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         </p>
       </div>
 
-      <script
-        nonce={nonce}
-        type="application/ld+json"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD de schema.org generado desde datos del curso
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={jsonLd} nonce={nonce} />
     </div>
   );
 }

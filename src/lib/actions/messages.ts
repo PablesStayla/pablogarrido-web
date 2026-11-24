@@ -60,3 +60,54 @@ export async function deleteMessage(formData: FormData) {
   revalidatePath("/admin/mensajes");
   redirect("/admin/mensajes");
 }
+
+/** Marca todos los mensajes sin leer como leídos en una sola operación. */
+export async function markAllMessagesRead() {
+  const user = await requireAdminSession();
+  const db = await getDb();
+  const updated = await db
+    .update(messages)
+    .set({ read: true })
+    .where(eq(messages.read, false))
+    .returning({ id: messages.id });
+
+  if (updated.length > 0) {
+    await audit({
+      userEmail: user.email,
+      action: "marcó todos como leídos",
+      entity: "mensaje",
+      detail: `${updated.length} mensajes`,
+      event: "message.mark_all_read",
+      after: { count: updated.length },
+    });
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/mensajes");
+  redirect("/admin/mensajes?markedRead=1");
+}
+
+/** Elimina todos los mensajes ya leídos para mantener la bandeja limpia. */
+export async function deleteReadMessages() {
+  const user = await requireAdminSession();
+  const db = await getDb();
+  const deleted = await db
+    .delete(messages)
+    .where(eq(messages.read, true))
+    .returning({ id: messages.id });
+
+  if (deleted.length > 0) {
+    await audit({
+      userEmail: user.email,
+      action: "eliminó leídos",
+      entity: "mensaje",
+      detail: `${deleted.length} mensajes`,
+      event: "message.delete_read",
+      after: { count: deleted.length },
+    });
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/mensajes");
+  redirect("/admin/mensajes?deleted=1");
+}

@@ -18,22 +18,30 @@ function json(status: number, body: Record<string, unknown>): Response {
   });
 }
 
-export async function POST(request: Request) {
+async function validateRevalidateRequest(
+  request: Request,
+): Promise<{ ok: true; tags: string[] } | { ok: false; response: Response }> {
   const secret = process.env.CACHE_REVALIDATE_SECRET;
-  if (!secret) return json(503, { error: "revalidate_disabled" });
+  if (!secret) return { ok: false, response: json(503, { error: "revalidate_disabled" }) };
 
   const raw = await request.text();
   const signature = request.headers.get("x-revalidate-signature") ?? "";
   if (!verifyRevalidateSignature(secret, raw, signature)) {
-    return json(401, { error: "invalid_signature" });
+    return { ok: false, response: json(401, { error: "invalid_signature" }) };
   }
 
   const payload = parseRevalidatePayload(raw);
-  if (!payload) return json(400, { error: "invalid_payload" });
+  if (!payload) return { ok: false, response: json(400, { error: "invalid_payload" }) };
+  return { ok: true, tags: payload.tags };
+}
 
-  for (const tag of payload.tags) revalidateTag(tag, "max");
+export async function POST(request: Request) {
+  const result = await validateRevalidateRequest(request);
+  if (!result.ok) return result.response;
+
+  for (const tag of result.tags) revalidateTag(tag, "max");
   console.log(
-    JSON.stringify({ level: "info", msg: "data-cache revalidado por webhook", tags: payload.tags }),
+    JSON.stringify({ level: "info", msg: "data-cache revalidado por webhook", tags: result.tags }),
   );
-  return json(200, { revalidated: true, tags: payload.tags });
+  return json(200, { revalidated: true, tags: result.tags });
 }

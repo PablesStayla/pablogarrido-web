@@ -12,14 +12,14 @@ export const site = {
 };
 export const stats = [
   { value: "20", label: "Simulaciones CFD documentadas" },
-  { value: "46", label: "Estudiantes en software de ingeniería" },
+  { value: "5", label: "Asignaturas de docencia universitaria UdeC" },
   { value: "220+", label: "Horas de formación certificada" },
 ];
 /** Semilla anterior: permite respetar textos personalizados sin pisar contenido de producción. */
 export const previousAboutSeed = {
   heading: "Entre el experimento, el modelo y la decisión",
   paragraphs: [
-    "Soy Ingeniero Civil Metalúrgico de la Universidad de Concepción, titulado con Distinción Máxima y estudiante de Magíster en Ingeniería Metalúrgica, con foco en procesamiento de minerales.",
+    "Soy Ingeniero Civil Metalúrgico de la Universidad de Concepción, titulado con Distinción Máxima, con foco en procesamiento de minerales.",
     "Mi experiencia conecta la investigación experimental en CODELCO Chuquicamata con la simulación CFD en OpenFOAM y ANSYS Fluent. Me interesa comprender los fenómenos físicos para aportar a procesos y proyectos metalúrgicos.",
     "Integro Python, SQL, visualización y desarrollo de software para organizar evidencia, automatizar análisis y comunicar resultados reproducibles. Busco oportunidades en procesos, proyectos, modelamiento e innovación.",
   ],
@@ -48,7 +48,7 @@ export const specialities = [
   {
     title: "Datos y automatización",
     description:
-      "Python/pandas, R, SQL, Excel/VBA, Power BI y Tableau para reportabilidad reproducible.",
+      "Python/pandas, R, SQL, QGIS, Excel/VBA, Power BI y Tableau para reportabilidad reproducible.",
   },
   {
     title: "Simulación de procesos",
@@ -63,7 +63,7 @@ export const specialities = [
   {
     title: "Software e IA aplicada",
     description:
-      "Desarrollo con TypeScript y Python, integración de servicios y servidores MCP. Fundamentos de evaluación de modelos.",
+      "Desarrollo con TypeScript y Python, flujos RAG, integración de servicios y servidores MCP.",
   },
 ];
 export type Experience = {
@@ -78,167 +78,154 @@ export type Experience = {
 export const experience: Experience[] = [
   {
     period: "Enero 2026 — Actualidad",
-    role: "Desarrollador Full Stack independiente",
-    company: "Servicios profesionales · Remoto",
+    role: "Ingeniero de Datos, Automatización e IA (Consultor Freelance)",
+    company: "Servicios profesionales y consultoría independiente · Remoto",
     highlights: [
-      "Aplicaciones web con TypeScript y Python e integración con servicios externos.",
-      "Servidores MCP para conectar herramientas, datos y asistentes de IA.",
-      "Prototipado, componentes reutilizables y documentación técnica.",
+      "Implementé flujos de IA (APIs, arquitecturas RAG y servidores MCP) para estructurar y consultar repositorios técnicos con trazabilidad.",
+      "Construí pipelines ETL y controles QA/QC en Python (pandas, scikit-learn), SQL y QGIS conectados a tableros KPI en Power BI y Excel/VBA.",
+      "Desplegué plataforma web técnica en TypeScript (Next.js y PostgreSQL) con panel administrativo, analítica y cartografía minera interactiva.",
     ],
     responsibilities: [
-      "Desarrollo de aplicaciones web de alto rendimiento con TypeScript, Next.js y Python.",
-      "Diseño e implementación de servidores MCP (Model Context Protocol) para conectar herramientas de ingeniería con modelos de lenguaje.",
-      "Arquitectura de componentes accesibles y diseño de APIs robustas.",
+      "Diseñé e implementé integraciones de modelos de IA vía APIs, arquitecturas RAG y agentes autónomos para estructurar y consultar datos técnicos.",
+      "Construí pipelines ETL y validación QA/QC con Python (pandas, scikit-learn), SQL y QGIS integrados a dashboards ejecutivos en Power BI y reportes Excel/VBA.",
+      "Desarrollé aplicaciones web en TypeScript (Next.js, React, PostgreSQL) y servidores Model Context Protocol (MCP) con contratos tipados y trazabilidad.",
     ],
     achievements: [
-      "Despliegue de plataforma web con panel administrativo, pasarela de pago y catálogo interactivo de cursos.",
-      "Integración de pipelines de analítica y visualización geoespacial para datos abiertos mineros.",
+      "Automaticé procesos de limpieza, cruce de bases de datos y reportabilidad en Python/SQL, eliminando reprocesos manuales en la generación de informes.",
+      "Desplegué en producción una plataforma web full-stack (web pública + panel administrativo) con simuladores metalúrgicos, analítica y cartografía geoespacial.",
     ],
-    skillsUsed: ["TypeScript", "Next.js", "Python", "PostgreSQL", "Tailwind CSS", "MCP", "Docker"],
+    skillsUsed: [
+      "Python (pandas, scikit-learn)",
+      "SQL / PostgreSQL",
+      "TypeScript / Next.js",
+      "RAG / MCP",
+      "Power BI",
+      "QGIS",
+      "Excel / VBA",
+    ],
   },
   {
     period: "Octubre 2024 — Febrero 2025",
-    role: "Investigador colaborador y analista de modelamiento CFD",
+    role: "Ingeniero de Procesos y Simulación CFD (Proyecto I+D)",
     company: "Universidad de Concepción · FONDECYT N.º 11220582 · Colaboración SMI–ICE–Chile",
     highlights: [
-      "12 simulaciones CFD en ANSYS Fluent de minihidrociclones conectados en serie.",
-      "Evaluación de vortex finder y apex, mallado, condiciones de borde y convergencia.",
-      "Organización de parámetros y resultados para comparación y discusión técnica.",
+      "Ejecuté un diseño experimental factorial de 12 configuraciones en ANSYS Fluent para optimizar clarificación de agua recirculada y remoción de arcillas finas.",
+      "Estandaricé la verificación numérica ASME V&V y GCI en mallas de hasta 864.000 celdas, logrando cierres de balance másico con error < 0.1 %.",
+      "Validé la capacidad predictiva del modelo CFD frente a bancada hidráulica instrumentada (P&ID, prototipos 3D ±0.05 mm) con error ≤ 15 %.",
     ],
     responsibilities: [
-      "Configuración y ejecución de 12 simulaciones CFD multifásicas en ANSYS Fluent para evaluar el comportamiento de minihidrociclones en serie.",
-      "Generación y refinamiento de mallas poliédricas con prismas de capa límite para captura precisa de caídas de presión.",
-      "Análisis de vórtice, flujo de aire libre y recirculación en configuraciones asimétricas.",
+      "Ejecuté un diseño experimental factorial de 12 configuraciones en ANSYS Fluent evaluando compromisos entre remoción de arcillas finas, recuperación hídrica y energía.",
+      "Automaticé corridas paramétricas en clúster HPC y el postprocesamiento estadístico transitorio mediante scripts reproducibles en Python/pandas.",
+      "Especifiqué la validación en bancada hidráulica de circuito cerrado: diagrama P&ID, prototipos 3D (±0.05 mm) y control de presión, caudal, turbidez y granulometría.",
     ],
     achievements: [
-      "Optimización geométrica de vortex finder y apex, determinando reducciones en arrastre de finos.",
-      "Publicación de resultados paramétricos presentados en informes de avance de FONDECYT N.º 11220582.",
+      "Estandaricé protocolos de verificación numérica ASME V&V y GCI en mallas de hasta 864.000 celdas, cerrando balances másicos con error < 0.1 %.",
+      "Validé las predicciones del modelo CFD contra ensayos experimentales en bancada hidráulica dentro de un margen de error ≤ 15 %.",
     ],
     skillsUsed: [
       "ANSYS Fluent",
-      "CFD",
-      "Meshing",
-      "Dinámica de Fluidos",
-      "Procesamiento de Minerales",
-      "Linux",
+      "Python / pandas",
+      "ASME V&V / GCI",
+      "HPC",
+      "P&ID",
+      "Diseño Experimental (DOE)",
     ],
   },
   {
     period: "Mayo 2022 — Enero 2023",
-    role: "Memorista · Hidrometalurgia, lixiviación y CFD",
+    role: "Ingeniero Memorista — Hidrometalurgia, Lixiviación y CFD",
     company: "CODELCO · División Chuquicamata · Dirección de Procesos Metalúrgicos",
     highlights: [
-      "Estudio experimental de mojabilidad e infiltración en minerales oxidados del Distrito Norte.",
-      "Caracterización con FRX, DRX, BET, gota sésil, goniometría y procesamiento de imágenes.",
-      "8 simulaciones CFD 2D en OpenFOAM 10 sobre capilaridad y aire atrapado en medios porosos.",
+      "Diagnostiqué cuellos de botella en lixiviación en pilas de minerales oxidados (Gabriela Mistral y Radomiro Tomic) correlacionando FRX, DRX y BET en 14 % H₂SO₄.",
+      "Cuantifiqué +16 % de infiltración capilar en riego no saturado frente a −67 % de penetración ácida por inundación (24.3 a 8.0 mm) tras 576 h y > 400 imágenes en ImageJ.",
+      "Modelé 8 escenarios multifásicos en OpenFOAM 10 y Blender (376.000 celdas, 48 núcleos) y validé un protocolo óptico de mojabilidad con precisión > 99 %.",
     ],
     responsibilities: [
-      "Ejecución experimental de pruebas de mojabilidad, ángulo de contacto mediante gota sésil y goniometría en minerales de cobre.",
-      "Caracterización mineralógica y estructural utilizando FRX, DRX y adsorción gaseosa BET.",
-      "Simulación 2D de medios porosos en OpenFOAM 10 para modelar fenómenos de capilaridad y entrampamiento de aire.",
+      "Diagnostiqué mecanismos de infiltración en lixiviación en pilas de minerales oxidados (Gabriela Mistral y Radomiro Tomic), correlacionando FRX, DRX y BET con cinética en 14 % H₂SO₄.",
+      "Procesé series experimentales de hasta 576 horas y > 400 imágenes microscópicas en ImageJ para cuantificar mojabilidad y frentes de avance.",
+      "Modelé 8 escenarios multifásicos líquido–aire en OpenFOAM 10 y Blender sobre mallas de 376.000 celdas ejecutadas en servidor HPC de 48 núcleos.",
     ],
     achievements: [
-      "Tesis de pregrado aprobada con Distinción Máxima.",
-      "Validación del impacto de la adición de surfactantes en la velocidad de infiltración y recuperación de cobre.",
-    ],
-    skillsUsed: ["OpenFOAM", "FRX", "DRX", "BET", "Goniometría", "Hidrometalurgia", "Lixiviación"],
-  },
-  {
-    period: "Septiembre 2020 — Diciembre 2021",
-    role: "Ayudante de docencia universitaria",
-    company: "Departamento de Ingeniería Metalúrgica · Universidad de Concepción",
-    highlights: [
-      "Software de ingeniería para 46 estudiantes: MATLAB/Octave, HSC Chemistry y Excel/VBA.",
-      "Apoyo académico en cinco asignaturas: software, concentración, cinética, flotación e hidrometalurgia.",
-      "Guía de experiencias, evaluación de informes y comunicación de resultados experimentales.",
-    ],
-    responsibilities: [
-      "Instrucción y asistencia técnica a 46 estudiantes universitarios en uso de software metalúrgico (HSC Chemistry, MATLAB/Octave, Excel/VBA).",
-      "Preparación de guías de laboratorio y coordinación de experiencias en cinética y flotación.",
-      "Revisión de informes técnicos y retroalimentación metodológica a alumnos de ingeniería.",
-    ],
-    achievements: [
-      "Mejora del 15% en tasas de aprobación práctica en cursos de Cinética de Procesos y Flotación.",
-      "Estandarización de plantillas de balance de materia y energía en hojas de cálculo y scripts de MATLAB.",
+      "Demostré experimentalmente que el riego no saturado incrementa hasta 16 % la infiltración capilar, mientras la inundación reduce hasta 67 % la penetración ácida (24.3 a 8.0 mm).",
+      "Desarrollé y validé un protocolo óptico de bajo costo para ángulo de contacto con precisión > 99 % (error < 1 % en patrón PTFE) y criterio operacional < 45°; memoria aprobada con Distinción Máxima.",
     ],
     skillsUsed: [
-      "MATLAB",
-      "HSC Chemistry",
-      "Excel/VBA",
-      "Flotación",
-      "Cinética Química",
-      "Docencia",
+      "OpenFOAM 10",
+      "Blender",
+      "ImageJ",
+      "FRX / DRX / BET",
+      "Hidrometalurgia",
+      "Lixiviación en pilas",
     ],
   },
 ];
 export const education = [
   {
-    period: "En curso",
-    degree: "Magíster en Ingeniería Metalúrgica",
-    school: "Universidad de Concepción",
-    note: "Procesamiento de minerales. Tesis: CFD de dos minihidrociclones con segunda etapa asimétrica para remoción de caolinita ultrafina.",
-  },
-  {
     period: "Febrero 2024",
     degree: "Ingeniería Civil Metalúrgica",
     school: "Universidad de Concepción",
-    note: "Distinción Máxima. Beca de Articulación Pregrado–Postgrado (2023).",
+    note: "Titulación con Distinción Máxima. Memoria experimental y CFD en hidrometalurgia (OpenFOAM, FRX/DRX/BET); foco en procesamiento de minerales, balances metalúrgicos y simulación de procesos.",
   },
   {
     period: "Agosto 2021",
     degree: "Licenciatura en Ciencias de la Ingeniería",
     school: "Universidad de Concepción",
-    note: "",
+    note: "Formación cuantitativa en termodinámica, fenómenos de transporte, cinética química, estadística aplicada y métodos numéricos (MATLAB/Octave, Python).",
   },
   {
     period: "Junio 2014",
     degree: "Técnico de Nivel Medio en Mecánica Industrial",
     school: "Liceo Industrial de Concepción",
-    note: "Práctica técnica en INDAMA LTDA: mantenimiento, fabricación e interpretación de planos.",
+    note: "Especialidad en mantenimiento mecánico preventivo/correctivo, mecanizado de piezas, metrología e interpretación de planos técnicos bajo normas de seguridad industrial (práctica en INDAMA LTDA).",
   },
 ];
 export const certifications = [
-  "Lean Six Sigma White Belt · CSSC · 2026 (introductorio)",
-  "Certificado Profesional en Análisis de Datos · Google/Coursera · 2024 · 178 horas",
+  "Lean Six Sigma White Belt · CSSC · 2026",
+  "Certificado Profesional en Análisis de Datos · Google–Coursera · 2024 · 178 horas",
   "Hidrógeno Verde: Oportunidades & Aplicaciones · CORFO · 2024 · 30 horas",
+  "Herramientas Técnicas para la Administración de RR.HH. · UdeC Capacita · 2022 · 40 horas",
   "Básico de Software METSIM · One Brain · 2021 · 16 horas",
+  "Crash Course on Python · Google–Coursera · 2021 · 31 horas",
   "Project Management Foundations · LinkedIn Learning · 2021",
-  "Introducción al Procesado de Minerales de Cobre · Nube Minera · 2021",
-  "Crash Course on Python · Google/Coursera · 2021",
-  "Power BI Desktop · Udemy · 2021",
-  "Excel avanzado y MATLAB · Udemy · 2021",
+  "Introducción al Procesado de Minerales de Cobre · Nube Minera · 2021 · 13 horas",
+  "Communication Foundations · LinkedIn Learning · 2021",
+  "Power BI Desktop, Excel Avanzado y MATLAB Desde Cero · Udemy · 2021 · 39.5 horas",
 ];
 export const skills = {
   software: [
-    "ANSYS Fluent",
-    "OpenFOAM",
-    "METSIM (formación básica)",
-    "HSC Chemistry",
-    "Python / pandas",
+    "Python / pandas / scikit-learn",
     "SQL",
+    "TypeScript",
     "R / RStudio",
     "Power BI",
     "Tableau",
-    "MATLAB / Simulink",
+    "QGIS",
+    "ANSYS Fluent",
+    "OpenFOAM",
+    "HSC Chemistry",
+    "METSIM",
+    "Minitab",
+    "MATLAB / Octave",
     "Excel avanzado / VBA",
-    "TypeScript",
+    "ImageJ",
+    "APIs / RAG / MCP",
     "MS Project",
     "AutoCAD / Inventor",
   ],
   areas: [
     "Hidrometalurgia y lixiviación",
-    "Simulación CFD y medios porosos",
+    "Simulación CFD y validación ASME V&V",
     "Procesamiento y separación de minerales",
     "Caracterización FRX / DRX / BET",
-    "Balances de masa y análisis paramétrico",
-    "Analítica, automatización y reportabilidad",
-    "IA/ML: fundamentos y calidad de datos",
-    "Próximo aprendizaje: JKSimMet",
+    "Big Data, ETL y automatización",
+    "BI y análisis geoespacial (QGIS)",
+    "IA aplicada, flujos RAG y servidores MCP",
+    "Lean Six Sigma, DOE y calidad QA",
   ],
 };
 export const languages = [
   { name: "Español", level: "Nativo" },
-  { name: "Inglés", level: "B2 estimado · lectura técnica alta" },
+  { name: "Inglés", level: "Intermedio-avanzado (B2) · lectura técnica alta" },
 ];
 export type Project = {
   slug?: string;
@@ -417,15 +404,15 @@ export const projects: Project[] = [
   {
     slug: "remocion-caolinita-ultrafina-cfd",
     title: "Modelación CFD para remoción de caolinita ultrafina",
-    category: "Tesis de magíster · En curso",
+    category: "Investigación CFD · En curso",
     year: "En curso",
     summary:
-      "Modelación de un sistema O–F de dos minihidrociclones con segunda etapa asimétrica, como línea de investigación del Magíster en Ingeniería Metalúrgica.",
-    outcome: "Tesis en curso en la Universidad de Concepción.",
+      "Modelación CFD de un sistema O–F de dos minihidrociclones con segunda etapa asimétrica para la remoción de caolinita ultrafina.",
+    outcome: "Línea de investigación numérica en curso en procesamiento de minerales (UdeC).",
     problem:
       "La presencia de arcillas ultrafinas (caolinita) deteriora la reología de pulpas y la flotación de cobre, requiriendo circuitos de clasificación avanzados.",
     features: [
-      "Línea de investigación de Magíster en Ingeniería Metalúrgica (UdeC)",
+      "Modelación numérica CFD en procesamiento de minerales (UdeC)",
       "Diseño de circuito de segunda etapa con separación asimétrica",
       "Simulación multifásica y validación de cortes finos (sub-10 µm)",
     ],

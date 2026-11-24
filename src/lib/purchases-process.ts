@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import * as t from "@/db/schema";
 import type { MpPayment } from "@/lib/mercadopago";
-import { isPurchaseStatus, nextPurchaseStatus, purchaseStatusFromPayment } from "@/lib/purchases";
+import {
+  isPurchaseStatus,
+  nextPurchaseStatus,
+  type PurchaseStatus,
+  purchaseStatusFromPayment,
+} from "@/lib/purchases";
 
 /**
  * Aplica un pago de Mercado Pago a su compra. Compartido por el webhook y por
@@ -59,14 +64,27 @@ function validatePayment(payment: MpPayment, purchase: PurchaseRow): string | nu
   return null;
 }
 
-async function applyStatus(
-  db: Db,
-  purchase: PurchaseRow,
-  paymentId: string | null,
-  next: PurchaseRow["status"],
-  attachPayment: boolean,
-): Promise<string | null> {
-  if (next === purchase.status && !attachPayment) return null;
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+type ApplyStatusInput = {
+  db: Db;
+  purchase: PurchaseRow;
+  paymentId: string | null;
+  next: PurchaseRow["status"];
+  attachPayment: boolean;
+};
+
+async function applyStatus({
+  db,
+  purchase,
+  paymentId,
+  next,
+  attachPayment,
+}: ApplyStatusInput): Promise<string | null> {
+  const needsUpdate = next !== purchase.status || attachPayment;
+  if (!needsUpdate) return null;
   try {
     await db
       .update(t.purchases)
@@ -78,8 +96,63 @@ async function applyStatus(
       .where(eq(t.purchases.id, purchase.id));
     return null;
   } catch (error) {
-    return `no se pudo actualizar la compra: ${error instanceof Error ? error.message : String(error)}`;
+    return `no se pudo actualizar la compra: ${errorText(error)}`;
   }
+}
+
+type ResolvedPurchase =
+  | { ok: true; purchase: PurchaseRow; next: PurchaseRow["status"]; attachPayment: boolean }
+  | { ok: false; error: string };
+
+async function resolvePurchaseTransition(
+  db: Db,
+  payment: MpPayment,
+  paymentId: string | null,
+): Promise<ResolvedPurchase> {
+  const purchaseId = Number(payment.external_reference);
+  if (!Number.isSafeInteger(purchaseId) || purchaseId <= 0) {
+    return { ok: false, error: "external_reference inválida" };
+  }
+  const [purchase] = await db
+    .select()
+    .from(t.purchases)
+    .where(eq(t.purchases.id, purchaseId))
+    .limit(1);
+  if (!purchase) return { ok: false, error: "compra no encontrada" };
+  return evaluateTransition(purchase, payment, paymentId);
+}
+
+function validatePurchaseEligibility(purchase: PurchaseRow, payment: MpPayment): string | null {
+  if (!isPurchaseStatus(purchase.status)) {
+    return `estado interno inválido: ${purchase.status}`;
+  }
+  return validatePayment(payment, purchase);
+}
+
+function shouldAttachPayment(
+  paymentId: string | null,
+  next: PurchaseRow["status"],
+  currentPaymentId: string | null,
+): boolean {
+  if (paymentId === null) return false;
+  return next === "approved" || !currentPaymentId;
+}
+
+function evaluateTransition(
+  purchase: PurchaseRow,
+  payment: MpPayment,
+  paymentId: string | null,
+): ResolvedPurchase {
+  const eligibilityError = validatePurchaseEligibility(purchase, payment);
+  if (eligibilityError) return { ok: false, error: eligibilityError };
+
+  const incoming = purchaseStatusFromPayment(payment.status);
+  if (!incoming) return { ok: false, error: `estado de pago desconocido: ${payment.status}` };
+
+  const currentStatus = purchase.status as PurchaseStatus;
+  const next = nextPurchaseStatus(currentStatus, incoming);
+  const attachPayment = shouldAttachPayment(paymentId, next, purchase.mpPaymentId);
+  return { ok: true, purchase, next, attachPayment };
 }
 
 export async function processMpPayment({
@@ -92,37 +165,23 @@ export async function processMpPayment({
   const paymentId = payment.id === undefined ? null : String(payment.id);
   const base = { mpPaymentId: paymentId, topic, payload, signatureValid };
 
-  const fail = async (error: string): Promise<ProcessResult> => {
+  const fail = async (error: string, retryable?: boolean): Promise<ProcessResult> => {
     await recordEvent(db, { ...base, processed: false, error });
-    return { ok: false, error };
+    return retryable ? { ok: false, error, retryable } : { ok: false, error };
   };
 
-  const purchaseId = Number(payment.external_reference);
-  if (!Number.isSafeInteger(purchaseId) || purchaseId <= 0) {
-    return fail("external_reference inválida");
-  }
+  const resolved = await resolvePurchaseTransition(db, payment, paymentId);
+  if (!resolved.ok) return fail(resolved.error);
 
-  const [purchase] = await db
-    .select()
-    .from(t.purchases)
-    .where(eq(t.purchases.id, purchaseId))
-    .limit(1);
-  if (!purchase) return fail("compra no encontrada");
-  if (!isPurchaseStatus(purchase.status))
-    return fail(`estado interno inválido: ${purchase.status}`);
-
-  const invalid = validatePayment(payment, purchase);
-  if (invalid) return fail(invalid);
-
-  const incoming = purchaseStatusFromPayment(payment.status);
-  if (!incoming) return fail(`estado de pago desconocido: ${payment.status}`);
-
-  const next = nextPurchaseStatus(purchase.status, incoming);
-  const attachPayment = paymentId !== null && (next === "approved" || !purchase.mpPaymentId);
-
-  const updateError = await applyStatus(db, purchase, paymentId, next, attachPayment);
-  if (updateError) return { ...(await fail(updateError)), retryable: true };
+  const updateError = await applyStatus({
+    db,
+    purchase: resolved.purchase,
+    paymentId,
+    next: resolved.next,
+    attachPayment: resolved.attachPayment,
+  });
+  if (updateError) return fail(updateError, true);
 
   await recordEvent(db, { ...base, processed: true, error: null });
-  return { ok: true, status: next };
+  return { ok: true, status: resolved.next };
 }

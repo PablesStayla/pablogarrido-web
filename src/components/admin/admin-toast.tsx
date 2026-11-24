@@ -13,22 +13,70 @@ const SUCCESS_MESSAGES: Array<[string, string]> = [
   ["purged", "Elemento eliminado definitivamente."],
   ["deleted", "Elemento eliminado."],
   ["retried", "Confirmación reintentada."],
+  ["created", "Venta manual registrada y aprobada."],
+  ["markedRead", "Todos los mensajes marcados como leídos."],
+  ["duplicated", "Proyecto duplicado como borrador."],
+  ["revalidated", "Caché pública invalidada correctamente."],
+  ["sessionsRevoked", "Sesiones en otros dispositivos revocadas."],
 ];
+
+function countToast(params: URLSearchParams): Toast | null {
+  if (params.has("reindexed")) {
+    return {
+      kind: "success",
+      message: `Corpus RAG reindexado (${params.get("reindexed")} fragmentos).`,
+    };
+  }
+  if (params.has("analyticsPurged")) {
+    return {
+      kind: "success",
+      message: `Analítica antigua purgada (${params.get("analyticsPurged")} eventos).`,
+    };
+  }
+  if (params.has("rateLimitsPurged")) {
+    return {
+      kind: "success",
+      message: `Ventanas de rate-limit limpiadas (${params.get("rateLimitsPurged")}).`,
+    };
+  }
+  return null;
+}
+
+function flagToast(params: URLSearchParams): Toast | null {
+  const matched = SUCCESS_MESSAGES.find(([param]) => params.has(param));
+  if (matched) return { kind: "success", message: matched[1] };
+  if (!params.has("saved")) return null;
+  const saved = params.get("saved");
+  return {
+    kind: "success",
+    message: saved === "password" ? "Contraseña actualizada." : "Cambios guardados.",
+  };
+}
 
 function toastFromParams(params: URLSearchParams): Toast | null {
   const error = params.get("error");
   if (error) {
     return { kind: "error", message: errorText(error) ?? "No se pudo completar la acción." };
   }
-  for (const [param, message] of SUCCESS_MESSAGES) {
-    if (params.has(param)) return { kind: "success", message };
-  }
-  if (params.get("saved") === "password") {
-    return { kind: "success", message: "Contraseña actualizada." };
-  }
-  if (params.has("saved")) return { kind: "success", message: "Cambios guardados." };
-  return null;
+  return countToast(params) ?? flagToast(params);
 }
+
+const TOAST_TONE = {
+  error: {
+    role: "alert" as const,
+    live: "assertive" as const,
+    box: "border-signal/50 text-signal",
+    iconPath: icons.x,
+    iconClass: "text-signal",
+  },
+  success: {
+    role: "status" as const,
+    live: "polite" as const,
+    box: "border-accent/40 text-ink",
+    iconPath: icons.check,
+    iconClass: "text-accent",
+  },
+};
 
 /** Lee la URL tras cada navegación del servidor y muestra un aviso efímero. */
 export function AdminToast() {
@@ -51,19 +99,15 @@ export function AdminToast() {
   }, [toast]);
 
   if (!toast) return null;
+  const tone = TOAST_TONE[toast.kind];
 
   return (
     <div
-      role={toast.kind === "error" ? "alert" : "status"}
-      aria-live={toast.kind === "error" ? "assertive" : "polite"}
-      className={`fixed top-20 right-4 left-4 z-[80] flex items-start gap-3 border bg-bg px-4 py-3 text-sm shadow-lg sm:left-auto sm:max-w-sm ${
-        toast.kind === "error" ? "border-signal/50 text-signal" : "border-accent/40 text-ink"
-      }`}
+      role={tone.role}
+      aria-live={tone.live}
+      className={`fixed top-20 right-4 left-4 z-[80] flex items-start gap-3 border bg-bg px-4 py-3 text-sm shadow-lg sm:left-auto sm:max-w-sm ${tone.box}`}
     >
-      <Icon
-        path={toast.kind === "error" ? icons.x : icons.check}
-        className={`mt-0.5 size-4 shrink-0 ${toast.kind === "error" ? "text-signal" : "text-accent"}`}
-      />
+      <Icon path={tone.iconPath} className={`mt-0.5 size-4 shrink-0 ${tone.iconClass}`} />
       <p className="flex-1 leading-relaxed">{toast.message}</p>
       <button
         type="button"

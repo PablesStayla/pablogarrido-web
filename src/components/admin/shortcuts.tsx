@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useAdminWorkspace } from "@/components/admin/admin-workspace";
 import { Icon, icons } from "@/components/icons";
 
 const SEQUENCES: Record<string, { href: string; label: string }> = {
@@ -11,6 +12,10 @@ const SEQUENCES: Record<string, { href: string; label: string }> = {
   m: { href: "/admin/mensajes", label: "Mensajes" },
   c: { href: "/admin/cursos", label: "Cursos" },
   t: { href: "/admin/plantillas", label: "Plantillas" },
+  v: { href: "/admin/ventas", label: "Ventas" },
+  e: { href: "/admin/seo", label: "Auditoría SEO" },
+  h: { href: "/admin/estado", label: "Estado del servicio" },
+  o: { href: "/admin/sistema", label: "Centro del sistema" },
   s: { href: "/admin/ajustes", label: "Ajustes" },
 };
 
@@ -29,25 +34,28 @@ function isTyping(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
-/** Atajos `g` + tecla y diálogo de ayuda con `?`. */
-export function AdminShortcuts({
-  helpOpen,
-  onHelpOpenChange,
-}: {
-  helpOpen: boolean;
-  onHelpOpenChange: (open: boolean) => void;
-}) {
+function hasModifierKey(event: KeyboardEvent): boolean {
+  return event.metaKey || event.ctrlKey || event.altKey;
+}
+
+function syncDialogOpen(dialog: HTMLDialogElement | null, open: boolean): void {
+  if (!dialog) return;
+  if (open === dialog.open) return;
+  if (open) dialog.showModal();
+  else dialog.close();
+}
+
+/** Atajos `g` + tecla y diálogo de ayuda con `?` integrados en AdminWorkspace. */
+export function AdminShortcuts() {
   const router = useRouter();
+  const { state, actions } = useAdminWorkspace();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sequence = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (helpOpen && !dialog.open) dialog.showModal();
-    if (!helpOpen && dialog.open) dialog.close();
-  }, [helpOpen]);
+    syncDialogOpen(dialogRef.current, state.shortcutsOpen);
+  }, [state.shortcutsOpen]);
 
   useEffect(() => {
     function reset() {
@@ -61,10 +69,9 @@ export function AdminShortcuts({
       timer.current = setTimeout(reset, 1200);
     }
 
-    /** Devuelve true si la tecla se consumió como atajo. */
     function handleCombo(key: string): boolean {
       if (key === "?") {
-        onHelpOpenChange(true);
+        actions.setShortcutsOpen(true);
         return true;
       }
       if (key.toLowerCase() === "g") {
@@ -80,8 +87,7 @@ export function AdminShortcuts({
     }
 
     function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target)) return;
+      if (hasModifierKey(event) || isTyping(event.target)) return;
       if (handleCombo(event.key)) event.preventDefault();
     }
 
@@ -90,17 +96,17 @@ export function AdminShortcuts({
       document.removeEventListener("keydown", onKey);
       reset();
     };
-  }, [onHelpOpenChange, router]);
+  }, [actions, router]);
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: el cierre por teclado lo da el dialog nativo (ESC).
     <dialog
       ref={dialogRef}
       aria-labelledby="admin-shortcuts-title"
-      onClose={() => onHelpOpenChange(false)}
-      onCancel={() => onHelpOpenChange(false)}
+      onClose={() => actions.setShortcutsOpen(false)}
+      onCancel={() => actions.setShortcutsOpen(false)}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onHelpOpenChange(false);
+        if (event.target === dialogRef.current) actions.setShortcutsOpen(false);
       }}
       className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
     >
@@ -113,7 +119,7 @@ export function AdminShortcuts({
             </h2>
             <button
               type="button"
-              onClick={() => onHelpOpenChange(false)}
+              onClick={() => actions.setShortcutsOpen(false)}
               className="flex size-11 items-center justify-center text-muted transition-colors hover:text-accent"
               aria-label="Cerrar atajos de teclado"
             >

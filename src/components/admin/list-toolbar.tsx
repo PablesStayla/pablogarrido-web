@@ -4,12 +4,57 @@ import { Icon, icons } from "@/components/icons";
 
 type ListFilter = { label: string; href: string; active: boolean };
 
+function ToolbarFilters({ filters }: { filters: ListFilter[] }) {
+  if (filters.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2 text-xs">
+      {filters.map((filter) => (
+        <Link
+          key={filter.href}
+          href={filter.href}
+          aria-current={filter.active ? "true" : undefined}
+          className={`inline-flex min-h-9 items-center border px-3 ${
+            filter.active
+              ? "border-accent text-accent"
+              : "border-line text-muted hover:border-accent"
+          }`}
+        >
+          {filter.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function HiddenInputs({ hidden }: { hidden?: Record<string, string | undefined> }) {
+  if (!hidden) return null;
+  return (
+    <>
+      {Object.entries(hidden).map(([name, value]) =>
+        value ? <input key={name} type="hidden" name={name} value={value} /> : null,
+      )}
+    </>
+  );
+}
+
+function ClearFilterLink({ query, clearHref }: { query: string; clearHref?: string }) {
+  if (!query || !clearHref) return null;
+  return (
+    <Link
+      href={clearHref}
+      className="inline-flex min-h-11 items-center px-1 text-xs text-muted underline underline-offset-4 hover:text-accent"
+    >
+      Limpiar
+    </Link>
+  );
+}
+
 /** Barra de búsqueda de listas: formulario GET + filtros como enlaces. */
 export function ListToolbar({
   query,
   placeholder = "Buscar…",
-  hidden = {},
-  filters = [],
+  hidden,
+  filters,
   clearHref,
 }: {
   query: string;
@@ -21,9 +66,7 @@ export function ListToolbar({
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <form method="get" className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
-        {Object.entries(hidden).map(([name, value]) =>
-          value ? <input key={name} type="hidden" name={name} value={value} /> : null,
-        )}
+        <HiddenInputs hidden={hidden} />
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{placeholder}</span>
           <Icon
@@ -44,34 +87,10 @@ export function ListToolbar({
         >
           Buscar
         </button>
-        {query && clearHref ? (
-          <Link
-            href={clearHref}
-            className="inline-flex min-h-11 items-center px-1 text-xs text-muted underline underline-offset-4 hover:text-accent"
-          >
-            Limpiar
-          </Link>
-        ) : null}
+        <ClearFilterLink query={query} clearHref={clearHref} />
       </form>
 
-      {filters.length > 0 ? (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {filters.map((filter) => (
-            <Link
-              key={filter.href}
-              href={filter.href}
-              aria-current={filter.active ? "true" : undefined}
-              className={`inline-flex min-h-9 items-center border px-3 ${
-                filter.active
-                  ? "border-accent text-accent"
-                  : "border-line text-muted hover:border-accent"
-              }`}
-            >
-              {filter.label}
-            </Link>
-          ))}
-        </div>
-      ) : null}
+      <ToolbarFilters filters={filters ?? []} />
     </div>
   );
 }

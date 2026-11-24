@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/lib/data";
 import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
+import { buildPageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Privacidad",
+export const metadata: Metadata = buildPageMetadata({
+  path: "/privacidad",
+  title: "Privacidad y Medición Anónima",
   description:
-    "Qué se mide en este sitio, qué no se guarda y por qué no hay banner de consentimiento: medición anónima y cookieless.",
-  alternates: { canonical: "/privacidad" },
-};
+    "Qué se mide en el sitio de Pablo Garrido, qué no se guarda y por qué no hay banner de cookies: analítica anónima y respetuosa con DNT/GPC.",
+});
 
 export default async function PrivacidadPage() {
   const settings = await getSettings();

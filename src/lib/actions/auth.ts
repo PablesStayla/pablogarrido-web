@@ -109,25 +109,35 @@ async function recordLoginSuccess(email: string): Promise<void> {
   }
 }
 
-export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const from = String(formData.get("from") ?? "/admin") || "/admin";
+type ParsedLogin =
+  | { ok: true; email: string; password: string; from: string }
+  | { ok: false; error: string };
 
+function fieldString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function parseLoginForm(formData: FormData): ParsedLogin {
+  const rawFrom = fieldString(formData, "from");
+  const from = rawFrom.startsWith("/admin") ? rawFrom : "/admin";
   const parsed = loginSchema.safeParse({
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
+    email: fieldString(formData, "email"),
+    password: fieldString(formData, "password"),
   });
-
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+    const firstIssue = parsed.error.issues[0];
+    return { ok: false, error: firstIssue ? firstIssue.message : "Datos inválidos." };
   }
+  return { ok: true, email: parsed.data.email, password: parsed.data.password, from };
+}
 
-  const { email, password } = parsed.data;
+type AuthenticatedAdmin = { name: string; sessionEpoch: number };
 
-  const rate = await consumeLoginRateLimit(email);
-  if (rate.limited) {
-    return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
-  }
-
+async function verifyCredentials(
+  email: string,
+  password: string,
+): Promise<{ user: AuthenticatedAdmin } | LoginState> {
   const lookup = await findVerifiedUser(email, password);
   if (lookup.status === "db-down") {
     return { error: "La base de datos no está disponible." };
@@ -142,23 +152,42 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     });
     return { error: "Credenciales inválidas." };
   }
+  return { user: lookup.user };
+}
 
-  const mfaError = await verifyMfaIfConfigured(email, formData);
-  if (mfaError) return mfaError;
-
-  // Login exitoso: limpia el contador de intentos fallidos.
-  await resetLoginRateLimit(rate.key);
+async function issueAdminSession(
+  email: string,
+  user: AuthenticatedAdmin,
+  rateKey: string,
+): Promise<void> {
+  await resetLoginRateLimit(rateKey);
   await recordLoginSuccess(email);
-
   const token = await createSessionToken({
     email,
-    name: lookup.user.name,
-    epoch: lookup.user.sessionEpoch,
+    name: user.name,
+    epoch: user.sessionEpoch,
   });
   const store = await cookies();
   store.set(SESSION_COOKIE, token, sessionCookieOptions);
+}
 
-  redirect(from.startsWith("/admin") ? from : "/admin");
+export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const parsed = parseLoginForm(formData);
+  if (!parsed.ok) return { error: parsed.error };
+
+  const rate = await consumeLoginRateLimit(parsed.email);
+  if (rate.limited) {
+    return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
+  }
+
+  const verified = await verifyCredentials(parsed.email, parsed.password);
+  if (!("user" in verified)) return verified;
+
+  const mfaError = await verifyMfaIfConfigured(parsed.email, formData);
+  if (mfaError) return mfaError;
+
+  await issueAdminSession(parsed.email, verified.user, rate.key);
+  redirect(parsed.from);
 }
 
 export async function logout() {

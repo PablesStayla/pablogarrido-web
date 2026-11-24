@@ -15,30 +15,52 @@ export const metadata: Metadata = {
 
 type Experience = typeof experience.$inferSelect;
 
+function experienceDefaults(item?: Experience) {
+  if (!item) {
+    return {
+      period: undefined,
+      sortOrder: 0,
+      role: undefined,
+      company: undefined,
+      highlights: undefined,
+      submitLabel: "Crear entrada",
+    };
+  }
+  return {
+    period: item.period,
+    sortOrder: item.sortOrder,
+    role: item.role,
+    company: item.company,
+    highlights: item.highlights.join("\n"),
+    submitLabel: "Guardar cambios",
+  };
+}
+
 function ExperienceForm({ item }: { item?: Experience }) {
+  const defaults = experienceDefaults(item);
   return (
     <form action={saveExperience} className="grid gap-4 sm:grid-cols-2">
       {item ? <input type="hidden" name="id" value={item.id} /> : null}
       <Field
         label="Período"
         name="period"
-        defaultValue={item?.period}
+        defaultValue={defaults.period}
         placeholder="2022 — Actualidad"
       />
-      <Field label="Orden" name="sortOrder" type="number" defaultValue={item?.sortOrder ?? 0} />
-      <Field label="Cargo" name="role" defaultValue={item?.role} required />
-      <Field label="Empresa / lugar" name="company" defaultValue={item?.company} required />
+      <Field label="Orden" name="sortOrder" type="number" defaultValue={defaults.sortOrder} />
+      <Field label="Cargo" name="role" defaultValue={defaults.role} required />
+      <Field label="Empresa / lugar" name="company" defaultValue={defaults.company} required />
       <div className="sm:col-span-2">
         <TextArea
           label="Logros"
           name="highlights"
-          defaultValue={item?.highlights.join("\n")}
+          defaultValue={defaults.highlights}
           rows={4}
           hint="Un logro por línea."
         />
       </div>
       <div className="sm:col-span-2">
-        <SubmitButton>{item ? "Guardar cambios" : "Crear entrada"}</SubmitButton>
+        <SubmitButton>{defaults.submitLabel}</SubmitButton>
       </div>
     </form>
   );

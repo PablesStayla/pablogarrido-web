@@ -39,9 +39,16 @@ describe("contenido editorial de respaldo sin BD", () => {
   });
 
   it("expone experiencia, educación, certificaciones e idiomas completos", () => {
-    expect(fallbackExperience().length).toBeGreaterThanOrEqual(4);
-    expect(fallbackEducation().length).toBeGreaterThanOrEqual(4);
-    expect(fallbackCertifications().length).toBeGreaterThanOrEqual(9);
+    const expItems = fallbackExperience();
+    const educationItems = fallbackEducation();
+    const certs = fallbackCertifications();
+    expect(expItems.length).toBeGreaterThanOrEqual(3);
+    expect(educationItems.length).toBeGreaterThanOrEqual(3);
+    expect(educationItems.every((item) => item.note.trim().length > 20)).toBe(true);
+    const combinedText = JSON.stringify({ expItems, educationItems }).toLowerCase();
+    expect(combinedText).not.toMatch(/mag[ií]ster|beca|voluntari|clandestin|botiller/);
+    expect(certs.length).toBeGreaterThanOrEqual(9);
+    expect(JSON.stringify(certs)).not.toMatch(/ID:/);
     expect(fallbackLanguages().length).toBe(2);
   });
 

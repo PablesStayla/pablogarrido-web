@@ -1,10 +1,13 @@
+import { type ReactNode, useId } from "react";
+import { FormField, fieldControlClass } from "@/components/admin/form-field";
+
 /**
  * Piezas de UI compartidas del panel de administración.
  * Componentes de servidor (sin estado) + clases reutilizables.
  */
+export const inputClass = fieldControlClass;
 
-export const inputClass =
-  "w-full border border-line bg-bg px-3 py-2 text-sm text-ink transition-colors placeholder:text-muted focus:border-accent";
+export { FormField };
 
 export function PageHeader({
   title,
@@ -13,7 +16,7 @@ export function PageHeader({
 }: {
   title: string;
   description?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -47,12 +50,13 @@ export function Field({
   min?: string;
   hint?: string;
 }) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-        {label}
-      </span>
-      <input
+    <FormField.Root>
+      <FormField.Label htmlFor={id}>{label}</FormField.Label>
+      <FormField.Input
+        id={id}
         name={name}
         type={type}
         defaultValue={defaultValue}
@@ -60,10 +64,10 @@ export function Field({
         required={required}
         step={step}
         min={min}
-        className={inputClass}
+        aria-describedby={hintId}
       />
-      {hint ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
-    </label>
+      {hint ? <FormField.Hint id={hintId}>{hint}</FormField.Hint> : null}
+    </FormField.Root>
   );
 }
 
@@ -82,20 +86,21 @@ export function TextArea({
   placeholder?: string;
   hint?: string;
 }) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-        {label}
-      </span>
-      <textarea
+    <FormField.Root>
+      <FormField.Label htmlFor={id}>{label}</FormField.Label>
+      <FormField.TextArea
+        id={id}
         name={name}
         defaultValue={defaultValue}
         rows={rows}
         placeholder={placeholder}
-        className={`${inputClass} resize-y`}
+        aria-describedby={hintId}
       />
-      {hint ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
-    </label>
+      {hint ? <FormField.Hint id={hintId}>{hint}</FormField.Hint> : null}
+    </FormField.Root>
   );
 }
 
@@ -108,38 +113,22 @@ export function Checkbox({
   name: string;
   defaultChecked?: boolean;
 }) {
-  return (
-    <label className="flex items-center gap-2.5 text-sm">
-      <input
-        type="checkbox"
-        name={name}
-        defaultChecked={defaultChecked}
-        className="size-4 accent-accent"
-      />
-      {label}
-    </label>
-  );
+  return <FormField.Checkbox label={label} name={name} defaultChecked={defaultChecked} />;
 }
 
+const ERROR_MESSAGES: Record<string, string> = {
+  required: "Faltan campos obligatorios.",
+  "password-short": "La nueva contraseña debe tener al menos 8 caracteres.",
+  "password-wrong": "La contraseña actual no coincide.",
+  invalid: "Datos inválidos. Revisa el formulario.",
+  "missing-id": "Identificador no encontrado.",
+  "mp-disabled": "Mercado Pago no está configurado.",
+  "payment-not-found": "No se encontró un pago de Mercado Pago para esta compra.",
+  "retry-failed": "El pago no coincide con la compra o no se pudo aplicar.",
+  "llm-disabled": "Configura LLM_API_KEY en el servidor antes de reindexar el asistente.",
+  "reindex-failed": "No se pudo completar la reingesta del corpus RAG.",
+};
+
 export function errorText(code?: string): string | undefined {
-  switch (code) {
-    case "required":
-      return "Faltan campos obligatorios.";
-    case "password-short":
-      return "La nueva contraseña debe tener al menos 8 caracteres.";
-    case "password-wrong":
-      return "La contraseña actual no coincide.";
-    case "invalid":
-      return "Datos inválidos. Revisa el formulario.";
-    case "missing-id":
-      return "Identificador no encontrado.";
-    case "mp-disabled":
-      return "Mercado Pago no está configurado.";
-    case "payment-not-found":
-      return "No se encontró un pago de Mercado Pago para esta compra.";
-    case "retry-failed":
-      return "El pago no coincide con la compra o no se pudo aplicar.";
-    default:
-      return undefined;
-  }
+  return code ? ERROR_MESSAGES[code] : undefined;
 }

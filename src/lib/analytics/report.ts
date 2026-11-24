@@ -14,7 +14,24 @@ import {
 } from "./aggregate";
 
 export type Ranking = { label: string; value: number }[];
+export type AssistantObservability = {
+  helpful: number;
+  unhelpful: number;
+  totalFeedback: number;
+  helpfulRate: number | null;
+  fallbacks: number;
+  topFallbackPages: Ranking;
+};
 const DAY = 86400000;
+
+export type AnalyticsReportWindow = number | { start: number; end: number };
+
+export type AnalyticsPeriodBounds = {
+  start: number;
+  end: number;
+  prevStart: number;
+  dailyEnd: number;
+};
 
 type Condicion = SQL<unknown> | undefined;
 type Columna =
@@ -27,19 +44,39 @@ type Columna =
 
 type Filtros = {
   start: number;
+  end: number;
   prevStart: number;
+  dailyEnd: number;
   now: number;
   period: Condicion;
   pageviews: Condicion;
   conversions: Condicion;
 };
 
-function filtrosDe(days: number, now: number): Filtros {
-  const start = now - days * DAY;
-  const period = and(gte(events.createdAt, start), lt(events.createdAt, now));
+/** Calcula los límites temporales de la ventana actual y la ventana previa equivalente. */
+export function buildAnalyticsPeriodBounds(
+  window: AnalyticsReportWindow,
+  now: number,
+): AnalyticsPeriodBounds {
+  if (typeof window === "number") {
+    const start = now - window * DAY;
+    return { start, end: now, prevStart: start - window * DAY, dailyEnd: now };
+  }
+  const end = Math.max(window.start + DAY, window.end);
+  const duration = end - window.start;
   return {
-    start,
-    prevStart: start - days * DAY,
+    start: window.start,
+    end,
+    prevStart: window.start - duration,
+    dailyEnd: end - 1,
+  };
+}
+
+function filtrosDe(window: AnalyticsReportWindow, now: number): Filtros {
+  const bounds = buildAnalyticsPeriodBounds(window, now);
+  const period = and(gte(events.createdAt, bounds.start), lt(events.createdAt, bounds.end));
+  return {
+    ...bounds,
     now,
     period,
     pageviews: and(period, eq(events.name, "pageview")),
@@ -78,7 +115,7 @@ function ranking(db: Db, column: Columna, where: Condicion): Promise<Ranking> {
 
 async function consultasBase(db: Db, f: Filtros) {
   return Promise.all([
-    resumen(db, f.start, f.now),
+    resumen(db, f.start, f.end),
     resumen(db, f.prevStart, f.start),
     ranking(db, events.path, f.pageviews),
     ranking(db, events.source, f.pageviews),
@@ -113,7 +150,7 @@ async function consultasActividad(db: Db, f: Filtros) {
       .where(
         and(
           f.period,
-          sql`${events.name} NOT IN ('pageview','section_view','performance','client_error')`,
+          sql`${events.name} NOT IN ('pageview','section_view','performance','client_error','assistant_feedback','assistant_fallback')`,
         ),
       )
       .groupBy(events.name)
@@ -275,16 +312,52 @@ async function consultasEmbudo(db: Db, f: Filtros) {
   ]);
 }
 
-export async function getAnalyticsReport(days: number, now = Date.now(), db?: Db) {
+async function consultasAsistente(db: Db, f: Filtros) {
+  return Promise.all([
+    db
+      .select({ label: events.label, value: count() })
+      .from(events)
+      .where(and(f.period, eq(events.name, "assistant_feedback")))
+      .groupBy(events.label),
+    db
+      .select({ label: events.path, value: count() })
+      .from(events)
+      .where(and(f.period, eq(events.name, "assistant_fallback")))
+      .groupBy(events.path)
+      .orderBy(desc(count()))
+      .limit(6),
+  ]);
+}
+
+export function calcularAsistente(
+  feedbackRows: Ranking,
+  fallbackRows: Ranking,
+): AssistantObservability {
+  const helpful = feedbackRows.find((row) => row.label === "up")?.value ?? 0;
+  const unhelpful = feedbackRows.find((row) => row.label === "down")?.value ?? 0;
+  const totalFeedback = helpful + unhelpful;
+  const fallbacks = fallbackRows.reduce((acc, row) => acc + row.value, 0);
+  return {
+    helpful,
+    unhelpful,
+    totalFeedback,
+    helpfulRate: tasa(helpful, totalFeedback),
+    fallbacks,
+    topFallbackPages: fallbackRows,
+  };
+}
+
+export async function getAnalyticsReport(window: AnalyticsReportWindow, now = Date.now(), db?: Db) {
   const database = db ?? (await getDb());
-  const f = filtrosDe(days, now);
-  const [base, actividad, series, engagement, navegacion, embudo] = await Promise.all([
+  const f = filtrosDe(window, now);
+  const [base, actividad, series, engagement, navegacion, embudo, asistente] = await Promise.all([
     consultasBase(database, f),
     consultasActividad(database, f),
     consultasSeries(database, f),
     consultasEngagement(database, f),
     consultasNavegacion(database, f),
     consultasEmbudo(database, f),
+    consultasAsistente(database, f),
   ]);
   const [current, previous, pages, sources, devices, browsers, countries] = base;
   const [campaignTotals, campaignConversions, actions, sections] = actividad;
@@ -292,6 +365,7 @@ export async function getAnalyticsReport(days: number, now = Date.now(), db?: Db
   const [engaged, converted, channelRows] = engagement;
   const [scrollRows, entries, exits] = navegacion;
   const [funnelTotal, funnelScroll, funnelIntent, funnelContact, errors] = embudo;
+  const [assistantFeedback, assistantFallbacks] = asistente;
   return {
     current,
     previous,
@@ -310,7 +384,7 @@ export async function getAnalyticsReport(days: number, now = Date.now(), db?: Db
     ),
     actions,
     sections,
-    daily: completarDiario(chileDayRange(f.start, f.now), dailyRows),
+    daily: completarDiario(chileDayRange(f.start, f.dailyEnd), dailyRows),
     live: live[0].value,
     errors: errors[0].value,
     vitals: calcularVitals(vitalRows),
@@ -318,5 +392,6 @@ export async function getAnalyticsReport(days: number, now = Date.now(), db?: Db
     engagementRate: tasa(engaged.length, current.sessions),
     conversionRate: tasa(converted[0].value, current.sessions),
     averageSeconds: promedioSegundos(current.active, current.views),
+    assistant: calcularAsistente(assistantFeedback, assistantFallbacks),
   };
 }

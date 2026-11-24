@@ -15,35 +15,43 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  { key: "Origin-Agent-Cluster", value: "?1" },
+];
+
+const isProduction = process.env.NODE_ENV === "production";
+
+const devAllowedOrigins = [
+  "*.run.app",
+  "**.run.app",
+  "*.usercontent.goog",
+  "**.usercontent.goog",
+  "localhost:3000",
+  "127.0.0.1:3000",
 ];
 
 const nextConfig: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
-  allowedDevOrigins: [
-    "*.e2b.app",
-    "**.e2b.app",
-    "*.run.app",
-    "**.run.app",
-    "*.usercontent.goog",
-    "**.usercontent.goog",
-    "127.0.0.1",
-  ],
-  experimental: {
-    serverActions: {
-      allowedOrigins: [
-        "*.run.app",
-        "**.run.app",
-        "*.usercontent.goog",
-        "**.usercontent.goog",
-        "localhost:3000",
-        "127.0.0.1:3000",
-      ],
-    },
-  },
-  ...(process.env.NODE_ENV === "production"
+  ...(!isProduction
     ? {
+        allowedDevOrigins: [
+          "*.e2b.app",
+          "**.e2b.app",
+          "*.run.app",
+          "**.run.app",
+          "*.usercontent.goog",
+          "**.usercontent.goog",
+          "127.0.0.1",
+        ],
+        experimental: {
+          serverActions: {
+            allowedOrigins: devAllowedOrigins,
+          },
+        },
+      }
+    : {
         async headers() {
           return [
             {
@@ -52,8 +60,7 @@ const nextConfig: NextConfig = {
             },
           ];
         },
-      }
-    : {}),
+      }),
 };
 
 export default nextConfig;

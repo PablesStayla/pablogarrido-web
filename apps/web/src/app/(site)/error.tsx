@@ -1,7 +1,11 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
+import { resolveSentryDsn } from "@/lib/sentry";
+
+const SENTRY_ACTIVE = Boolean(resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN));
 
 export default function SiteError({
   error,
@@ -13,6 +17,9 @@ export default function SiteError({
   useEffect(() => {
     // Registro local para diagnóstico; el panel de auditoría queda intacto.
     console.error("[pegm] error de renderizado en /(site):", error);
+    if (SENTRY_ACTIVE) {
+      Sentry.captureException(error, { tags: { boundary: "site" } });
+    }
   }, [error]);
 
   return (

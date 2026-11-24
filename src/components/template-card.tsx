@@ -1,4 +1,4 @@
-import { AddToCart } from "@/components/cart/add-to-cart";
+import { AddToCartCompactButton } from "@/components/cart/add-to-cart";
 import type { TemplateRow } from "@/lib/data";
 import { markdownExcerpt } from "@/lib/markdown";
 import { formatClp } from "@/lib/money";
@@ -20,8 +20,7 @@ export function TemplateCard({ template }: { template: TemplateRow }) {
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-        <AddToCart
-          compact
+        <AddToCartCompactButton
           item={{
             type: "template",
             id: template.id,

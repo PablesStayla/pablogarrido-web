@@ -66,7 +66,7 @@ export const en: Dictionary = {
     heading: { lines: ["Engineering starts", "with a good"], accent: "question." },
     paragraphs: [
       "What happens inside a mineral, a flow or a dataset? Understanding comes first.",
-      "I graduated in Metallurgical Engineering with highest distinction from Universidad de Concepción, where I am currently pursuing a master’s degree in mineral processing.",
+      "I graduated in Metallurgical Engineering with highest distinction from Universidad de Concepción, with a focus on mineral processing.",
       "My experience spans experimental hydrometallurgical research at CODELCO, CFD studies of porous media and minihydrocyclones, and independent software development. I am interested in process engineering, engineering projects, simulation and applied analytics.",
       "Spanish native; estimated B2 English, with strong technical reading skills.",
     ],

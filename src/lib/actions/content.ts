@@ -117,11 +117,9 @@ export async function changePassword(formData: FormData) {
 
 // ── Proyectos ───────────────────────────────────────────────────────────────
 
-export async function saveProject(formData: FormData) {
-  const user = await requireAdminSession();
-  const id = num(formData, "id");
+function parseProjectForm(formData: FormData) {
   const title = str(formData, "title");
-  const raw = {
+  return projectSchema.safeParse({
     title,
     slug: str(formData, "slug") || slugify(title),
     category: str(formData, "category"),
@@ -138,8 +136,13 @@ export async function saveProject(formData: FormData) {
     status: bool(formData, "published") ? "published" : "draft",
     publishAt: chileLocalToDate(str(formData, "publishAt")),
     sortOrder: num(formData, "sortOrder"),
-  };
-  const parsed = projectSchema.safeParse(raw);
+  });
+}
+
+export async function saveProject(formData: FormData) {
+  const user = await requireAdminSession();
+  const id = num(formData, "id");
+  const parsed = parseProjectForm(formData);
   if (!parsed.success) {
     redirect("/admin/proyectos?error=invalid");
   }
@@ -192,6 +195,107 @@ export async function deleteProject(formData: FormData) {
   revalidatePath("/admin/proyectos");
   await updateTagsWithWebhook("projects");
   redirect("/admin/proyectos?trashed=1");
+}
+
+/** Cambia publicación de un proyecto (published ↔ draft) en un solo clic. */
+export async function toggleProjectStatus(formData: FormData) {
+  const user = await requireAdminSession();
+  const id = idOrThrow(formData, "/admin/proyectos");
+  const db = await getDb();
+  const row = (await db.select().from(t.projects).where(eq(t.projects.id, id)).limit(1))[0];
+  if (!row) redirect("/admin/proyectos?error=missing-id");
+
+  const nextStatus = row.status === "published" ? "draft" : "published";
+  await db
+    .update(t.projects)
+    .set({ status: nextStatus, updatedAt: new Date() })
+    .where(eq(t.projects.id, id));
+  await audit({
+    userEmail: user.email,
+    action: nextStatus === "published" ? "publicó" : "pasó a borrador",
+    entity: "proyecto",
+    detail: row.title,
+    event: "content.toggle_project_status",
+    before: { status: row.status },
+    after: { status: nextStatus },
+  });
+  revalidatePath("/admin/proyectos");
+  revalidatePath("/admin");
+  await updateTagsWithWebhook("projects");
+  redirect("/admin/proyectos?saved=1");
+}
+
+/** Destaca o quita un proyecto de la portada en un solo clic. */
+export async function toggleProjectFeatured(formData: FormData) {
+  const user = await requireAdminSession();
+  const id = idOrThrow(formData, "/admin/proyectos");
+  const db = await getDb();
+  const row = (await db.select().from(t.projects).where(eq(t.projects.id, id)).limit(1))[0];
+  if (!row) redirect("/admin/proyectos?error=missing-id");
+
+  const nextFeatured = !row.featured;
+  await db
+    .update(t.projects)
+    .set({ featured: nextFeatured, updatedAt: new Date() })
+    .where(eq(t.projects.id, id));
+  await audit({
+    userEmail: user.email,
+    action: nextFeatured ? "destacó" : "quitó destacado",
+    entity: "proyecto",
+    detail: row.title,
+    event: "content.toggle_project_featured",
+    before: { featured: row.featured },
+    after: { featured: nextFeatured },
+  });
+  revalidatePath("/admin/proyectos");
+  await updateTagsWithWebhook("projects");
+  redirect("/admin/proyectos?saved=1");
+}
+
+/** Clona un proyecto existente como borrador con slug único para iterar rápido. */
+export async function duplicateProject(formData: FormData) {
+  const user = await requireAdminSession();
+  const id = idOrThrow(formData, "/admin/proyectos");
+  const db = await getDb();
+  const source = (await db.select().from(t.projects).where(eq(t.projects.id, id)).limit(1))[0];
+  if (!source) redirect("/admin/proyectos?error=missing-id");
+
+  const suffix = String(Date.now()).slice(-4);
+  const copyTitle = `${source.title} (copia)`.slice(0, 160);
+  const copySlug = `${source.slug || slugify(source.title)}-copia-${suffix}`;
+  const values = {
+    slug: copySlug,
+    title: copyTitle,
+    category: source.category,
+    year: source.year,
+    summary: source.summary,
+    outcome: source.outcome,
+    problem: source.problem,
+    features: source.features,
+    demoUrl: source.demoUrl,
+    repoUrl: source.repoUrl,
+    developmentStatus: source.developmentStatus,
+    tags: source.tags,
+    featured: false,
+    status: "draft" as const,
+    publishAt: null,
+    sortOrder: source.sortOrder + 1,
+    updatedAt: new Date(),
+  };
+
+  await db.insert(t.projects).values(values);
+  await audit({
+    userEmail: user.email,
+    action: "duplicó",
+    entity: "proyecto",
+    detail: copyTitle,
+    event: "content.duplicate_project",
+    after: { sourceId: source.id, slug: copySlug },
+  });
+  revalidatePath("/admin/proyectos");
+  revalidatePath("/admin");
+  await updateTagsWithWebhook("projects");
+  redirect("/admin/proyectos?duplicated=1");
 }
 
 // ── Experiencia ─────────────────────────────────────────────────────────────

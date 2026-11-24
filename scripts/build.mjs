@@ -31,7 +31,7 @@ function runNext(appDir, ...args) {
   const result = spawnSync(process.execPath, [nextBin, ...args], {
     cwd: appDir,
     stdio: "inherit",
-    env: { ...process.env },
+    env: { ...process.env, NODE_ENV: "production" },
   });
   if (result.status !== 0) {
     console.error(`[build.mjs] Build falló con código ${result.status}`);

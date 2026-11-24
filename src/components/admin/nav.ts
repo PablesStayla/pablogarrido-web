@@ -35,7 +35,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     label: "Operación",
-    items: [{ href: "/admin/ventas", label: "Ventas", icon: icons.receipt }],
+    items: [
+      { href: "/admin/ventas", label: "Ventas", icon: icons.receipt },
+      { href: "/admin/seo", label: "Auditoría SEO", icon: icons.shield },
+    ],
   },
   {
     label: "Comunicación",
@@ -52,6 +55,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Sistema",
     items: [
+      { href: "/admin/estado", label: "Estado del servicio", icon: icons.activity },
+      { href: "/admin/sistema", label: "Centro del sistema", icon: icons.server },
       { href: "/admin/auditoria", label: "Auditoría", icon: icons.history },
       { href: "/admin/papelera", label: "Papelera", icon: icons.trash },
       { href: "/admin/ajustes", label: "Ajustes", icon: icons.settings },
@@ -73,6 +78,13 @@ const EXTRA_CRUMB_LABELS: Record<string, string> = {
   historial: "Historial",
 };
 
+function sectionCrumb(section: string): AdminCrumb {
+  const href = `/admin/${section}`;
+  const item = ADMIN_NAV_ITEMS.find((entry) => entry.href === href);
+  if (item) return { label: item.label, href: item.href };
+  return { label: EXTRA_CRUMB_LABELS[section] ?? section, href };
+}
+
 /** Migas de pan derivadas de la ruta; la página actual no se enlaza. */
 export function adminBreadcrumbs(pathname: string): AdminCrumb[] {
   const rest = pathname
@@ -83,11 +95,7 @@ export function adminBreadcrumbs(pathname: string): AdminCrumb[] {
   if (!rest) return crumbs;
 
   const [section, detail] = rest.split("/");
-  const item = ADMIN_NAV_ITEMS.find((entry) => entry.href === `/admin/${section}`);
-  crumbs.push({
-    label: item?.label ?? EXTRA_CRUMB_LABELS[section] ?? section,
-    href: item?.href ?? `/admin/${section}`,
-  });
+  crumbs.push(sectionCrumb(section));
   if (detail) crumbs.push({ label: "Detalle", href: `${pathname}` });
   return crumbs;
 }

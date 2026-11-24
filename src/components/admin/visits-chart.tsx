@@ -32,8 +32,28 @@ function linePath(points: { x: number; y: number }[]): string {
   return points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
 }
 
-export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
+function buildAreaPath(viewPoints: { x: number; y: number }[], zeroY: number): string {
+  if (viewPoints.length <= 1) return "";
+  const first = viewPoints[0];
+  const last = viewPoints[viewPoints.length - 1];
+  return `${linePath(viewPoints)} L${last.x},${zeroY} L${first.x},${zeroY} Z`;
+}
+
+function buildXLabels(daily: DailyPoint[]) {
+  const candidates = [0, Math.floor((daily.length - 1) / 2), daily.length - 1];
+  return candidates
+    .filter((index, pos, list) => index >= 0 && index < daily.length && list.indexOf(index) === pos)
+    .map((index) => ({ index, label: shortDay(daily[index].label) }));
+}
+
+function buildAriaLabel(daily: DailyPoint[], totalViews: number, peak: DailyPoint): string {
   const empty = daily.length === 0 || daily.every((point) => point.views === 0);
+  if (empty) return "Evolución de visitas: sin páginas vistas en el período seleccionado.";
+  const lastLabel = daily[daily.length - 1].label;
+  return `Evolución diaria de visitas entre el ${daily[0].label} y el ${lastLabel}: ${numberFmt.format(totalViews)} páginas vistas en total, con un máximo de ${numberFmt.format(peak.views)} el ${peak.label}. La segunda serie (gris) corresponde a visitantes únicos por día.`;
+}
+
+function buildVisitsGeometry(daily: DailyPoint[]) {
   const maxValue = niceCeil(
     Math.max(1, ...daily.map((point) => Math.max(point.views, point.visitors))),
   );
@@ -43,55 +63,59 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
     views: 0,
     visitors: 0,
   });
-
   const x = (index: number) =>
     PAD.left + (daily.length <= 1 ? PLOT_W / 2 : (index * PLOT_W) / (daily.length - 1));
   const y = (value: number) => PAD.top + PLOT_H - (value / maxValue) * PLOT_H;
-
   const viewPoints = daily.map((point, index) => ({ x: x(index), y: y(point.views) }));
   const visitorPoints = daily.map((point, index) => ({ x: x(index), y: y(point.visitors) }));
-  const areaPath =
-    viewPoints.length > 1
-      ? `${linePath(viewPoints)} L${viewPoints.at(-1)?.x},${y(0)} L${viewPoints[0]?.x},${y(0)} Z`
-      : "";
-  const ticks = [0, 1, 2, 3, 4].map((step) => (maxValue / 4) * step);
-  const xLabels = [0, Math.floor((daily.length - 1) / 2), daily.length - 1]
-    .filter(
-      (index, position, list) =>
-        index >= 0 && index < daily.length && list.indexOf(index) === position,
-    )
-    .map((index) => ({ index, label: shortDay(daily[index].label) }));
-  const showDots = daily.length <= 31;
 
-  const ariaLabel = empty
-    ? "Evolución de visitas: sin páginas vistas en el período seleccionado."
-    : `Evolución diaria de visitas entre el ${daily[0].label} y el ${daily.at(-1)?.label}: ${numberFmt.format(totalViews)} páginas vistas en total, con un máximo de ${numberFmt.format(peak.views)} el ${peak.label}. La segunda serie (gris) corresponde a visitantes únicos por día.`;
+  return {
+    totalViews,
+    peak,
+    x,
+    y,
+    viewPoints,
+    visitorPoints,
+    areaPath: buildAreaPath(viewPoints, y(0)),
+    ticks: [0, 1, 2, 3, 4].map((step) => (maxValue / 4) * step),
+    xLabels: buildXLabels(daily),
+    showDots: daily.length <= 31,
+    ariaLabel: buildAriaLabel(daily, totalViews, peak),
+  };
+}
+
+function xLabelAnchor(index: number, count: number): "start" | "end" | "middle" {
+  if (index === 0) return "start";
+  return index === count - 1 ? "end" : "middle";
+}
+
+export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
+  const model = buildVisitsGeometry(daily);
 
   return (
     <figure className="mt-6">
-      <div role="img" aria-label={ariaLabel}>
+      <div role="img" aria-label={model.ariaLabel}>
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="h-auto w-full"
           role="presentation"
           aria-hidden="true"
         >
-          <title>{ariaLabel}</title>
-          {/* Rejilla horizontal + rótulos del eje Y */}
-          {ticks.map((value) => (
+          <title>{model.ariaLabel}</title>
+          {model.ticks.map((value) => (
             <g key={value}>
               <line
                 x1={PAD.left}
                 x2={WIDTH - PAD.right}
-                y1={y(value)}
-                y2={y(value)}
+                y1={model.y(value)}
+                y2={model.y(value)}
                 stroke="var(--color-line)"
                 strokeWidth={value === 0 ? 1.5 : 1}
                 strokeDasharray={value === 0 ? undefined : "2 4"}
               />
               <text
                 x={PAD.left - 6}
-                y={y(value) + 3}
+                y={model.y(value) + 3}
                 textAnchor="end"
                 fontSize={9}
                 fill="var(--color-muted)"
@@ -100,9 +124,11 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
               </text>
             </g>
           ))}
-          {areaPath ? <path d={areaPath} fill="var(--color-accent)" fillOpacity={0.12} /> : null}
+          {model.areaPath ? (
+            <path d={model.areaPath} fill="var(--color-accent)" fillOpacity={0.12} />
+          ) : null}
           <path
-            d={linePath(viewPoints)}
+            d={linePath(model.viewPoints)}
             fill="none"
             stroke="var(--color-accent)"
             strokeWidth={2}
@@ -110,7 +136,7 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
             strokeLinecap="round"
           />
           <path
-            d={linePath(visitorPoints)}
+            d={linePath(model.visitorPoints)}
             fill="none"
             stroke="var(--color-muted)"
             strokeWidth={1.5}
@@ -118,13 +144,13 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          {showDots
+          {model.showDots
             ? daily.map((point, index) =>
                 point.views > 0 ? (
                   <circle
                     key={point.label}
-                    cx={x(index)}
-                    cy={y(point.views)}
+                    cx={model.x(index)}
+                    cy={model.y(point.views)}
                     r={2.4}
                     fill="var(--color-accent)"
                   >
@@ -133,13 +159,12 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
                 ) : null,
               )
             : null}
-          {/* Rótulos del eje X (inicio, medio, fin) */}
-          {xLabels.map(({ index, label }) => (
+          {model.xLabels.map(({ index, label }) => (
             <text
               key={`${index}-${label}`}
-              x={x(index)}
+              x={model.x(index)}
               y={HEIGHT - 10}
-              textAnchor={index === 0 ? "start" : index === daily.length - 1 ? "end" : "middle"}
+              textAnchor={xLabelAnchor(index, daily.length)}
               fontSize={9}
               fill="var(--color-muted)"
             >
@@ -159,8 +184,8 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
           </span>
         </span>
         <span>
-          {numberFmt.format(totalViews)} vistas · pico de {numberFmt.format(peak.views)} (
-          {peak.label})
+          {numberFmt.format(model.totalViews)} vistas · pico de {numberFmt.format(model.peak.views)}{" "}
+          ({model.peak.label})
         </span>
       </figcaption>
     </figure>

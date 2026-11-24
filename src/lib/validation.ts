@@ -193,6 +193,27 @@ export const templateSchema = z.object({
   sortOrder: sortable,
 });
 
+export const manualPurchaseSchema = z.object({
+  buyerName: nonEmptyString("nombre del comprador").max(120),
+  buyerEmail: z.string().trim().email("Correo inválido.").max(200),
+  productType: z.enum(["course", "template"]),
+  productId: z.coerce.number().int().positive(),
+  customAmountClp: z
+    .string()
+    .trim()
+    .optional()
+    .transform((raw) => (raw === undefined || raw === "" ? undefined : Number(raw)))
+    .refine(
+      (n) => n === undefined || (Number.isInteger(n) && n >= 0 && n <= 10_000_000),
+      "El monto debe ser un entero entre 0 y 10.000.000 CLP.",
+    ),
+});
+
+export const updatePurchaseStatusSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  status: z.enum(["approved", "pending", "rejected", "cancelled", "refunded"]),
+});
+
 export type ProjectInput = z.infer<typeof projectSchema>;
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 export type EducationInput = z.infer<typeof educationSchema>;
@@ -204,3 +225,5 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type CourseInput = z.infer<typeof courseSchema>;
 export type LessonInput = z.infer<typeof lessonSchema>;
 export type TemplateInput = z.infer<typeof templateSchema>;
+export type ManualPurchaseInput = z.infer<typeof manualPurchaseSchema>;
+export type UpdatePurchaseStatusInput = z.infer<typeof updatePurchaseStatusSchema>;

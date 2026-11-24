@@ -32,17 +32,40 @@ type Snapshot = {
   unitPriceClp: number;
 };
 
+type ValidatedCheckout = z.infer<typeof checkoutSchema>;
+
 const CHECKOUT_PER_HOUR = 10;
-const CHECKOUT_FAILED = {
+const CHECKOUT_FIELDS = new Set<string>(["buyerName", "buyerEmail", "items"]);
+const CHECKOUT_FAILED: CheckoutState = {
   error: "No se pudo iniciar el pago en este momento. Intenta de nuevo o escríbeme por correo.",
 };
 
+function fieldText(formData: FormData, key: string): string {
+  const raw = formData.get(key);
+  return typeof raw === "string" ? raw : "";
+}
+
+function checkoutFieldOf(issue: z.ZodIssue | undefined): CheckoutState["field"] {
+  const path = issue ? String(issue.path[0] ?? "") : "";
+  return CHECKOUT_FIELDS.has(path) ? (path as CheckoutState["field"]) : undefined;
+}
+
 function validationError(error: z.ZodError): CheckoutState {
   const issue = error.issues[0];
-  const path = issue?.path[0];
-  const field =
-    path === "buyerName" || path === "buyerEmail" || path === "items" ? path : undefined;
-  return { error: issue?.message ?? "Revisa los datos del formulario.", field };
+  return {
+    error: issue ? issue.message : "Revisa los datos del formulario.",
+    field: checkoutFieldOf(issue),
+  };
+}
+
+function indexPurchasable(
+  courses: { id: number; slug: string; title: string; priceClp: number }[],
+  templates: { id: number; slug: string; title: string; priceClp: number }[],
+) {
+  const byKey = new Map<string, { slug: string; title: string; priceClp: number }>();
+  for (const course of courses) byKey.set(`course:${course.id}`, course);
+  for (const template of templates) byKey.set(`template:${template.id}`, template);
+  return byKey;
 }
 
 async function priceItems(requested: CheckoutItem[]): Promise<Snapshot[] | null> {
@@ -53,21 +76,7 @@ async function priceItems(requested: CheckoutItem[]): Promise<Snapshot[] | null>
       getPurchasableCourses(courseIds),
       getPurchasableTemplates(templateIds),
     ]);
-    const byKey = new Map<string, { slug: string; title: string; priceClp: number }>();
-    for (const course of courses) {
-      byKey.set(`course:${course.id}`, {
-        slug: course.slug,
-        title: course.title,
-        priceClp: course.priceClp,
-      });
-    }
-    for (const template of templates) {
-      byKey.set(`template:${template.id}`, {
-        slug: template.slug,
-        title: template.title,
-        priceClp: template.priceClp,
-      });
-    }
+    const byKey = indexPurchasable(courses, templates);
     return requested.map((item) => {
       const product = byKey.get(`${item.type}:${item.id}`);
       if (!product) throw new Error("producto no disponible");
@@ -127,103 +136,101 @@ async function cancelPurchase(id: number): Promise<void> {
 }
 
 function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  return (configured || "http://localhost:3000").replace(/\/+$/, "");
 }
 
-function parseItems(raw: FormDataEntryValue | null): CheckoutItem[] | null {
-  if (typeof raw !== "string" || raw.trim() === "") return null;
+function deduplicateItems(items: CheckoutItem[]): CheckoutItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${item.type}:${item.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function parseItems(raw: FormDataEntryValue | null): CheckoutItem[] {
+  if (typeof raw !== "string" || raw.trim() === "") return [];
   try {
     const parsed = z.array(checkoutItemSchema).max(20).safeParse(JSON.parse(raw));
-    if (!parsed.success) return null;
-    const unique: CheckoutItem[] = [];
-    for (const item of parsed.data) {
-      if (!unique.some((current) => current.type === item.type && current.id === item.id)) {
-        unique.push(item);
-      }
-    }
-    return unique;
+    return parsed.success ? deduplicateItems(parsed.data) : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-export async function startCheckout(
-  _prev: CheckoutState,
-  formData: FormData,
-): Promise<CheckoutState> {
-  if (String(formData.get("empresa") ?? "").trim()) return { redirectTo: "/cursos" };
-
-  const items = parseItems(formData.get("items"));
-  const parsed = checkoutSchema.safeParse({
-    buyerName: String(formData.get("buyerName") ?? ""),
-    buyerEmail: String(formData.get("buyerEmail") ?? ""),
-    items: items ?? [],
-  });
-  if (!parsed.success) return validationError(parsed.error);
+async function checkCheckoutGuards(): Promise<CheckoutState | null> {
   if (!mpConfigured()) {
     return {
       error:
         "El pago en línea aún no está configurado. Escríbeme y coordinamos la compra por correo.",
     };
   }
-
   const allowed = await consumeRateLimit(
     rateLimitKey("checkout", clientIp(await headers())),
     CHECKOUT_PER_HOUR,
     60 * 60 * 1000,
   );
-  if (!allowed) return { error: "Demasiados intentos de compra. Intenta más tarde." };
+  return allowed ? null : { error: "Demasiados intentos de compra. Intenta más tarde." };
+}
 
-  const snapshots = await priceItems(checkoutPayload(parsed.data.items));
-  if (!snapshots) {
-    return { error: "Alguno de los productos ya no está disponible. Actualiza el carrito." };
-  }
+function buildPreferenceBody(
+  data: ValidatedCheckout,
+  snapshots: Snapshot[],
+  purchaseId: number,
+  token: string,
+) {
+  const base = siteUrl();
+  const thankYou = `${base}/cursos/gracias?purchase=${encodeURIComponent(token)}`;
+  return {
+    items: snapshots.map((item) => ({
+      id: `${item.productType}:${item.productId}`,
+      title: item.title,
+      quantity: 1,
+      unit_price: item.unitPriceClp,
+      currency_id: "CLP" as const,
+    })),
+    payer: { name: data.buyerName, email: data.buyerEmail },
+    external_reference: String(purchaseId),
+    notification_url: `${base}/api/mp/webhook`,
+    back_urls: {
+      success: thankYou,
+      pending: `${thankYou}&estado=pendiente`,
+      failure: `${thankYou}&estado=fallido`,
+    },
+    auto_return: "approved" as const,
+    statement_descriptor: "PABLOGARRIDO",
+  };
+}
 
+async function runCheckoutFlow(
+  data: ValidatedCheckout,
+  snapshots: Snapshot[],
+): Promise<CheckoutState> {
   const total = snapshots.reduce((sum, item) => sum + item.unitPriceClp, 0);
   const token = createPurchaseToken();
-  const base = siteUrl();
   let purchaseId: number | null = null;
-
   try {
     const db = await getDb();
     const purchase = await createPurchase(
       db,
       {
         tokenHash: hashPurchaseToken(token),
-        buyerName: parsed.data.buyerName,
-        buyerEmail: parsed.data.buyerEmail,
+        buyerName: data.buyerName,
+        buyerEmail: data.buyerEmail,
         amountClp: total,
       },
       snapshots,
     );
     purchaseId = purchase.id;
-
-    const thankYou = `${base}/cursos/gracias?purchase=${encodeURIComponent(token)}`;
-    const preference = await createMpPreference({
-      items: snapshots.map((item) => ({
-        id: `${item.productType}:${item.productId}`,
-        title: item.title,
-        quantity: 1,
-        unit_price: item.unitPriceClp,
-        currency_id: "CLP",
-      })),
-      payer: { name: parsed.data.buyerName, email: parsed.data.buyerEmail },
-      external_reference: String(purchase.id),
-      notification_url: `${base}/api/mp/webhook`,
-      back_urls: {
-        success: thankYou,
-        pending: `${thankYou}&estado=pendiente`,
-        failure: `${thankYou}&estado=fallido`,
-      },
-      auto_return: "approved",
-      statement_descriptor: "PABLOGARRIDO",
-    });
-
+    const preference = await createMpPreference(
+      buildPreferenceBody(data, snapshots, purchase.id, token),
+    );
     await db
       .update(t.purchases)
       .set({ mpPreferenceId: preference.id, updatedAt: new Date() })
       .where(eq(t.purchases.id, purchase.id));
-
     return { redirectTo: preference.init_point };
   } catch (error) {
     if (purchaseId !== null) await cancelPurchase(purchaseId);
@@ -236,4 +243,27 @@ export async function startCheckout(
     );
     return CHECKOUT_FAILED;
   }
+}
+
+export async function startCheckout(
+  _prev: CheckoutState,
+  formData: FormData,
+): Promise<CheckoutState> {
+  if (fieldText(formData, "empresa").trim()) return { redirectTo: "/cursos" };
+
+  const parsed = checkoutSchema.safeParse({
+    buyerName: fieldText(formData, "buyerName"),
+    buyerEmail: fieldText(formData, "buyerEmail"),
+    items: parseItems(formData.get("items")),
+  });
+  if (!parsed.success) return validationError(parsed.error);
+
+  const blocked = await checkCheckoutGuards();
+  if (blocked) return blocked;
+
+  const snapshots = await priceItems(checkoutPayload(parsed.data.items));
+  if (!snapshots) {
+    return { error: "Alguno de los productos ya no está disponible. Actualiza el carrito." };
+  }
+  return runCheckoutFlow(parsed.data, snapshots);
 }

@@ -57,6 +57,15 @@ describe("retrieveRagChunks", () => {
     const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), 1, 0.1);
     expect(first.locator).toBe("/x");
   });
+
+  it("prioriza levemente chunks de la página actual del visitante", async () => {
+    const rows = [
+      { kind: "a", locator: "/proyectos", title: "General", body: "a", embedding: [0.95, 0.31] },
+      { kind: "b", locator: "/cursos", title: "Cursos", body: "b", embedding: [0.92, 0.39] },
+    ];
+    const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), 2, 0.2, "/cursos");
+    expect(first.locator).toBe("/cursos");
+  });
 });
 
 describe("formatRagContext y ragSources", () => {

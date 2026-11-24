@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { ProjectCard } from "@/components/project-card";
 import { Reveal } from "@/components/reveal";
 import type { PublicProject } from "@/lib/data";
@@ -50,11 +50,12 @@ function matchesQuery(project: PublicProject, query: string): boolean {
 export function ProjectsSearchList({ projects }: { projects: PublicProject[] }) {
   const [activeTab, setActiveTab] = useState<FilterTab>("todos");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
   const filtered = useMemo(() => {
-    const q = search.trim();
+    const q = deferredSearch.trim();
     return projects.filter((project) => matchesTab(project, activeTab) && matchesQuery(project, q));
-  }, [projects, activeTab, search]);
+  }, [projects, activeTab, deferredSearch]);
 
   return (
     <div className="mt-12 space-y-8">

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { analyticsEvents } from "@/db/schema";
@@ -58,18 +58,43 @@ function clientIp(request: NextRequest): string {
   return forwarded.split(",")[0]?.trim().slice(0, 100) || "unknown";
 }
 
+function hasOptOutHeader(headers: Headers): boolean {
+  return headers.get("dnt") === "1" || headers.get("sec-gpc") === "1";
+}
+
+function isLocalBlocked(hostname: string): boolean {
+  return isLocalHostname(hostname) && process.env.ANALYTICS_ALLOW_LOCALHOST !== "true";
+}
+
+function hasDatabaseUrl(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
+}
+
+function isBotRequest(headers: Headers): boolean {
+  return isBotUserAgent(headers.get("user-agent") ?? "");
+}
+
+function isSilentSkip(request: NextRequest): boolean {
+  if (!hasDatabaseUrl() || hasOptOutHeader(request.headers)) return true;
+  return isLocalBlocked(request.nextUrl.hostname) || isBotRequest(request.headers);
+}
+
+async function hasActiveAdminSession(request: NextRequest): Promise<boolean> {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  return Boolean(token && (await verifySessionToken(token)));
+}
+
+async function shouldSilence(request: NextRequest): Promise<boolean> {
+  if (process.env.ANALYTICS_DISABLED === "true") return true;
+  if (isSilentSkip(request)) return true;
+  return hasActiveAdminSession(request);
+}
+
 /** Filtros perimetrales: cualquier respuesta distinta de null detiene la ingesta. */
 async function perimeterRejection(request: NextRequest): Promise<Response | null> {
   if (process.env.ANALYTICS_DISABLED === "true") return empty();
   if (!isSameOrigin(request)) return reject(403);
-  if (!process.env.DATABASE_URL?.trim()) return empty();
-  if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return empty();
-  if (isLocalHostname(request.nextUrl.hostname) && process.env.ANALYTICS_ALLOW_LOCALHOST !== "true")
-    return empty();
-  const ua = request.headers.get("user-agent") ?? "";
-  if (isBotUserAgent(ua)) return empty();
-  const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (token && (await verifySessionToken(token))) return empty();
+  if (await shouldSilence(request)) return empty();
   if (Number(request.headers.get("content-length")) > MAX_PAYLOAD_BYTES) return reject(413);
   return null;
 }
@@ -153,26 +178,37 @@ async function persistEvents(
           ),
         });
     }
-    // Retención acotada: evita crecer indefinidamente en el plan gratuito.
-    await tx.delete(analyticsEvents).where(lt(analyticsEvents.createdAt, now - 180 * 86400000));
+  });
+  // Retención acotada en segundo plano (`after`): no bloquea la respuesta 204.
+  after(async () => {
+    try {
+      await db.delete(analyticsEvents).where(lt(analyticsEvents.createdAt, now - 180 * 86400000));
+    } catch (error) {
+      console.warn(
+        "[analytics] error en purga diferida:",
+        error instanceof Error ? error.name : "error",
+      );
+    }
   });
   return empty();
 }
 
-export async function POST(request: NextRequest) {
-  const rejected = await perimeterRejection(request);
-  if (rejected) return rejected;
-  const parsed = await parsePayload(request);
-  if (!parsed.ok) return parsed.response;
-  const secret = process.env.ANALYTICS_SECRET ?? process.env.AUTH_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") return reject(503);
+function resolveAnalyticsSecret(): string | undefined {
+  return process.env.ANALYTICS_SECRET ?? process.env.AUTH_SECRET;
+}
+
+function missingProductionSecret(secret: string | undefined): boolean {
+  return !secret && process.env.NODE_ENV === "production";
+}
+
+async function safePersistEvents(
+  data: z.infer<typeof payloadSchema>,
+  request: NextRequest,
+  secret: string | undefined,
+): Promise<Response> {
   try {
-    return await persistEvents(
-      parsed.data,
-      request,
-      secret,
-      request.headers.get("user-agent") ?? "",
-    );
+    const ua = request.headers.get("user-agent") ?? "";
+    return await persistEvents(data, request, secret, ua);
   } catch (error) {
     console.error(
       "[analytics] no se pudieron registrar eventos",
@@ -180,4 +216,14 @@ export async function POST(request: NextRequest) {
     );
     return reject(503);
   }
+}
+
+export async function POST(request: NextRequest) {
+  const rejected = await perimeterRejection(request);
+  if (rejected) return rejected;
+  const parsed = await parsePayload(request);
+  if (!parsed.ok) return parsed.response;
+  const secret = resolveAnalyticsSecret();
+  if (missingProductionSecret(secret)) return reject(503);
+  return safePersistEvents(parsed.data, request, secret);
 }

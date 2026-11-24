@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { useCart } from "@/components/cart/cart-provider";
+import { useCartActions } from "@/components/cart/cart-provider";
 
 export function ClearCartOnSuccess() {
-  const { clear } = useCart();
+  const { clear } = useCartActions();
   useEffect(() => clear(), [clear]);
   return null;
 }

@@ -23,6 +23,7 @@ import {
   specialities,
   stats,
 } from "@/lib/content";
+import { COMPLEMENTARY_ACTIVITIES } from "@/lib/cv-complementary";
 
 export type CorpusChunk = {
   kind: string;
@@ -50,8 +51,8 @@ function makeAdd(chunks: CorpusChunk[]) {
 
 /**
  * Contenido editorial estático que NO vive en la BD: especialidades, CV,
- * fundamentos de ingeniería y FONDECYT. Lo reutilizan buildCorpus y el
- * corpus desde BD (--from-db).
+ * actividades complementarias, fundamentos de ingeniería y FONDECYT. Lo
+ * reutilizan buildCorpus y el corpus desde BD (--from-db).
  */
 export function editorialChunks(): CorpusChunk[] {
   const chunks: CorpusChunk[] = [];
@@ -66,8 +67,16 @@ export function editorialChunks(): CorpusChunk[] {
     "cv",
     "/cv",
     "CV descargable",
-    "El CV completo se descarga desde /cv (PDF: cv-pablo-garrido.pdf) e incluye experiencia, proyectos, educación, habilidades, certificaciones e idiomas.",
+    "El CV completo se consulta en /cv (PDF: cv-pablo-garrido.pdf) e incluye experiencia, proyectos, educación, habilidades, certificaciones, idiomas y actividades académicas y complementarias.",
   );
+  for (const item of COMPLEMENTARY_ACTIVITIES) {
+    add(
+      "complementaria",
+      "/cv#complementarias",
+      item.role,
+      `${item.period} · ${item.organization} (${item.scopeMetric}). Funciones: ${item.functions.join(" ")} Logros: ${item.achievements.join(" ")} Habilidades técnicas: ${item.technicalSkills.join(", ")}. Habilidades blandas: ${item.softSkills.join(", ")}.`,
+    );
+  }
   add(
     "fundamentos",
     "/laboratorio",
@@ -96,10 +105,22 @@ export function editorialChunks(): CorpusChunk[] {
     "fondecyt",
     "/proyectos",
     "FONDECYT N.º 11220582",
-    "FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones conectados en serie, variando vortex finder y apex, con mallado, condiciones de borde y análisis paramétrico para remoción de caolinita ultrafina.",
+    "FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones conectados en serie, variando vortex finder y apex, con mallado ASME V&V y GCI (hasta 864.000 celdas, error de balance < 0.1 %) y validación en bancada hidráulica de circuito cerrado (error ≤ 15 %) para remoción de caolinita ultrafina.",
   );
 
   return chunks;
+}
+
+function addCatalogChunks(add: ReturnType<typeof makeAdd>) {
+  for (const course of seedCourses.filter((c) => c.status === "published"))
+    add("curso", `/cursos/${course.slug}`, `Curso: ${course.title}`, course.summary);
+  for (const item of seedTemplates.filter((t) => t.status === "published"))
+    add(
+      "plantilla",
+      "/cursos",
+      `Plantilla: ${item.title}`,
+      `${item.descriptionMd} Disponible en /cursos.`,
+    );
 }
 
 export function buildCorpus(): CorpusChunk[] {
@@ -166,16 +187,7 @@ export function buildCorpus(): CorpusChunk[] {
     `${contact.text} Correo: ${site.email}. Disponibilidad: ${site.availability}. Mejor canal: correo directo.`,
   );
 
-  for (const course of seedCourses.filter((c) => c.status === "published"))
-    add("curso", `/cursos/${course.slug}`, `Curso: ${course.title}`, course.summary);
-  for (const item of seedTemplates.filter((t) => t.status === "published"))
-    add(
-      "plantilla",
-      "/cursos",
-      `Plantilla: ${item.title}`,
-      `${item.descriptionMd} Disponible en /cursos.`,
-    );
-
+  addCatalogChunks(add);
   chunks.push(...editorialChunks());
 
   return chunks;

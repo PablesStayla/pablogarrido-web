@@ -1,6 +1,8 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { isBotUserAgent } from "@/lib/analytics/detect";
 import { feedbackContext, feedbackSchema } from "@/lib/assistant/feedback";
+import { recordAssistantEvent } from "@/lib/assistant/telemetry";
+import { isUnconfiguredDatabaseError } from "@/lib/fallback-content";
 import { clientIp, consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request-origin";
 
@@ -20,6 +22,14 @@ function perimeter(request: NextRequest): Response | null {
   return null;
 }
 
+function logRateLimitFailure(error: unknown): void {
+  if (isUnconfiguredDatabaseError(error)) return;
+  console.error(
+    "[assistant-feedback] rate-limit no disponible",
+    error instanceof Error ? error.name : "error",
+  );
+}
+
 async function rateLimited(headers: Headers): Promise<Response | null> {
   try {
     const allowed = await consumeRateLimit(
@@ -29,10 +39,7 @@ async function rateLimited(headers: Headers): Promise<Response | null> {
     );
     return allowed ? null : json(429, { error: "rate_limited" });
   } catch (error) {
-    console.error(
-      "[assistant-feedback] rate-limit no disponible",
-      error instanceof Error ? error.name : "error",
-    );
+    logRateLimitFailure(error);
     return null;
   }
 }
@@ -51,32 +58,57 @@ async function reportFeedback(feedback: ReturnType<typeof feedbackSchema.parse>)
   console.info(JSON.stringify({ level: "info", msg: "assistant feedback", ...context }));
 }
 
-export async function POST(request: NextRequest) {
-  const perimeterResponse = perimeter(request);
-  if (perimeterResponse) return perimeterResponse;
-  const limitResponse = await rateLimited(request.headers);
-  if (limitResponse) return limitResponse;
+function scheduleFeedbackMetric(rating: "up" | "down", page?: string | null): void {
+  const task = () => recordAssistantEvent("assistant_feedback", rating, page);
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
 
+async function parseFeedbackBody(
+  request: NextRequest,
+): Promise<{ data?: ReturnType<typeof feedbackSchema.parse>; error?: Response }> {
   const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_PAYLOAD_BYTES)
-    return json(413, { error: "too_large" });
+  if (new TextEncoder().encode(raw).byteLength > MAX_PAYLOAD_BYTES) {
+    return { error: json(413, { error: "too_large" }) };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return json(400, { error: "invalid_json" });
+    return { error: json(400, { error: "invalid_json" }) };
   }
   const result = feedbackSchema.safeParse(parsed);
-  if (!result.success) return json(400, { error: "invalid_payload" });
+  return result.success
+    ? { data: result.data }
+    : { error: json(400, { error: "invalid_payload" }) };
+}
 
+async function guardFeedback(request: NextRequest): Promise<Response | null> {
+  return perimeter(request) ?? (await rateLimited(request.headers));
+}
+
+async function safeReportFeedback(
+  feedback: ReturnType<typeof feedbackSchema.parse>,
+): Promise<void> {
   try {
-    await reportFeedback(result.data);
+    await reportFeedback(feedback);
   } catch (error) {
-    // El feedback es telemetría: nunca rompe la experiencia.
     console.error(
       "[assistant-feedback] no se pudo reportar",
       error instanceof Error ? error.name : "error",
     );
   }
+}
+
+export async function POST(request: NextRequest) {
+  const blocked = await guardFeedback(request);
+  if (blocked) return blocked;
+  const { data, error } = await parseFeedbackBody(request);
+  if (error || !data) return error ?? json(400, { error: "invalid_payload" });
+  scheduleFeedbackMetric(data.rating, data.page);
+  await safeReportFeedback(data);
   return json(200, { ok: true });
 }

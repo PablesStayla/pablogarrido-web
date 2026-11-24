@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AddToCart } from "@/components/cart/add-to-cart";
+import { AddToCartCompactButton } from "@/components/cart/add-to-cart";
 import type { CourseRow } from "@/lib/data";
 
 type CourseCardProps = {
@@ -38,8 +38,7 @@ export function CourseCard({ course }: CourseCardProps) {
         >
           Ver ficha &rarr;
         </Link>
-        <AddToCart
-          compact
+        <AddToCartCompactButton
           item={{
             type: "course",
             id: course.id,

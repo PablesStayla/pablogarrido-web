@@ -24,6 +24,21 @@ describe("adminBreadcrumbs", () => {
     ]);
   });
 
+  it("resuelve migas de las secciones nuevas Auditoría SEO y Centro del sistema", () => {
+    expect(adminBreadcrumbs("/admin/seo")).toEqual([
+      { label: "Panel", href: "/admin" },
+      { label: "Auditoría SEO", href: "/admin/seo" },
+    ]);
+    expect(adminBreadcrumbs("/admin/sistema")).toEqual([
+      { label: "Panel", href: "/admin" },
+      { label: "Centro del sistema", href: "/admin/sistema" },
+    ]);
+    expect(adminBreadcrumbs("/admin/estado")).toEqual([
+      { label: "Panel", href: "/admin" },
+      { label: "Estado del servicio", href: "/admin/estado" },
+    ]);
+  });
+
   it("no deja migas vacías fuera de /admin", () => {
     const crumbs = adminBreadcrumbs("/preview");
     expect(crumbs).toEqual([

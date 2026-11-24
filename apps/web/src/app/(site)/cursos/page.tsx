@@ -1,28 +1,51 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { CourseCard } from "@/components/course-card";
+import { JsonLd } from "@/components/json-ld";
 import { TemplateCard } from "@/components/template-card";
 import { getPublishedCourses, getPublishedTemplates } from "@/lib/data";
-import { pageOpenGraph } from "@/lib/site";
+import { buildCollectionJsonLd } from "@/lib/seo/structured-data";
+import { buildPageMetadata } from "@/lib/site";
 
 // Cambios del CMS se reflejan entre despliegues sin depender de la caché ISR
 // de una aplicación distinta. Optimizar con invalidación firmada en una etapa posterior.
 export const revalidate = 0;
 
 const description =
-  "Cursos y plantillas de metalurgia y procesamiento de minerales: flotación, cinética, operación de plantas y herramientas de cálculo.";
+  "Cursos y plantillas de metalurgia y procesamiento de minerales: flotación, cinética, operación de plantas y herramientas de cálculo técnico.";
 
-export const metadata: Metadata = {
-  title: "Cursos",
-  alternates: { canonical: "/cursos" },
+export const metadata: Metadata = buildPageMetadata({
+  path: "/cursos",
+  title: "Cursos y Plantillas",
   description,
-  openGraph: pageOpenGraph("/cursos", "Cursos", description),
-};
+});
 
 export default async function CursosPage() {
-  const [courses, templates] = await Promise.all([getPublishedCourses(), getPublishedTemplates()]);
+  const [courses, templates, reqHeaders] = await Promise.all([
+    getPublishedCourses(),
+    getPublishedTemplates(),
+    headers(),
+  ]);
+  const nonce = reqHeaders.get("x-nonce") ?? undefined;
+  const jsonLd = buildCollectionJsonLd(
+    {
+      path: "/cursos",
+      name: "Cursos y Plantillas de Metalurgia — Pablo Garrido",
+      description,
+      items: courses.map((course) => ({
+        name: course.title,
+        path: `/cursos/${course.slug}`,
+      })),
+    },
+    [
+      { name: "Inicio", path: "/" },
+      { name: "Cursos", path: "/cursos" },
+    ],
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-20 md:py-28">
+      <JsonLd data={jsonLd} nonce={nonce} />
       <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">Catálogo</p>
       <h1 className="mt-4 font-serif text-4xl tracking-tight md:text-6xl">
         Cursos<span className="text-accent">.</span>

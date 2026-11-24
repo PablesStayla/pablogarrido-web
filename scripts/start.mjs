@@ -30,7 +30,7 @@ if (!nextBin) {
 const result = spawnSync(process.execPath, [nextBin, "start", "-H", "0.0.0.0", "-p", "3000"], {
   cwd: webDir,
   stdio: "inherit",
-  env: { ...process.env },
+  env: { ...process.env, NODE_ENV: "production" },
 });
 
 process.exit(result.status ?? 0);

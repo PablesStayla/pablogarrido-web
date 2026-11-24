@@ -15,6 +15,25 @@ export const metadata: Metadata = {
   },
 };
 
+function resolveAboutCopy(settings: Awaited<ReturnType<typeof getSettings>>) {
+  // Actualizar solo el texto semilla: los cambios propios hechos desde Ajustes conservan prioridad.
+  const isSeedAbout = [previousAboutSeed, seededAbout].some(
+    (seed) =>
+      settings.aboutHeading === seed.heading &&
+      settings.aboutParagraphs.length === seed.paragraphs.length &&
+      settings.aboutParagraphs.every((paragraph, index) => paragraph === seed.paragraphs[index]),
+  );
+  const customParagraphs =
+    settings.aboutParagraphs.length > 0 ? settings.aboutParagraphs : es.about.paragraphs;
+  return {
+    eyebrow: es.about.eyebrow,
+    anchor: es.about.anchor,
+    cta: es.about.cta,
+    heading: isSeedAbout ? es.about.heading : settings.aboutHeading || es.about.heading,
+    paragraphs: isSeedAbout ? es.about.paragraphs : customParagraphs,
+  };
+}
+
 export default async function HomePage() {
   const [settings, projects, experience] = await Promise.all([
     getSettings(),
@@ -23,25 +42,7 @@ export default async function HomePage() {
   ]);
 
   const role = settings.title ? `${settings.title} · Universidad de Concepción` : es.hero.role;
-
-  // Actualizar solo el texto semilla: los cambios propios hechos desde Ajustes conservan prioridad.
-  const isSeedAbout = [previousAboutSeed, seededAbout].some(
-    (seed) =>
-      settings.aboutHeading === seed.heading &&
-      settings.aboutParagraphs.length === seed.paragraphs.length &&
-      settings.aboutParagraphs.every((paragraph, index) => paragraph === seed.paragraphs[index]),
-  );
-  const about = {
-    eyebrow: es.about.eyebrow,
-    anchor: es.about.anchor,
-    cta: es.about.cta,
-    heading: isSeedAbout ? es.about.heading : settings.aboutHeading || es.about.heading,
-    paragraphs: isSeedAbout
-      ? es.about.paragraphs
-      : settings.aboutParagraphs.length > 0
-        ? settings.aboutParagraphs
-        : es.about.paragraphs,
-  };
+  const about = resolveAboutCopy(settings);
 
   const featured = projects
     .filter((project) => project.featured)

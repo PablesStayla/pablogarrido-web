@@ -1,7 +1,8 @@
 import { AnalyticsTracker } from "@/components/analytics-tracker";
-import { AssistantChat } from "@/components/assistant-chat";
+import { AssistantChatLauncher } from "@/components/assistant-chat-launcher";
 import { CartProvider } from "@/components/cart/cart-provider";
-import { CommandPalette, type PaletteItem } from "@/components/command-palette";
+import { CommandPaletteLoader } from "@/components/command-palette-loader";
+import type { PaletteItem } from "@/components/command-palette-trigger";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SmoothHashScroll } from "@/components/smooth-hash-scroll";
@@ -36,13 +37,13 @@ export default async function SiteLayout({
     <CartProvider>
       <SmoothHashScroll />
       <SiteHeader name={settings.name} />
-      <CommandPalette items={paletteItems} />
+      <CommandPaletteLoader items={paletteItems} />
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
       <main id="contenido">{children}</main>
       <SiteFooter settings={settings} />
-      <AssistantChat email={settings.email} />
+      <AssistantChatLauncher email={settings.email} />
       <AnalyticsTracker
         allowLocal={process.env.ANALYTICS_ALLOW_LOCALHOST === "true"}
         disabled={process.env.ANALYTICS_DISABLED === "true"}

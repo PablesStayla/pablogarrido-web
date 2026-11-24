@@ -33,12 +33,29 @@ vi.mock("@/lib/audit", () => ({ audit: auditMock }));
 vi.mock("@/db", () => ({
   getDb: getDbMock.mockImplementation(async () => ({
     select: () => ({ from: () => ({ where: () => ({ limit: selectLimitMock }) }) }),
-    update: () => ({ set: () => ({ where: updateWhereMock }) }),
-    delete: () => ({ where: deleteWhereMock }),
+    update: () => ({
+      set: () => ({
+        where: (...a: unknown[]) => {
+          updateWhereMock(...a);
+          return { returning: async () => [{ id: 1 }, { id: 2 }] };
+        },
+      }),
+    }),
+    delete: () => ({
+      where: (...a: unknown[]) => {
+        deleteWhereMock(...a);
+        return { returning: async () => [{ id: 3 }] };
+      },
+    }),
   })),
 }));
 
-import { deleteMessage, toggleMessageRead } from "./messages";
+import {
+  deleteMessage,
+  deleteReadMessages,
+  markAllMessagesRead,
+  toggleMessageRead,
+} from "./messages";
 
 function formWithId(id?: string): FormData {
   const form = new FormData();
@@ -49,8 +66,6 @@ function formWithId(id?: string): FormData {
 beforeEach(() => {
   vi.clearAllMocks();
   selectLimitMock.mockResolvedValue([{ id: 7, read: false }]);
-  updateWhereMock.mockResolvedValue(undefined);
-  deleteWhereMock.mockResolvedValue(undefined);
 });
 
 describe("acciones de mensajes del panel", () => {
@@ -90,5 +105,19 @@ describe("acciones de mensajes del panel", () => {
     expect(auditMock).toHaveBeenCalledTimes(1);
     expect(revalidatePathMock).toHaveBeenCalledWith("/admin");
     expect(revalidatePathMock).toHaveBeenCalledWith("/admin/mensajes");
+  });
+
+  it("markAllMessagesRead marca todos como leídos y audita", async () => {
+    await expect(markAllMessagesRead()).rejects.toThrow("REDIRECT:/admin/mensajes?markedRead=1");
+    expect(auditMock).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "message.mark_all_read", after: { count: 2 } }),
+    );
+  });
+
+  it("deleteReadMessages elimina los leídos y audita", async () => {
+    await expect(deleteReadMessages()).rejects.toThrow("REDIRECT:/admin/mensajes?deleted=1");
+    expect(auditMock).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "message.delete_read", after: { count: 1 } }),
+    );
   });
 });

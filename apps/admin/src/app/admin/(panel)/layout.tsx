@@ -8,10 +8,12 @@ export default async function AdminPanelLayout({
   children: React.ReactNode;
 }>) {
   const session = await requireAdminPage();
-  const unread = await adminUnreadMessageCount();
   // Badge "Mejora IA": si la tabla ai_suggestions aún no existe (migración
   // 0005 pendiente de aplicar), el panel sigue funcionando sin badge.
-  const pendingSuggestions = await adminPendingSuggestionCount().catch(() => 0);
+  const [unread, pendingSuggestions] = await Promise.all([
+    adminUnreadMessageCount(),
+    adminPendingSuggestionCount().catch(() => 0),
+  ]);
 
   return (
     <AdminShell email={session.email} unread={unread} pendingSuggestions={pendingSuggestions}>

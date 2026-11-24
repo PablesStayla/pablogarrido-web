@@ -3,9 +3,10 @@
  *
  * SIN `dangerouslySetInnerHTML`: todo son nodos React construidos desde
  * tokens propios. Soporta **negrita**, *cursiva*, `código`, [etiqueta](url)
- * (sólo http/https), listas (`-`, `N.`), bloques de código con ``` y líneas
- * `#` como título. No anida énfasis dentro de énfasis (documentado).
+ * (sólo http/https o rutas internas relativas seguras `/...`), listas (`-`, `N.`),
+ * bloques de código con ``` y líneas `#` como título. No anida énfasis dentro de énfasis.
  */
+import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
 export type InlineToken =
@@ -16,17 +17,39 @@ export type InlineToken =
   | { kind: "link"; text: string; href: string };
 
 const MASTER = /(\[[^\]\n]+\]\([^)\n]+\)|`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+const SAFE_EXTERNAL = /^https?:\/\//i;
+const SAFE_INTERNAL = /^\/(?!\/)[A-Za-z0-9\-._~/%#?&+=]*$/;
+
+/** Valida rutas internas del sitio (rechaza protocol-relative `//` y esquemas). */
+export function isSafeInternalPath(href: string): boolean {
+  return SAFE_INTERNAL.test(href);
+}
+
+function isSafeHref(href: string): boolean {
+  return SAFE_EXTERNAL.test(href) || isSafeInternalPath(href);
+}
+
+function parseLinkToken(part: string): InlineToken {
+  const match = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+  if (match && isSafeHref(match[2])) {
+    return { kind: "link", text: match[1], href: match[2] };
+  }
+  return { kind: "text", text: part };
+}
+
+function parseBoldToken(part: string): InlineToken {
+  const inner = part.slice(2, -2);
+  if (inner.startsWith("[")) {
+    const link = parseLinkToken(inner);
+    if (link.kind === "link") return link;
+  }
+  return { kind: "bold", text: inner };
+}
 
 function tokenFor(part: string): InlineToken {
-  if (part.startsWith("[")) {
-    const match = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
-    if (match && /^https?:\/\//i.test(match[2])) {
-      return { kind: "link", text: match[1], href: match[2] };
-    }
-    return { kind: "text", text: part };
-  }
+  if (part.startsWith("[")) return parseLinkToken(part);
   if (part.startsWith("`")) return { kind: "code", text: part.slice(1, -1) };
-  if (part.startsWith("**")) return { kind: "bold", text: part.slice(2, -2) };
+  if (part.startsWith("**")) return parseBoldToken(part);
   if (part.startsWith("*")) return { kind: "italic", text: part.slice(1, -1) };
   return { kind: "text", text: part };
 }
@@ -122,6 +145,62 @@ export function splitBlocks(source: string): Block[] {
   return blocks;
 }
 
+const LINK_CLASS = "text-accent underline underline-offset-2 transition-opacity hover:opacity-70";
+
+function renderLink(key: string, text: string, href: string): ReactNode {
+  if (isSafeInternalPath(href)) {
+    if (href.toLowerCase().endsWith(".pdf")) {
+      return (
+        <a key={key} href={href} download className={LINK_CLASS}>
+          {text}
+        </a>
+      );
+    }
+    return (
+      <Link key={key} href={href} className={LINK_CLASS}>
+        {text}
+      </Link>
+    );
+  }
+  return (
+    <a
+      key={key}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className={LINK_CLASS}
+    >
+      {text}
+    </a>
+  );
+}
+
+function renderInlineToken(key: string, token: InlineToken): ReactNode {
+  switch (token.kind) {
+    case "bold":
+      return (
+        <strong key={key} className="font-semibold text-ink">
+          {token.text}
+        </strong>
+      );
+    case "italic":
+      return <em key={key}>{token.text}</em>;
+    case "code":
+      return (
+        <code
+          key={key}
+          className="rounded border border-line bg-bg px-1 py-0.5 font-mono text-[11px] text-ink"
+        >
+          {token.text}
+        </code>
+      );
+    case "link":
+      return renderLink(key, token.text, token.href);
+    default:
+      return <Fragment key={key}>{token.text}</Fragment>;
+  }
+}
+
 const inline = (text: string): ReactNode[] => {
   // El documento del asistente es efímero; las claves se derivan del contenido.
   const seen = new Map<string, number>();
@@ -130,39 +209,7 @@ const inline = (text: string): ReactNode[] => {
     const count = (seen.get(base) ?? 0) + 1;
     seen.set(base, count);
     const key = count === 1 ? base : `${base}#${count}`;
-    switch (token.kind) {
-      case "bold":
-        return (
-          <strong key={key} className="font-semibold text-ink">
-            {token.text}
-          </strong>
-        );
-      case "italic":
-        return <em key={key}>{token.text}</em>;
-      case "code":
-        return (
-          <code
-            key={key}
-            className="rounded border border-line bg-bg px-1 py-0.5 font-mono text-[11px] text-ink"
-          >
-            {token.text}
-          </code>
-        );
-      case "link":
-        return (
-          <a
-            key={key}
-            href={token.href}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="text-accent underline underline-offset-2 transition-opacity hover:opacity-70"
-          >
-            {token.text}
-          </a>
-        );
-      default:
-        return <Fragment key={key}>{token.text}</Fragment>;
-    }
+    return renderInlineToken(key, token);
   });
 };
 

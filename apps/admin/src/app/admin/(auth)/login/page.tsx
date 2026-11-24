@@ -26,23 +26,28 @@ async function sesionVigente(session: SessionPayload): Promise<boolean> {
   }
 }
 
+async function hasActiveSession(): Promise<boolean> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return false;
+  const session = await verifySessionToken(token);
+  return session ? sesionVigente(session) : false;
+}
+
+function safeAdminTarget(from?: string): string {
+  return typeof from === "string" && from.startsWith("/admin") ? from : "/admin";
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ from?: string }>;
 }) {
-  const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  const session = token ? await verifySessionToken(token) : null;
-
-  if (session && (await sesionVigente(session))) {
-    redirect("/admin");
-  }
+  if (await hasActiveSession()) redirect("/admin");
 
   const { from } = await searchParams;
-  const target = typeof from === "string" && from.startsWith("/admin") ? from : "/admin";
   // La variable solo existe en el servidor (admin); nunca se expone al cliente.
   const mfaEnabled = Boolean(process.env.ADMIN_TOTP_SECRET);
 
-  return <LoginForm from={target} mfaEnabled={mfaEnabled} />;
+  return <LoginForm from={safeAdminTarget(from)} mfaEnabled={mfaEnabled} />;
 }

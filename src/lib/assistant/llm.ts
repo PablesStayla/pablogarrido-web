@@ -20,41 +20,53 @@ export function llmConfigured(): boolean {
   return Boolean(process.env.LLM_API_KEY);
 }
 
+function buildChatBody(
+  question: string,
+  history: ChatTurn[],
+  systemBrief: string,
+  stream: boolean,
+): { url: string; body: string } {
+  const base = (process.env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
+  const model = process.env.LLM_MODEL || DEFAULT_MODEL;
+  // Gemini 3 razona antes de responder; "low" baja a ~2 s y conserva la calidad.
+  const reasoningEffort = base.includes("generativelanguage.googleapis.com")
+    ? { reasoning_effort: "low" }
+    : {};
+  return {
+    url: `${base}/chat/completions`,
+    body: JSON.stringify({
+      model,
+      temperature: 0.3,
+      max_tokens: MAX_TOKENS,
+      ...(stream ? { stream: true } : {}),
+      ...reasoningEffort,
+      messages: [
+        { role: "system", content: systemBrief },
+        ...history
+          .slice(-6)
+          .map((turn) => ({ role: turn.role, content: turn.content.slice(0, 600) })),
+        { role: "user", content: question },
+      ],
+    }),
+  };
+}
+
 export async function llmAnswer(
   question: string,
   history: ChatTurn[],
   systemBrief: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
-  const base = (process.env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
-  const model = process.env.LLM_MODEL || DEFAULT_MODEL;
-  // Gemini 3 razona antes de responder; con el brief completo el nivel por
-  // defecto tarda ~20 s y agota el timeout (fallback a recuperación local).
-  // "low" baja a ~2 s y conserva la calidad para respuestas breves.
-  const reasoningEffort = base.includes("generativelanguage.googleapis.com")
-    ? { reasoning_effort: "low" }
-    : {};
+  const { url, body } = buildChatBody(question, history, systemBrief, false);
   try {
-    const response = await fetchImpl(`${base}/chat/completions`, {
+    const response = await fetchImpl(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${process.env.LLM_API_KEY}`,
       },
       signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: MAX_TOKENS,
-        ...reasoningEffort,
-        messages: [
-          { role: "system", content: systemBrief },
-          ...history
-            .slice(-6)
-            .map((turn) => ({ role: turn.role, content: turn.content.slice(0, 600) })),
-          { role: "user", content: question },
-        ],
-      }),
+      body,
     });
     if (!response.ok) return null;
     const data: unknown = await response.json();
@@ -63,5 +75,99 @@ export async function llmAnswer(
     return typeof text === "string" && text.trim() ? text.trim() : null;
   } catch {
     return null;
+  }
+}
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function extractDeltaContent(payload: string): string | null {
+  try {
+    const parsed = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: unknown } }> };
+    const firstChoice = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
+    return nonEmptyString(firstChoice?.delta?.content);
+  } catch {
+    return null;
+  }
+}
+
+/** Extrae el delta de texto de una línea SSE `data: {...}` OpenAI-compatible. */
+export function parseSseDelta(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return null;
+  const payload = trimmed.slice(5).trim();
+  if (!payload || payload === "[DONE]") return null;
+  return extractDeltaContent(payload);
+}
+
+function buildStreamSignal(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(25000);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+function streamHeaders(): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${process.env.LLM_API_KEY}`,
+  };
+}
+
+async function openStreamReader(
+  url: string,
+  body: string,
+  fetchImpl: typeof fetch,
+  signal?: AbortSignal,
+): Promise<ReadableStreamDefaultReader<Uint8Array> | null> {
+  try {
+    const response = await fetchImpl(url, {
+      method: "POST",
+      headers: streamHeaders(),
+      signal: buildStreamSignal(signal),
+      body,
+    });
+    return response.ok ? (response.body?.getReader() ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+function splitDeltas(buffer: string): { deltas: string[]; rest: string } {
+  const lines = buffer.split("\n");
+  const rest = lines.pop() ?? "";
+  const deltas: string[] = [];
+  for (const line of lines) {
+    const delta = parseSseDelta(line);
+    if (delta) deltas.push(delta);
+  }
+  return { deltas, rest };
+}
+
+/**
+ * Streaming SSE del proveedor OpenAI-compatible.
+ * Si falla antes de emitir tokens, finaliza vacío para que el caller degrade a recuperación local.
+ */
+export async function* llmAnswerStream(
+  question: string,
+  history: ChatTurn[],
+  systemBrief: string,
+  options?: { signal?: AbortSignal; fetchImpl?: typeof fetch },
+): AsyncGenerator<string> {
+  const { url, body } = buildChatBody(question, history, systemBrief, true);
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const reader = await openStreamReader(url, body, fetchImpl, options?.signal);
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      const { deltas, rest } = splitDeltas(buffer + decoder.decode(next.value, { stream: true }));
+      buffer = rest;
+      for (const delta of deltas) yield delta;
+    }
+  } catch {
+    // Corte de red o aborto del cliente: se cierra el stream con lo ya emitido.
+  } finally {
+    reader.releaseLock();
   }
 }

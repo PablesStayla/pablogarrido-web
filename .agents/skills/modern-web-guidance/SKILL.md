@@ -30,12 +30,14 @@ Must use this skill:
 
 ## Usage Instructions
 
+> **Local guides included (recommended in this repo):** All guides are already mirrored locally under `.agents/skills/modern-web-guidance/guides/` (`accessibility/`, `css/`, `css-layout/`, `forms/`, `html/`, `passkeys/`, `performance/`, `privacy/`, `security/`, `user-experience/`). Prefer reading those local Markdown files directly instead of invoking `npx` when working offline or inside `pnpm`-only environments.
+
 ### Step 1. Search Use Cases
 
-Search with an action-oriented query summarizing what you want to achieve using the `search` command. Run `modern-web-guidance` directly with `npx`.
+Search with an action-oriented query summarizing what you want to achieve using the `search` command. Run `modern-web-guidance` directly with `pnpm dlx` (or `npx` outside this repo).
 
 ```sh
-npx -y modern-web-guidance@latest search "<query>" --skill-version 2026_05_16-c5e7870
+pnpm dlx modern-web-guidance@latest search "<query>" --skill-version 2026_05_16-c5e7870
 ```
 
 **Example Output**:

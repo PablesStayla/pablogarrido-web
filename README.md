@@ -88,8 +88,10 @@ pnpm audit --prod --audit-level=high
 | `/admin/cursos` | Página |
 | `/admin/cursos/[id]` | Página |
 | `/admin/educacion` | Página |
+| `/admin/estado` | Página |
 | `/admin/experiencia` | Página |
 | `/admin/exportar` | API |
+| `/admin/exportar/csv` | API |
 | `/admin/habilidades` | Página |
 | `/admin/historial` | Página |
 | `/admin/login` | Página |
@@ -97,6 +99,8 @@ pnpm audit --prod --audit-level=high
 | `/admin/papelera` | Página |
 | `/admin/plantillas` | Página |
 | `/admin/proyectos` | Página |
+| `/admin/seo` | Página |
+| `/admin/sistema` | Página |
 | `/admin/sugerencias` | Página |
 | `/admin/ventas` | Página |
 | `/api/analytics` | API |
@@ -115,6 +119,7 @@ pnpm audit --prod --audit-level=high
 | `/cv` | Página |
 | `/en` | Página |
 | `/llms.txt` | API |
+| `/monitoring` | API |
 | `/privacidad` | Página |
 | `/proyectos` | Página |
 | `/proyectos/[slug]` | Página |

@@ -41,17 +41,23 @@ export type SuggestConfig = { apiKey: string; baseUrl: string; model: string };
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 const DEFAULT_MODEL = "gemini-3.5-flash";
 
-/** Resolución del proveedor para el asistente editorial (Independiente de LLM_*). */
+function firstNonEmpty(values: readonly (string | undefined)[], fallback = ""): string {
+  for (const raw of values) {
+    const trimmed = raw ? raw.trim() : "";
+    if (trimmed) return trimmed;
+  }
+  return fallback;
+}
+
+/** Resolución del proveedor para el asistente editorial (independiente de LLM_*). */
 export function suggestConfig(): SuggestConfig | null {
-  const apiKey = process.env.AI_SUGGEST_API_KEY?.trim() || process.env.LLM_API_KEY?.trim();
+  const apiKey = firstNonEmpty([process.env.AI_SUGGEST_API_KEY, process.env.LLM_API_KEY]);
   if (!apiKey) return null;
-  const baseUrl = (
-    process.env.AI_SUGGEST_BASE_URL?.trim() ||
-    process.env.LLM_BASE_URL?.trim() ||
-    DEFAULT_BASE_URL
+  const baseUrl = firstNonEmpty(
+    [process.env.AI_SUGGEST_BASE_URL, process.env.LLM_BASE_URL],
+    DEFAULT_BASE_URL,
   ).replace(/\/+$/, "");
-  const model =
-    process.env.AI_SUGGEST_MODEL?.trim() || process.env.LLM_MODEL?.trim() || DEFAULT_MODEL;
+  const model = firstNonEmpty([process.env.AI_SUGGEST_MODEL, process.env.LLM_MODEL], DEFAULT_MODEL);
   return { apiKey, baseUrl, model };
 }
 
@@ -72,7 +78,8 @@ export function snapshotKey(target: string, targetId: number, field: string): st
 }
 
 export function isAllowedField(target: string, field: string): boolean {
-  return ALLOWED_TARGETS[target]?.includes(field) ?? false;
+  const fields = ALLOWED_TARGETS[target];
+  return fields ? fields.includes(field) : false;
 }
 
 export function truncateForSnapshot(value: string, max = MAX_SNAPSHOT_VALUE): string {
@@ -112,9 +119,8 @@ export type ParsedSuggestion = {
 
 /** Zod mínimo propio: evitamos arrastrar dependencias al núcleo puro. */
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  const isObject = value !== null && typeof value === "object";
+  return isObject && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 function asTrimmedString(value: unknown, max: number): string | null {
@@ -124,12 +130,76 @@ function asTrimmedString(value: unknown, max: number): string | null {
   return trimmed;
 }
 
+function isPositiveRowId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
 function asTargetId(value: unknown, target: string): number | null {
   if (target === "settings") return 1;
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 1_000_000) {
+  return isPositiveRowId(value) && value <= 1_000_000 ? value : null;
+}
+
+function extractJsonArray(rawText: string): unknown[] | null {
+  const start = rawText.indexOf("[");
+  const end = rawText.lastIndexOf("]");
+  if (start === -1 || end <= start) return null;
+  try {
+    const parsed: unknown = JSON.parse(rawText.slice(start, end + 1));
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
     return null;
   }
-  return value;
+}
+
+type TargetSpec = { kind: SuggestionKind; target: string; field: string; targetId: number };
+
+function parseAllowedTarget(
+  record: Record<string, unknown>,
+): { target: string; field: string } | null {
+  const target = asTrimmedString(record.target, 40);
+  const field = asTrimmedString(record.field, 60);
+  if (!target || !field) return null;
+  return isAllowedField(target, field) ? { target, field } : null;
+}
+
+function parseTargetSpec(record: Record<string, unknown>): TargetSpec | null {
+  if (!SUGGESTION_KINDS.includes(record.kind as SuggestionKind)) return null;
+  const pair = parseAllowedTarget(record);
+  if (!pair) return null;
+  const targetId = asTargetId(record.targetId, pair.target);
+  if (targetId === null) return null;
+  return { kind: record.kind as SuggestionKind, ...pair, targetId };
+}
+
+type CopySpec = { title: string; rationale: string; suggestedValue: string };
+
+function parseCopySpec(record: Record<string, unknown>): CopySpec | null {
+  const title = asTrimmedString(record.title, 160);
+  const rationale = asTrimmedString(record.rationale, 600);
+  const suggestedValue = asTrimmedString(record.suggestedValue, MAX_VALUE_LENGTH);
+  if (!title || !rationale || !suggestedValue) return null;
+  return { title, rationale, suggestedValue };
+}
+
+function readUnchangedCurrent(
+  byKey: Map<string, string>,
+  spec: TargetSpec,
+  suggestedValue: string,
+): string | null {
+  const currentValue = byKey.get(snapshotKey(spec.target, spec.targetId, spec.field));
+  if (currentValue === undefined) return null;
+  return suggestedValue === currentValue.trim() ? null : currentValue;
+}
+
+/** Valida un ítem crudo del LLM contra el snapshot. null = descartado. */
+function parseOne(item: unknown, byKey: Map<string, string>): ParsedSuggestion | null {
+  const record = asRecord(item);
+  if (!record) return null;
+  const spec = parseTargetSpec(record);
+  const copy = parseCopySpec(record);
+  if (!spec || !copy) return null;
+  const currentValue = readUnchangedCurrent(byKey, spec, copy.suggestedValue);
+  return currentValue === null ? null : { ...spec, ...copy, currentValue };
 }
 
 export type ParseOptions = { max?: number };
@@ -144,78 +214,45 @@ export function parseSuggestions(
   snapshot: ContentSnapshot,
   options: ParseOptions = {},
 ): { suggestions: ParsedSuggestion[]; rejected: number } {
+  const items = extractJsonArray(rawText);
+  if (!items) return { suggestions: [], rejected: 1 };
+
   const max = options.max ?? MAX_SUGGESTIONS;
   const byKey = new Map(
     snapshot.map((entry) => [snapshotKey(entry.target, entry.targetId, entry.field), entry.value]),
   );
+  return collectUniqueSuggestions(items, byKey, max);
+}
 
-  const start = rawText.indexOf("[");
-  const end = rawText.lastIndexOf("]");
-  if (start === -1 || end === -1 || end <= start) return { suggestions: [], rejected: 1 };
+function acceptUniqueSuggestion(
+  item: unknown,
+  byKey: Map<string, string>,
+  seen: Set<string>,
+): ParsedSuggestion | null {
+  const suggestion = parseOne(item, byKey);
+  if (!suggestion) return null;
+  const key = pendingKey(suggestion);
+  if (seen.has(key)) return null;
+  seen.add(key);
+  return suggestion;
+}
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText.slice(start, end + 1));
-  } catch {
-    return { suggestions: [], rejected: 1 };
-  }
-  if (!Array.isArray(parsed)) return { suggestions: [], rejected: 1 };
-
+function collectUniqueSuggestions(
+  items: unknown[],
+  byKey: Map<string, string>,
+  max: number,
+): { suggestions: ParsedSuggestion[]; rejected: number } {
   const suggestions: ParsedSuggestion[] = [];
   const seen = new Set<string>();
   let rejected = 0;
 
-  for (const item of parsed) {
+  for (const item of items) {
     if (suggestions.length >= max) break;
-    const suggestion = parseOne(item, byKey);
-    if (!suggestion) {
-      rejected += 1;
-      continue;
-    }
-    const key = pendingKey(suggestion);
-    if (seen.has(key)) {
-      rejected += 1;
-      continue;
-    }
-    seen.add(key);
-    suggestions.push(suggestion);
+    const accepted = acceptUniqueSuggestion(item, byKey, seen);
+    if (accepted) suggestions.push(accepted);
+    else rejected += 1;
   }
-
   return { suggestions, rejected };
-}
-
-/** Valida un ítem crudo del LLM contra el snapshot. null = descartado. */
-function parseOne(item: unknown, byKey: Map<string, string>): ParsedSuggestion | null {
-  const record = asRecord(item);
-  if (!record) return null;
-
-  const kind = SUGGESTION_KINDS.includes(record.kind as SuggestionKind)
-    ? (record.kind as SuggestionKind)
-    : null;
-  const target = asTrimmedString(record.target, 40);
-  const field = asTrimmedString(record.field, 60);
-  if (!kind || !target || !field || !isAllowedField(target, field)) return null;
-
-  const targetId = asTargetId(record.targetId, target);
-  const title = asTrimmedString(record.title, 160);
-  const rationale = asTrimmedString(record.rationale, 600);
-  const suggestedValue = asTrimmedString(record.suggestedValue, MAX_VALUE_LENGTH);
-  if (targetId === null || !title || !rationale || !suggestedValue) return null;
-
-  const currentValue = byKey.get(snapshotKey(target, targetId, field));
-  if (currentValue === undefined) return null; // objetivo alucinado
-  if (suggestedValue.trim() === currentValue.trim()) return null; // nada nuevo
-
-  return {
-    kind,
-    target,
-    targetId,
-    field,
-    title,
-    rationale,
-    currentValue,
-    suggestedValue: suggestedValue.trim(),
-  };
 }
 
 /** Clave no ambigua para el dedupe contra sugerencias pendientes en BD. */
@@ -230,6 +267,20 @@ export function pendingKey(suggestion: {
 
 export type ChatMessage = { role: "system" | "user"; content: string };
 export type SuggestChatFn = (system: string, user: string) => Promise<string | null>;
+
+function extractFirstChoiceMessage(data: unknown): Record<string, unknown> | null {
+  const root = asRecord(data);
+  if (!root || !Array.isArray(root.choices)) return null;
+  const first = asRecord(root.choices[0]);
+  return first ? asRecord(first.message) : null;
+}
+
+function extractCompletionText(data: unknown): string | null {
+  const message = extractFirstChoiceMessage(data);
+  if (!message || typeof message.content !== "string") return null;
+  const trimmed = message.content.trim();
+  return trimmed || null;
+}
 
 /**
  * Llama al proveedor OpenAI-compatible configurado. Nunca lanza:
@@ -260,10 +311,7 @@ export async function suggestChatComplete(
       } satisfies { messages: ChatMessage[] } & Record<string, unknown>),
     });
     if (!response.ok) return null;
-    const data: unknown = await response.json();
-    const text = (data as { choices?: Array<{ message?: { content?: unknown } }> })?.choices?.[0]
-      ?.message?.content;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+    return extractCompletionText(await response.json());
   } catch {
     return null;
   }

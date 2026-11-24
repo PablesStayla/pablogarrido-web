@@ -3,7 +3,7 @@ import { CartView } from "@/components/cart/cart-view";
 
 export const metadata: Metadata = {
   title: "Carrito",
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 export default function CarritoPage() {

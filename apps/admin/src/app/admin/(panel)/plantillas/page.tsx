@@ -151,6 +151,68 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
   );
 }
 
+const TEMPLATE_STATUSES = new Set(["draft", "published", "scheduled"]);
+type TemplateStatusFilter = "draft" | "published" | "scheduled";
+
+function parseTemplateStatus(raw?: string): TemplateStatusFilter | undefined {
+  return raw && TEMPLATE_STATUSES.has(raw) ? (raw as TemplateStatusFilter) : undefined;
+}
+
+function buildTemplateQuery(query: string, extra: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries({ q: query || undefined, ...extra })) {
+    if (value) search.set(key, value);
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+function TemplateCard({ plantilla }: { plantilla: Template }) {
+  return (
+    <article className="border border-line bg-bg p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-lg leading-snug">{plantilla.title}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs tracking-wider text-muted uppercase">
+            <StatusBadge status={plantilla.status} publishAt={plantilla.publishAt} />
+            <span>{plantilla.slug}</span>
+            <span>{clp.format(plantilla.priceClp)}</span>
+            <span>{plantilla.fileName}</span>
+            <span>orden {plantilla.sortOrder}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/admin/historial?entity=plantilla&id=${plantilla.id}&back=/admin/plantillas`}
+            className="inline-flex min-h-9 items-center gap-1.5 border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            <Icon path={icons.history} className="size-3.5" />
+            Historial
+          </Link>
+          <form action={deleteTemplate}>
+            <input type="hidden" name="id" value={plantilla.id} />
+            <ConfirmButton message={`¿Mover “${plantilla.title}” a la papelera?`} />
+          </form>
+        </div>
+      </div>
+
+      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        <span>Actualizada el {formatChileDateTime(plantilla.updatedAt)}</span>
+        {plantilla.publishAt ? <span>· {formatChileDateTime(plantilla.publishAt)}</span> : null}
+      </p>
+
+      <details className="mt-4">
+        <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
+          Editar
+        </summary>
+        <div className="mt-4 border-t border-line pt-4">
+          <TemplateForm plantilla={plantilla} />
+        </div>
+      </details>
+    </article>
+  );
+}
+
 export default async function AdminTemplatesPage({
   searchParams,
 }: {
@@ -159,19 +221,12 @@ export default async function AdminTemplatesPage({
   await requireAdminPage();
   const params = await searchParams;
   const query = params.q ?? "";
-  const status =
-    params.status === "draft" || params.status === "published" || params.status === "scheduled"
-      ? params.status
-      : undefined;
+  const status = parseTemplateStatus(params.status);
   const items = await adminAllTemplates({ query, status });
-  const qs = (extra: Record<string, string | undefined>) => {
-    const search = new URLSearchParams();
-    for (const [key, value] of Object.entries({ q: query || undefined, ...extra })) {
-      if (value) search.set(key, value);
-    }
-    const text = search.toString();
-    return text ? `?${text}` : "";
-  };
+  const emptyMessage =
+    query || status
+      ? "No hay plantillas que coincidan con los filtros."
+      : "Aún no hay plantillas. Añade la primera arriba.";
 
   return (
     <>
@@ -184,26 +239,26 @@ export default async function AdminTemplatesPage({
         query={query}
         placeholder="Buscar por título, slug o descripción…"
         hidden={{ status }}
-        clearHref={`/admin/plantillas${qs({ q: undefined })}`}
+        clearHref={`/admin/plantillas${buildTemplateQuery(query, { q: undefined })}`}
         filters={[
           {
             label: "Todas",
-            href: `/admin/plantillas${qs({ status: undefined })}`,
+            href: `/admin/plantillas${buildTemplateQuery(query, { status: undefined })}`,
             active: !status,
           },
           {
             label: "Publicadas",
-            href: `/admin/plantillas${qs({ status: "published" })}`,
+            href: `/admin/plantillas${buildTemplateQuery(query, { status: "published" })}`,
             active: status === "published",
           },
           {
             label: "Programadas",
-            href: `/admin/plantillas${qs({ status: "scheduled" })}`,
+            href: `/admin/plantillas${buildTemplateQuery(query, { status: "scheduled" })}`,
             active: status === "scheduled",
           },
           {
             label: "Borradores",
-            href: `/admin/plantillas${qs({ status: "draft" })}`,
+            href: `/admin/plantillas${buildTemplateQuery(query, { status: "draft" })}`,
             active: status === "draft",
           },
         ]}
@@ -220,56 +275,10 @@ export default async function AdminTemplatesPage({
 
       <div className="space-y-4">
         {items.map((plantilla) => (
-          <article key={plantilla.id} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-lg leading-snug">{plantilla.title}</h2>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs tracking-wider text-muted uppercase">
-                  <StatusBadge status={plantilla.status} publishAt={plantilla.publishAt} />
-                  <span>{plantilla.slug}</span>
-                  <span>{clp.format(plantilla.priceClp)}</span>
-                  <span>{plantilla.fileName}</span>
-                  <span>orden {plantilla.sortOrder}</span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/admin/historial?entity=plantilla&id=${plantilla.id}&back=/admin/plantillas`}
-                  className="inline-flex min-h-9 items-center gap-1.5 border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
-                >
-                  <Icon path={icons.history} className="size-3.5" />
-                  Historial
-                </Link>
-                <form action={deleteTemplate}>
-                  <input type="hidden" name="id" value={plantilla.id} />
-                  <ConfirmButton message={`¿Mover “${plantilla.title}” a la papelera?`} />
-                </form>
-              </div>
-            </div>
-
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-              <span>Actualizada el {formatChileDateTime(plantilla.updatedAt)}</span>
-              {plantilla.publishAt ? (
-                <span>· {formatChileDateTime(plantilla.publishAt)}</span>
-              ) : null}
-            </p>
-
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-                Editar
-              </summary>
-              <div className="mt-4 border-t border-line pt-4">
-                <TemplateForm plantilla={plantilla} />
-              </div>
-            </details>
-          </article>
+          <TemplateCard key={plantilla.id} plantilla={plantilla} />
         ))}
         {items.length === 0 ? (
-          <p className="border border-line bg-bg p-5 text-sm text-muted">
-            {query || status
-              ? "No hay plantillas que coincidan con los filtros."
-              : "Aún no hay plantillas. Añade la primera arriba."}
-          </p>
+          <p className="border border-line bg-bg p-5 text-sm text-muted">{emptyMessage}</p>
         ) : null}
       </div>
     </>
