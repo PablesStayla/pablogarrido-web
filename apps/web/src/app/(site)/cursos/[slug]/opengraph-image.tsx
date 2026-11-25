@@ -32,19 +32,19 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#fbf9f5",
+        backgroundColor: "#f8f9fb",
         padding: "72px 80px",
-        backgroundImage: "linear-gradient(135deg, rgba(36,80,159,0.06) 0%, rgba(36,80,159,0) 45%)",
+        backgroundImage: "linear-gradient(135deg, rgba(39,86,184,0.06) 0%, rgba(39,86,184,0) 45%)",
       }}
     >
       {/* encabezado */}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div style={{ width: 44, height: 4, backgroundColor: "#24509f" }} />
+        <div style={{ width: 44, height: 4, backgroundColor: "#2756b8" }} />
         <div
           style={{
             fontSize: 26,
             letterSpacing: 6,
-            color: "#24509f",
+            color: "#2756b8",
             textTransform: "uppercase",
           }}
         >
@@ -59,14 +59,14 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
             display: "flex",
             fontFamily: "Fraunces",
             fontSize: 64,
-            color: "#181c24",
+            color: "#0f1a2e",
             lineHeight: 1,
           }}
         >
           {course.title}
-          <span style={{ color: "#b02f36" }}>.</span>
+          <span style={{ color: "#d1343a" }}>.</span>
         </div>
-        <div style={{ fontSize: 28, color: "#656b76", lineHeight: 1.4, maxWidth: 900 }}>
+        <div style={{ fontSize: 28, color: "#5b6577", lineHeight: 1.4, maxWidth: 900 }}>
           {course.summary.slice(0, 150) + (course.summary.length > 150 ? "…" : "")}
         </div>
       </div>
@@ -77,15 +77,15 @@ export default async function CourseOgImage({ params }: { params: Promise<{ slug
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTop: "1px solid #e6e1d7",
+          borderTop: "1px solid #dde3ec",
           paddingTop: 28,
           fontSize: 25,
-          color: "#656b76",
+          color: "#5b6577",
         }}
       >
         <div style={{ display: "flex", gap: 32 }}>
           <div>Pablo — Ingeniería Metalúrgica</div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "#181c24" }}>
+          <div style={{ fontSize: 28, fontWeight: 700, color: "#0f1a2e" }}>
             {new Intl.NumberFormat("es-CL", {
               style: "currency",
               currency: "CLP",
