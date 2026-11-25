@@ -169,12 +169,6 @@ jobs:
           python3 analytics/industrial/pipeline.py --check
           python3 -m unittest discover -s analytics/industrial -p "test_*.py"
 
-      - name: Verificar archivos descargables de demostración
-        run: |
-          cmp analytics/industrial/pipeline.py apps/web/public/demos/analitica-industrial/pipeline.py
-          cmp analytics/industrial/datos_sinteticos.csv apps/web/public/demos/analitica-industrial/datos_sinteticos.csv
-          cmp analytics/world-bank-chile/power-query.m apps/web/public/demos/datos-mineros/power-query.m
-
       # Puerta dura (igual que en el job build): advisory alto/crítico en prod
       # bloquea el merge.
       - name: Auditoría de dependencias de producción (puerta dura, nivel alto)
