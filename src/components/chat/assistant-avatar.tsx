@@ -31,8 +31,8 @@ export function AssistantAvatar({
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#141c2a" />
-          <stop offset="1" stopColor="#244a86" />
+          <stop offset="0" stopColor="#0f1a2e" />
+          <stop offset="1" stopColor="#2756b8" />
         </linearGradient>
       </defs>
       <circle cx="24" cy="24" r="22" fill={`url(#${id})`} />
@@ -57,7 +57,7 @@ export function AssistantAvatar({
       <circle cx="24" cy="21" r="1.55" fill="#fafaf8" />
       <circle cx="29.4" cy="21" r="1.55" fill="#fafaf8" />
       {active ? (
-        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f5f4f0" strokeWidth="2.5" />
+        <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f8f9fb" strokeWidth="2.5" />
       ) : null}
     </svg>
   );

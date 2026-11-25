@@ -38,9 +38,9 @@ export default async function ProjectOgImage({ params }: { params: Promise<{ slu
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#fbf9f5",
+        backgroundColor: "#f8f9fb",
         padding: "68px 80px",
-        backgroundImage: "linear-gradient(135deg, rgba(36,80,159,0.06) 0%, rgba(36,80,159,0) 45%)",
+        backgroundImage: "linear-gradient(135deg, rgba(39,86,184,0.06) 0%, rgba(39,86,184,0) 45%)",
       }}
     >
       <div
@@ -52,12 +52,12 @@ export default async function ProjectOgImage({ params }: { params: Promise<{ slu
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 40, height: 4, backgroundColor: "#24509f", flexShrink: 0 }} />
+          <div style={{ width: 40, height: 4, backgroundColor: "#2756b8", flexShrink: 0 }} />
           <div
             style={{
               fontSize: 20,
               letterSpacing: 3,
-              color: "#24509f",
+              color: "#2756b8",
               textTransform: "uppercase",
             }}
           >
@@ -66,8 +66,8 @@ export default async function ProjectOgImage({ params }: { params: Promise<{ slu
         </div>
         <div
           style={{
-            backgroundColor: "rgba(36,80,159,0.10)",
-            color: "#24509f",
+            backgroundColor: "rgba(39,86,184,0.10)",
+            color: "#2756b8",
             padding: "8px 18px",
             fontSize: 18,
             letterSpacing: 1.5,
@@ -85,14 +85,14 @@ export default async function ProjectOgImage({ params }: { params: Promise<{ slu
           style={{
             fontFamily: "Fraunces",
             fontSize: 60,
-            color: "#181c24",
+            color: "#0f1a2e",
             lineHeight: 1.1,
             maxWidth: 1020,
           }}
         >
           {`${titleText}.`}
         </div>
-        <div style={{ fontSize: 27, color: "#656b76", lineHeight: 1.42, maxWidth: 980 }}>
+        <div style={{ fontSize: 27, color: "#5b6577", lineHeight: 1.42, maxWidth: 980 }}>
           {summaryText}
         </div>
       </div>
@@ -102,17 +102,17 @@ export default async function ProjectOgImage({ params }: { params: Promise<{ slu
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTop: "1px solid #e6e1d7",
+          borderTop: "1px solid #dde3ec",
           paddingTop: 26,
           fontSize: 23,
-          color: "#656b76",
+          color: "#5b6577",
         }}
       >
         <div style={{ display: "flex", gap: 18 }}>
-          <div style={{ color: "#181c24", fontWeight: 600 }}>Pablo Garrido</div>
+          <div style={{ color: "#0f1a2e", fontWeight: 600 }}>Pablo Garrido</div>
           <div>Ingeniero Civil Metalúrgico</div>
         </div>
-        <div style={{ fontSize: 21, color: "#24509f" }}>{project.tags.slice(0, 3).join(" · ")}</div>
+        <div style={{ fontSize: 21, color: "#2756b8" }}>{project.tags.slice(0, 3).join(" · ")}</div>
       </div>
     </div>,
     {

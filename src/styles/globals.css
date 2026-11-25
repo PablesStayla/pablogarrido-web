@@ -2,15 +2,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Paleta: papel cálido + tinta azul + azul real del traje, con carmesí de corbata como señal */
-  --color-bg: #fbf9f5;
-  --color-surface: #f4f1ea;
-  --color-ink: #181c24;
-  --color-muted: #656b76;
-  --color-accent: #24509f;
-  --color-accent-strong: #163a7a;
-  --color-signal: #b02f36;
-  --color-line: #e6e1d7;
+  /* Paleta "Traje" (tomada del retrato, no de su fondo): blanco camisa, tinta marino,
+     acento azul real del traje, gris carbón del pañuelo y rojo corbata solo como señal */
+  --color-bg: #f8f9fb;
+  --color-surface: #eef2f7;
+  --color-ink: #0f1a2e;
+  --color-muted: #5b6577;
+  --color-accent: #2756b8;
+  --color-accent-strong: #183f91;
+  --color-signal: #d1343a;
+  --color-line: #dde3ec;
 
   /* Tipografía: serif elegante para títulos, sans limpia para cuerpo */
   --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
@@ -29,14 +30,14 @@
 
 /* Tema oscuro: se redefinen las mismas variables de color */
 .dark {
-  --color-bg: #0e1116;
-  --color-surface: #151a21;
-  --color-ink: #e9e7e1;
-  --color-muted: #9aa1ac;
-  --color-accent: #8db2f0;
-  --color-accent-strong: #b3cbf6;
-  --color-signal: #e0676c;
-  --color-line: #252b35;
+  --color-bg: #0b1220;
+  --color-surface: #111a2b;
+  --color-ink: #e8edf5;
+  --color-muted: #9aa6b8;
+  --color-accent: #7fa6ee;
+  --color-accent-strong: #a9c3f5;
+  --color-signal: #f06a6e;
+  --color-line: #1f2a3d;
 }
 
 html {
@@ -323,7 +324,7 @@ body:has(dialog[data-palette][open]) {
 .case-process-number { font-size: 11px; font-family: ui-monospace, monospace; font-weight: 700; color: var(--color-accent); padding-top: 3px; }
 .case-process-item strong { font-weight: 700; font-size: 15px; line-height: 1.5; }
 .case-process-item p { max-width: 640px; font-size: 13px; line-height: 1.75; margin-top: 6px; color: var(--color-muted); }
-.case-code-panel { margin-top: 30px; padding: 23px 26px; background: #101b2b; color: #eef0f3; border: 1px solid #2b3e57; overflow-x: auto; }
+.case-code-panel { margin-top: 30px; padding: 23px 26px; background: #0f1a2e; color: #eef0f3; border: 1px solid #2b3e57; overflow-x: auto; }
 .case-code-heading { display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; color: #b9c7d9; padding-bottom: 15px; border-bottom: 1px solid #31465f; font-size: 11px; }
 .case-code-panel code { display: block; margin-top: 19px; font-size: clamp(12px, 1.3vw, 16px); line-height: 1.8; color: #e8b58f; white-space: pre-wrap; overflow-wrap: anywhere; }
 .case-code-panel pre code { font-size: 12px; line-height: 1.9; white-space: pre; overflow-wrap: normal; }

@@ -13,8 +13,8 @@ import { buildThemeInitScript } from "@/lib/theme";
 export const viewport: Viewport = {
   // Tinte de la barra del navegador en móvil, acorde a la paleta papel/azul.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf9f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1116" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f9fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
   ],
 };
 
