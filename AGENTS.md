@@ -6,7 +6,8 @@ en este repositorio. Léela completa antes de tocar código.
 ## El proyecto
 
 Sitio personal de **Pablo — Ingeniero Civil Metalúrgico** (español, estética
-minimalista clara: papel cálido, serif Fraunces, acento cobre) con panel de
+minimalista clara con la paleta «Traje» tomada del retrato: blanco camisa, tinta
+marino, acento azul real y rojo corbata como señal; serif Fraunces) con panel de
 administración propio y laboratorio interactivo de metalurgia.
 
 ## Stack (no cambiar de tooling)

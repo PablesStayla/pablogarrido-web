@@ -22,7 +22,9 @@ La página debe demostrar trabajo concreto sin presentar ejercicios como experie
 - **Origen de datos inequívoco:** observatorio sintético frente a serie externa del Banco Mundial.
 - **Una tarea, una acción:** enlaces «Explorar el observatorio» y «Examinar los datos abiertos».
 - **Navegación visible:** menú móvil nativo accesible, con página activa mediante aria-current.
-- **Continuidad editorial:** conserva tipografías, fotografía, paleta cobre y estructura existente.
+- **Continuidad editorial:** conserva tipografías, fotografía y estructura; la paleta «Traje» (`src/styles/globals.css`) toma sus colores del retrato.
+- **Prueba rápida en el hero:** credenciales verificables (Codelco, UdeC/Fondecyt, herramientas) y descarga directa del CV en PDF.
+- **Ilustración por proyecto:** cada destacado tiene su propia ilustración según su slug (`src/lib/project-art.ts`), sin relleno repetido.
 - **Legibilidad:** se elevó el cuerpo de texto de hero y proyectos y se ampliaron objetivos táctiles.
 - **Sin dependencia de animaciones:** respeta prefers-reduced-motion; enlaces y contenido siguen operativos.
 
