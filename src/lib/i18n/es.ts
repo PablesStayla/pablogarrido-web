@@ -1,3 +1,5 @@
+import type { ProjectArtVariant } from "@/lib/project-art";
+
 /** Titular editorial: líneas con salto duro + línea final en cursiva (clase `em`). */
 export type Headline = {
   lines: string[];
@@ -81,8 +83,8 @@ export type Dictionary = {
     open: string;
     footnote: string;
     empty: string;
-    /** Pie de la ilustración por índice (si falta, se repite el primero). */
-    artFootnotes: string[];
+    /** Pie de cada ilustración de proyecto, por variante (ver src/lib/project-art.ts). */
+    artLabels: Record<ProjectArtVariant, string>;
     /** Solo EN: destacados estáticos (en ES vienen de la BD). */
     items?: FeaturedProject[];
   };
@@ -209,7 +211,15 @@ export const es: Dictionary = {
     empty: "Pronto publicaré aquí los proyectos destacados.",
     footnote:
       "Las ilustraciones son conceptuales. Los alcances y cifras corresponden al CV; no representan resultados confidenciales ni simulaciones en ejecución.",
-    artFootnotes: ["MINERAL × SOLUCIÓN", "GEOMETRÍA × FLUJO", "DATOS × HERRAMIENTAS"],
+    artLabels: {
+      grains: "MINERAL × SOLUCIÓN",
+      cyclone: "GEOMETRÍA × FLUJO",
+      control: "TURNOS × CONTROL",
+      bars: "SERIES × TENDENCIA",
+      nodes: "HERRAMIENTAS × IA",
+      map: "TERRITORIO × DATOS",
+      kinetics: "CINÉTICA × EQUILIBRIO",
+    },
   },
   career: {
     eyebrow: "Trayectoria",

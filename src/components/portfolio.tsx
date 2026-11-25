@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ContactForm } from "@/components/contact-form";
+import { ProjectArtGraphic } from "@/components/project-art";
 import { Reveal } from "@/components/reveal";
 import type { SiteSettings } from "@/lib/data";
 import type { AboutSection, Dictionary, FeaturedProject, Headline } from "@/lib/i18n/es";
+import { projectArtVariant } from "@/lib/project-art";
 
 function HeadlineBlock({ headline }: { headline: Headline }) {
   return (
@@ -124,54 +126,26 @@ function SpecialtiesBlock({
   );
 }
 
-function ProjectArtGraphic({ index }: { index: number }) {
-  if (index === 0) {
-    return (
-      <div className="mineral-grains">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-    );
-  }
-  if (index === 1) {
-    return (
-      <div className="cyclone-art">
-        <i />
-        <i />
-      </div>
-    );
-  }
-  return (
-    <div className="data-art">
-      <span>input</span>
-      <span>model</span>
-      <span>insight ↗</span>
-    </div>
-  );
-}
-
 function ProjectCard({
   project,
   index,
-  artFootnote,
+  artLabels,
   openLabel,
 }: {
   project: FeaturedProject;
   index: number;
-  artFootnote: string;
+  artLabels: Dictionary["projects"]["artLabels"];
   openLabel: string;
 }) {
+  const variant = projectArtVariant(project.href, index);
   return (
     <Reveal>
       <article className="selected-project">
         <div className="selected-project-body">
-          <div className={`project-art project-art-${index}`} aria-hidden="true">
+          <div className="project-art" data-variant={variant} aria-hidden="true">
             <span className="art-index">0{index + 1}</span>
-            <ProjectArtGraphic index={index} />
-            <span className="art-footnote">{artFootnote}</span>
+            <ProjectArtGraphic variant={variant} />
+            <span className="art-footnote">{artLabels[variant]}</span>
           </div>
           <div className="project-details">
             <p className="eyebrow">{project.meta}</p>
@@ -229,7 +203,7 @@ function SelectedProjectsSection({
                 key={project.id}
                 project={project}
                 index={i}
-                artFootnote={projectsDict.artFootnotes[i] ?? projectsDict.artFootnotes[0]}
+                artLabels={projectsDict.artLabels}
                 openLabel={projectsDict.open}
               />
             ))

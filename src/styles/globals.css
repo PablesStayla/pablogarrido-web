@@ -141,8 +141,11 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 .project-link::after { content: ""; position: absolute; inset: 0; }
 .project-art { position: relative; height: 255px; background: var(--color-surface); border: 1px solid var(--color-line); display: grid; place-items: center; overflow: hidden; transition: border-color var(--motion-base) var(--ease-soft); }
 .selected-project:hover .project-art, .selected-project:focus-within .project-art { border-color: var(--color-accent); }
-.project-art-1 { background: #e7edf7; color: #2c3f63; }
-.project-art-2 { background: #f3e9e6; color: #6e3a35; }
+/* Fondos por variante: tintes de la paleta Traje (azul traje, rojo corbata, carbón) */
+.project-art { color: var(--color-accent); }
+.project-art[data-variant="grains"], .project-art[data-variant="kinetics"] { background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface)); }
+.project-art[data-variant="cyclone"], .project-art[data-variant="control"] { background: color-mix(in srgb, var(--color-signal) 5%, var(--color-surface)); }
+.project-art[data-variant="bars"], .project-art[data-variant="map"], .project-art[data-variant="nodes"] { background: var(--color-surface); }
 .art-index { position: absolute; top: 17px; left: 20px; font-size: 12px; font-family: ui-monospace, monospace; }
 .art-footnote { position: absolute; bottom: 17px; left: 20px; font-size: 10px; font-weight: 650; letter-spacing: .13em; }
 .project-details .eyebrow { color: var(--color-accent); font-size: 11px; }
@@ -154,12 +157,26 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 .portfolio-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
 .portfolio-tags li { font-size: 12px; padding: 5px 9px; border: 1px solid var(--color-line); color: var(--color-muted); }
 .mineral-grains { display: flex; gap: 8px; align-items: center; transform: rotate(-15deg); }
-.mineral-grains i { display: block; width: 54px; height: 70px; border: 1px solid #24509f; background: #9db6e055; clip-path: polygon(18% 0, 80% 10%, 100% 70%, 68% 100%, 0 75%); }
-.mineral-grains i:nth-child(even) { height: 100px; background: #24509f33; }
+.mineral-grains i { display: block; width: 54px; height: 70px; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, transparent); clip-path: polygon(18% 0, 80% 10%, 100% 70%, 68% 100%, 0 75%); }
+.mineral-grains i:nth-child(even) { height: 100px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
 .cyclone-art { display: flex; gap: 40px; transform: rotate(-15deg); }
-.cyclone-art i { width: 60px; height: 140px; display: block; background: repeating-linear-gradient(90deg, transparent, transparent 6px, #a24a41 7px, transparent 8px); border-top: 2px solid #a24a41; clip-path: polygon(0 0, 100% 0, 100% 35%, 58% 100%, 42% 100%, 0 35%); }
-.data-art { display: flex; gap: 10px; }
-.data-art span { font-family: monospace; font-size: 10px; border: 1px solid #8ea3c4; padding: 18px 10px; }
+.cyclone-art i { width: 60px; height: 140px; display: block; background: repeating-linear-gradient(90deg, transparent, transparent 6px, var(--color-signal) 7px, transparent 8px); border-top: 2px solid var(--color-signal); clip-path: polygon(0 0, 100% 0, 100% 35%, 58% 100%, 42% 100%, 0 35%); }
+/* Ilustraciones SVG (src/components/project-art.tsx): trazos con la paleta, sin animación */
+.art-svg { width: min(78%, 300px); height: auto; overflow: visible; }
+.art-axis { stroke: var(--color-muted); stroke-opacity: .45; stroke-width: 1.2; }
+.art-limit { stroke: var(--color-signal); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: .75; }
+.art-line { fill: none; stroke: var(--color-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.art-line-signal { stroke: var(--color-signal); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.art-alert { fill: var(--color-signal); }
+.art-point { fill: var(--color-bg); stroke: var(--color-accent); stroke-width: 2; }
+.art-bar { fill: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+.art-bar-strong { fill: var(--color-accent); }
+.art-edge { stroke: var(--color-accent); stroke-opacity: .5; stroke-width: 1.4; }
+.art-node { fill: var(--color-bg); stroke: var(--color-ink); stroke-opacity: .55; stroke-width: 1.2; }
+.art-core { fill: var(--color-accent); }
+.art-land { fill: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); stroke: var(--color-accent); stroke-width: 1.2; }
+.art-pin { fill: var(--color-ink); }
+.art-pin-signal { fill: var(--color-signal); }
 .technical-note { font-size: 10px; line-height: 1.7; color: var(--color-muted); margin-top: 25px; max-width: 650px; }
 .portfolio-empty { border-top: 1px solid var(--color-line); padding-top: 18px; font-size: 13px; line-height: 1.7; color: var(--color-muted); max-width: 520px; }
 .trajectory { padding-block: 34px; }
