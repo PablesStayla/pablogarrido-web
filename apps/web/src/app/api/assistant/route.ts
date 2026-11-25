@@ -23,13 +23,30 @@ import { isSameOrigin } from "@/lib/request-origin";
 
 export const runtime = "nodejs";
 
-const MAX_PAYLOAD_BYTES = 8000;
-const turnSchema = z
+// Holgura para historiales con respuestas largas del modelo (sigue acotado).
+const MAX_PAYLOAD_BYTES = 24_000;
+const MAX_USER_CHARS = 600;
+/** Contexto que se conserva de cada respuesta previa del asistente. */
+const ASSISTANT_CONTEXT_CHARS = 600;
+const userTurnSchema = z
   .object({
-    role: z.enum(["user", "assistant"]),
-    content: z.string().min(1).max(600),
+    role: z.literal("user"),
+    content: z.string().min(1).max(MAX_USER_CHARS),
   })
   .strict();
+// Las respuestas del modelo suelen superar 600 caracteres: antes se rechazaba
+// toda la conversación (400) desde la segunda pregunta. Ahora se recortan.
+const assistantTurnSchema = z
+  .object({
+    role: z.literal("assistant"),
+    content: z
+      .string()
+      .min(1)
+      .max(4000)
+      .transform((text) => text.slice(0, ASSISTANT_CONTEXT_CHARS)),
+  })
+  .strict();
+const turnSchema = z.discriminatedUnion("role", [userTurnSchema, assistantTurnSchema]);
 const payloadSchema = z
   .object({
     locale: z.enum(["es", "en"]).default("es"),
