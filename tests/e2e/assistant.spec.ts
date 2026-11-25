@@ -44,6 +44,12 @@ test("asistente: Escape cierra y devuelve el foco al botón", async ({ page }) =
   await appReady(page, "/");
   const fab = page.getByRole("button", { name: "Abrir asistente" });
   await fab.click();
+  // el foco pasa al campo del panel al abrir; Escape se prueba desde ahí,
+  // como lo haría una persona con teclado
+  const dialog = page.getByRole("dialog", { name: "Asistente de Pablo" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(/Pregúntame sobre Pablo/i)).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(fab).toBeFocused();
 });

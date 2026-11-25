@@ -113,21 +113,6 @@ await comprobar("Caso de datos abiertos atribuye fuente oficial", async () => {
     : "no se encontró la atribución del Banco Mundial";
 });
 
-for (const ruta of [
-  "/demos/analitica-industrial/datos_sinteticos.csv",
-  "/demos/analitica-industrial/pipeline.py",
-  "/demos/datos-mineros/power-query.m",
-  "/demos/cartografia-minera/chile.geojson",
-  "/demos/cartografia-minera/yacimientos.geojson",
-  "/demos/cartografia-minera/yacimientos.csv",
-  "/demos/cartografia-minera/README.md",
-]) {
-  await comprobar(`Artefacto público ${ruta} disponible`, async () => {
-    const r = await pedir(ruta);
-    return r.status === 200 ? true : `HTTP ${r.status}`;
-  });
-}
-
 await comprobar("Imagen Open Graph se genera", async () => {
   const r = await pedir("/opengraph-image");
   if (r.status !== 200) return `HTTP ${r.status}`;

@@ -14,6 +14,10 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
+// Los tests que preparan datos (p. ej. revocacion.spec.ts) leen la misma base
+// local que levanta scripts/start-e2e.mjs; CI la define explícitamente.
+process.env.TEST_DATABASE_URL ??= "postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,

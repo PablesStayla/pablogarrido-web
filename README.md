@@ -142,17 +142,16 @@ Cinco herramientas, con SVG puro en los gráficos y sin librerías de visualizac
 5. **Planta en vivo** — instrumentación virtual con 6 métricas y sparklines
 
 ### Caso de estudio industrial (`/casos/analitica-industrial`)
-Ficha editorial con problema, validaciones, fórmulas, demo integrada, límites y
-archivos públicos sintéticos en `/demos/analitica-industrial/`. Estos archivos
-permiten inspeccionar datos y código, sin publicar información confidencial.
+Ficha editorial con problema, validaciones, fórmulas, demo integrada y límites.
+El pipeline y los datos sintéticos viven en `analytics/industrial/` del repositorio
+(no se publican como descargas ni contienen información confidencial).
 
 ### Cartografía minera con SIG (`/casos/cartografia-minera`)
 Mapa interactivo del cobre chileno (SVG + `d3-geo`, **sin teselas ni servicios
 externos**): geometría de Chile continental desde Natural Earth 50m (**dominio
 público**) vía `world-atlas@2.0.2`, y 14 faenas con coordenadas aproximadas
-(±10 km) del distrito. Las capas se publican en `/demos/cartografia-minera/`
-(GeoJSON + CSV en EPSG:4326 y guía paso a paso para reproducir el mapa en
-**QGIS Desktop**). Generación reproducible: `node scripts/prepare-cartografia-minera.mjs --write`;
+(±10 km) del distrito, curadas en `src/lib/cartografia-minera.yacimientos.json`.
+Generación reproducible de la capa de Chile: `node scripts/prepare-cartografia-minera.mjs --write`;
 verificación con `--check`. [Metodología y límites](analytics/qgis-chile-mining/README.md).
 **No es cartografía oficial (ver Sernageomin/Cochilco).**
 

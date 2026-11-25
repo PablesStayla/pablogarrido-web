@@ -37,6 +37,28 @@ try {
   await setupPool.end();
 }
 
+/** Variables de servicios externos que la suite E2E debe ver siempre vacías. */
+const EXTERNAL_INTEGRATION_ENV = [
+  "MP_ACCESS_TOKEN",
+  "MP_WEBHOOK_SECRET",
+  "MP_SANDBOX",
+  "MP_API_BASE",
+  "LLM_API_KEY",
+  "LLM_BASE_URL",
+  "LLM_MODEL",
+  "LLM_EMBEDDING_MODEL",
+  "AI_SUGGEST_API_KEY",
+  "AI_SUGGEST_BASE_URL",
+  "AI_SUGGEST_MODEL",
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
+  "NEXT_PUBLIC_SENTRY_DSN",
+  "SENTRY_AUTH_TOKEN",
+  "CACHE_REVALIDATE_SECRET",
+  "WEB_ORIGIN",
+  "ADMIN_TOTP_SECRET",
+];
+
 const require = createRequire(import.meta.url);
 const next = require.resolve("next/dist/bin/next");
 const children = [];
@@ -62,6 +84,11 @@ for (const [app, port] of [
       RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET ?? "integration-test-rate-limit-key",
       ADMIN_EMAIL: process.env.ADMIN_EMAIL ?? "admin@pablo.cl",
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD ?? "admin1234",
+      // Integraciones externas apagadas, igual que en CI. Se fijan como cadena
+      // vacía a propósito: Next no sobrescribe una variable ya definida, así que
+      // esto impide que los .env.local de cada app (claves reales o de prueba
+      // del desarrollador) se filtren a la suite y la vuelvan no determinista.
+      ...Object.fromEntries(EXTERNAL_INTEGRATION_ENV.map((key) => [key, ""])),
     },
   });
   children.push(child);

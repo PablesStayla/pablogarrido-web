@@ -22,19 +22,14 @@ Este caso no utiliza datos de plantas, concesiones ni catastros oficiales.
   encuadre sea útil.
 - Generación reproducible de los artefactos: `scripts/prepare-cartografia-minera.mjs`
   (`--write` regenera, `--check` verifica que no haya desfase).
-- Publicación de las mismas capas como **descargas para QGIS** (`/demos/cartografia-minera/`)
-  con guía paso a paso: carga de CSV/GeoJSON, CRS EPSG:4326, simbología categórica
-  y composición de impresión.
 - Renderizado interactivo en el sitio con **SVG + d3-geo** (proyección Mercator
   ajustada con `fitExtent`), sin teselas, tiles ni servicios de mapas de terceros;
   el CSP del sitio no requiere cambios (`connect-src 'self'`).
 
 ## Cómo verificar
 
-1. Visitar `/casos/cartografia-minera`.
-2. Descargar `yacimientos.geojson` y `yacimientos.csv`; abrirlos en QGIS con la
-   guía `README.md` de la misma carpeta.
-3. `node scripts/prepare-cartografia-minera.mjs --check` debe terminar sin
+1. Visitar `/proyectos/cartografia-minera-sig` y operar el mapa (filtro por operador y selección de faena).
+2. `node scripts/prepare-cartografia-minera.mjs --check` debe terminar sin
    diferencias (requiere `pnpm install` previo; usa `world-atlas` local).
 4. `pnpm vitest run src/lib/cartografia-minera.test.ts` valida la integridad de
    la capa (ids únicos, ventana continental, operadores válidos, formato de

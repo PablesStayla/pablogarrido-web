@@ -8,11 +8,11 @@
  * que desbordarian cualquier encuadre útil para este caso) y se redondean las
  * coordenadas a 4 decimales (~10 m).
  *
- * Salidas versionadas en el repo:
+ * Salida versionada en el repo:
  *   - src/lib/cartografia-minera.chile.json   (consumida por el sitio)
- *   - public/demos/cartografia-minera/chile.geojson
- *   - public/demos/cartografia-minera/yacimientos.geojson  (copia del JSON curado)
- *   - public/demos/cartografia-minera/yacimientos.csv      (generada desde el JSON curado)
+ *
+ * Las faenas curadas viven en src/lib/cartografia-minera.yacimientos.json; el
+ * sitio ya no publica copias descargables (GeoJSON/CSV) de las capas.
  *
  * Uso:
  *   node scripts/prepare-cartografia-minera.mjs          # solo verifica (no escribe)
@@ -95,62 +95,18 @@ function buildChileFeature() {
   };
 }
 
-function csvEscape(value) {
-  const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
-
-function buildYacimientosCsv(collection) {
-  const header = "nombre;region;commodity;metodo;operador;longitud_x;latitud_y";
-  const rows = collection.features.map(({ properties: p, geometry }) =>
-    [
-      p.name,
-      p.region,
-      p.commodity,
-      p.method,
-      p.operator,
-      geometry.coordinates[0],
-      geometry.coordinates[1],
-    ]
-      .map(csvEscape)
-      .join(";"),
-  );
-  return `${[header, ...rows].join("\n")}\n`;
-}
-
-const yacimientosPath = path.join(root, "src/lib/cartografia-minera.yacimientos.json");
 const chilePath = path.join(root, "src/lib/cartografia-minera.chile.json");
-// El repo publica los activos en dos copias idénticas (public/ y apps/web/public/);
-// scripts/check-monorepo.mjs exige que estén sincronizadas.
-const demoDirs = [
-  path.join(root, "public/demos/cartografia-minera"),
-  path.join(root, "apps/web/public/demos/cartografia-minera"),
-];
+// Se valida que el JSON curado de faenas se pueda leer (y se informa cuántas hay).
+const yacimientos = JSON.parse(
+  readFileSync(path.join(root, "src/lib/cartografia-minera.yacimientos.json"), "utf8"),
+);
 
 const outputs = new Map();
 const chile = buildChileFeature();
-outputs.set(chilePath, `${JSON.stringify(chile)}\n`);
-
-const yacimientosRaw = readFileSync(yacimientosPath, "utf8");
-const yacimientos = JSON.parse(yacimientosRaw);
-
-for (const demoDir of demoDirs) {
-  outputs.set(path.join(demoDir, "chile.geojson"), `${JSON.stringify(chile, null, 2)}\n`);
-  outputs.set(
-    path.join(demoDir, "yacimientos.geojson"),
-    `${JSON.stringify(yacimientos, null, 2)}\n`,
-  );
-  outputs.set(path.join(demoDir, "yacimientos.csv"), buildYacimientosCsv(yacimientos));
-}
-// README de la carpeta demo: fuente editable en public/, sincronizada a apps/web/public/.
-const demoReadme = path.join(root, "public/demos/cartografia-minera/README.md");
-if (!existsSync(demoReadme)) {
-  console.error("falta public/demos/cartografia-minera/README.md");
-  process.exit(1);
-}
 outputs.set(
-  path.join(root, "apps/web/public/demos/cartografia-minera/README.md"),
-  readFileSync(demoReadme, "utf8"),
+  chilePath,
+  `${JSON.stringify(chile)}
+`,
 );
 
 const drift = [];
