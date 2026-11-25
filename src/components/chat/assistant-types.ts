@@ -15,6 +15,24 @@ export const GREETING_ID = 0;
 export const STORAGE_BASE = "pegm:assistant";
 export const RATINGS_BASE = "pegm:assistant-ratings";
 export const MAX_INPUT_CHARS = 600;
+/** Turnos que se envían al servidor (usa los 6 previos + la pregunta actual). */
+const REQUEST_TURNS = 7;
+/** Contexto que se conserva de cada respuesta previa del asistente. */
+const ASSISTANT_CONTEXT_CHARS = 600;
+
+/**
+ * Historial listo para /api/assistant: últimos turnos, sin campos extra y con
+ * las respuestas largas del asistente recortadas (el servidor exige un máximo
+ * por turno y por petición).
+ */
+export function toRequestHistory(
+  history: ReadonlyArray<Pick<AssistantMsg, "role" | "content">>,
+): Array<{ role: "user" | "assistant"; content: string }> {
+  return history.slice(-REQUEST_TURNS).map(({ role, content }) => ({
+    role,
+    content: role === "assistant" ? content.slice(0, ASSISTANT_CONTEXT_CHARS) : content,
+  }));
+}
 export const CHAR_COUNTER_THRESHOLD = 450;
 
 export const COPY = {

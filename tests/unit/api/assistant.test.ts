@@ -87,7 +87,7 @@ describe("POST /api/assistant", () => {
   it("valida payload (400/413) y exige turno final de usuario", async () => {
     consumeRateLimitMock.mockResolvedValue(true);
 
-    const oversized = await POST(makeReq({ body: "x".repeat(9000) }));
+    const oversized = await POST(makeReq({ body: "x".repeat(30_000) }));
     expect(oversized.status).toBe(413);
 
     const invalid = await POST(makeReq({ body: "{malformed" }));
@@ -100,6 +100,29 @@ describe("POST /api/assistant", () => {
     );
     expect(noUser.status).toBe(400);
     expect(await noUser.json()).toEqual({ error: "missing_user_message" });
+  });
+
+  it("acepta historiales con respuestas largas del asistente (las recorta)", async () => {
+    consumeRateLimitMock.mockResolvedValue(true);
+    llmConfiguredMock.mockReturnValue(false);
+    const res = await POST(
+      makeReq({
+        body: {
+          locale: "es",
+          messages: [
+            { role: "user", content: "¿Qué experiencia tiene Pablo?" },
+            { role: "assistant", content: "Experiencia detallada. ".repeat(80) },
+            { role: "user", content: "¿Y qué proyectos tiene?" },
+          ],
+        },
+      }),
+    );
+    expect(res.status).toBe(200);
+
+    const userTooLong = await POST(
+      makeReq({ body: { locale: "es", messages: [{ role: "user", content: "x".repeat(601) }] } }),
+    );
+    expect(userTooLong.status).toBe(400);
   });
 
   it("responde con recuperación local en JSON y en streaming SSE", async () => {

@@ -27,6 +27,7 @@ import {
   sanitizeStored,
   sessionKeysFor,
   toAssistantMsg,
+  toRequestHistory,
 } from "@/components/chat/assistant-types";
 import { suggestionsFor } from "@/lib/assistant/suggestions";
 
@@ -225,7 +226,7 @@ async function fetchAndStreamReply(params: StreamParams): Promise<void> {
         locale: params.locale,
         page: params.page,
         stream: true,
-        messages: params.history.slice(-10).map(({ role, content }) => ({ role, content })),
+        messages: toRequestHistory(params.history),
       }),
     });
     await handleAssistantResponse(response, params);

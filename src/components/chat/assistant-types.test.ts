@@ -8,6 +8,7 @@ import {
   sanitizeStored,
   sessionKeysFor,
   toAssistantMsg,
+  toRequestHistory,
 } from "@/components/chat/assistant-types";
 
 describe("assistant-types", () => {
@@ -69,6 +70,21 @@ describe("assistant-types", () => {
       storageKey: "pegm:assistant:en",
       ratingsKey: "pegm:assistant-ratings:en",
     });
+  });
+
+  it("arma el historial de la petición: últimos 7 turnos y respuestas recortadas", () => {
+    const history = Array.from({ length: 12 }, (_, i) => ({
+      role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+      content: i % 2 === 0 ? `pregunta ${i}` : "r".repeat(2000),
+    }));
+    const sent = toRequestHistory(history);
+    expect(sent).toHaveLength(7);
+    expect(sent.at(-1)).toEqual({ role: "assistant", content: "r".repeat(600) });
+    expect(sent[0]).toEqual({ role: "assistant", content: "r".repeat(600) });
+    expect(sent[1]).toEqual({ role: "user", content: "pregunta 6" });
+    expect(toRequestHistory([{ role: "user", content: "hola" }])).toEqual([
+      { role: "user", content: "hola" },
+    ]);
   });
 
   it("corrige anclas antiguas ya ingeridas hacia secciones que existen", () => {
