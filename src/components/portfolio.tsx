@@ -25,13 +25,11 @@ function HeroSection({
   role,
   contactId,
   projectsCta,
-  careerCta,
 }: {
   hero: Dictionary["hero"];
   role: string;
   contactId: string;
   projectsCta: string;
-  careerCta: string;
 }) {
   return (
     <section className="portfolio-hero" aria-labelledby="intro-title">
@@ -50,17 +48,22 @@ function HeroSection({
             <HeadlineBlock headline={hero.manifesto} />
           </p>
           <p className="hero-description">{hero.description}</p>
+          <ul className="hero-credentials" aria-label={hero.credentialsLabel}>
+            {hero.credentials.map((credential) => (
+              <li key={credential}>{credential}</li>
+            ))}
+          </ul>
           <div className="hero-actions">
             <Link className="portfolio-button primary" href={`#${contactId}`}>
               {hero.contactCta} <span aria-hidden="true">→</span>
             </Link>
-            <Link className="portfolio-button outline" href="/proyectos">
-              {projectsCta} <span aria-hidden="true">↗</span>
-            </Link>
-            <Link className="portfolio-button outline" href="/cv">
-              {careerCta} <span aria-hidden="true">↗</span>
-            </Link>
+            <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
+              {hero.downloadCta} <span aria-hidden="true">↓</span>
+            </a>
           </div>
+          <Link className="text-link hero-projects-link" href="/proyectos">
+            {projectsCta} <span aria-hidden="true">↗</span>
+          </Link>
           <p className="hero-location">{hero.location}</p>
         </div>
         <div className="hero-portrait-card">
@@ -390,7 +393,6 @@ export function Portfolio({
         role={role}
         contactId={dict.contact.id}
         projectsCta={dict.projects.ctaAll}
-        careerCta={dict.career.cta}
       />
 
       {dict.specialties ? <SpecialtiesBlock specialties={dict.specialties} /> : null}

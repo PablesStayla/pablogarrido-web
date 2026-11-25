@@ -57,6 +57,10 @@ export type Dictionary = {
     description: string;
     contactCta: string;
     downloadCta: string;
+    /** Prueba rápida para reclutadores: solo hechos presentes en el sitio. */
+    credentials: string[];
+    /** Nombre accesible de la lista de credenciales. */
+    credentialsLabel: string;
     location: string;
     portraitAlt: string;
   };
@@ -136,6 +140,14 @@ export const es: Dictionary = {
       "Conecto metalurgia, simulación y datos para abordar desafíos de ingeniería. De la evidencia experimental al modelo; del modelo a una decisión trazable.",
     contactCta: "Hablemos",
     downloadCta: "Descargar CV",
+    credentials: [
+      "Codelco · Memoria de título",
+      "UdeC · Proyecto Fondecyt",
+      "ANSYS Fluent · OpenFOAM",
+      "METSIM · HSC Chemistry",
+      "Python · TypeScript",
+    ],
+    credentialsLabel: "Credenciales destacadas",
     location: "Concepción, Chile — Movilidad nacional",
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
   },
