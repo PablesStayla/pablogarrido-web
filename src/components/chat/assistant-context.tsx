@@ -312,7 +312,9 @@ export function AssistantProvider({
 
   const closePanel = useCallback(() => {
     setOpen(false);
-    fabRef.current?.focus();
+    // En móvil el botón flotante está oculto mientras el panel está abierto:
+    // se devuelve el foco en el siguiente frame, cuando ya volvió a mostrarse.
+    requestAnimationFrame(() => fabRef.current?.focus());
   }, []);
 
   const openPanel = useCallback(() => setOpen(true), []);

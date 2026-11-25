@@ -137,14 +137,14 @@ export function buildCorpus(): CorpusChunk[] {
   );
   add(
     "sobre-mi",
-    "/#quien-soy",
+    "/#sobre-mi",
     "Quién es Pablo",
     `${about.heading}. ${about.paragraphs.join(" ")}`,
   );
   for (const item of experience)
     add(
       "experiencia",
-      "/#experiencia",
+      "/cv#experiencia",
       `${item.role} — ${item.period}`,
       `${item.period} · ${item.role} — ${item.company}. ${item.highlights.join(" · ")}`,
     );
@@ -152,20 +152,20 @@ export function buildCorpus(): CorpusChunk[] {
   for (const item of education)
     add(
       "educacion",
-      "/#educacion",
+      "/cv#formacion",
       `${item.degree} — ${item.school}`,
       `${item.period} · ${item.degree}, ${item.school}. ${item.note}`,
     );
 
   add(
     "certificaciones",
-    "/#certificaciones",
+    "/cv#certificaciones",
     "Certificaciones",
     `Certificaciones: ${certifications.join("; ")}.`,
   );
   add(
     "habilidades",
-    "/#habilidades",
+    "/cv#competencias",
     "Software, áreas e idiomas",
     `Software y herramientas: ${skills.software.join(", ")}. Áreas: ${skills.areas.join(
       ", ",

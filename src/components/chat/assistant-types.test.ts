@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatSourceLabel,
+  normalizeSource,
   parseSseEventBlock,
   sanitizeMsg,
   sanitizeRatings,
@@ -70,12 +71,30 @@ describe("assistant-types", () => {
     });
   });
 
+  it("corrige anclas antiguas ya ingeridas hacia secciones que existen", () => {
+    expect(normalizeSource("/#quien-soy")).toBe("/#sobre-mi");
+    expect(normalizeSource("/#experiencia")).toBe("/cv#experiencia");
+    expect(normalizeSource("/#educacion")).toBe("/cv#formacion");
+    expect(normalizeSource("/#certificaciones")).toBe("/cv#certificaciones");
+    expect(normalizeSource("/#habilidades")).toBe("/cv#competencias");
+    expect(normalizeSource("/mi-historia")).toBe("/#sobre-mi");
+    expect(normalizeSource("/contacto")).toBe("/#contacto");
+    expect(normalizeSource("/proyectos")).toBe("/proyectos");
+    expect(formatSourceLabel("/#quien-soy", false)).toBe("Sobre mí");
+  });
+
   it("formatea etiquetas legibles de fuentes y parsea bloques SSE", () => {
     expect(formatSourceLabel("/cv-pablo-garrido.pdf", false)).toBe("CV PDF");
     expect(
       formatSourceLabel("/proyectos/simulacion-metalurgica-flotacion-pourbaix#balance", false),
-    ).toBe("Simulador · #balance");
+    ).toBe("Simulador · Balance de masa");
     expect(formatSourceLabel("/cursos/flotacion-practica", false)).toBe("Flotacion practica");
+    // secciones de portada y CV con nombre legible, sin "#"
+    expect(formatSourceLabel("/#contacto", false)).toBe("Contacto");
+    expect(formatSourceLabel("/#sobre-mi", true)).toBe("About");
+    expect(formatSourceLabel("/cv#experiencia", false)).toBe("CV · Experiencia");
+    expect(formatSourceLabel("/cv#formacion", true)).toBe("CV · Education");
+    expect(formatSourceLabel("/#seccion-nueva", false)).toBe("Seccion nueva");
 
     expect(parseSseEventBlock('event: delta\ndata: {"text":"Hola"}')).toEqual({
       event: "delta",

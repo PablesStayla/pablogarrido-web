@@ -25,8 +25,10 @@ export const COPY = {
     collapse: "Reducir panel",
     title: "Asistente de Pablo",
     tagline: "IA del portafolio",
-    online: "En línea · responde con contenido del sitio",
-    placeholder: "Pregúntame sobre Pablo o la ingeniería…",
+    online: "Responde con información del sitio",
+    /** Nombre accesible del campo (lo usan los E2E); el placeholder es corto para móvil. */
+    inputLabel: "Pregúntame sobre Pablo o la ingeniería",
+    placeholder: "Escribe tu pregunta…",
     send: "Enviar",
     stop: "Detener",
     retry: "Reintentar",
@@ -44,6 +46,12 @@ export const COPY = {
       "Alcanzaste el límite temporal de consultas. Espera unos segundos e intenta nuevamente.",
     disclaimer:
       "Respuestas generadas por IA sobre el contenido del portafolio; pueden contener errores.",
+    quickActions: "Accesos rápidos",
+    quickCv: "Descargar CV (PDF)",
+    quickSummary: "Resumen en 30 s",
+    quickSummaryPrompt:
+      "Resume el perfil profesional de Pablo en pocas líneas: formación, experiencia clave y herramientas.",
+    quickContact: "Contactar a Pablo",
     greeting:
       "Hola. Soy el asistente de este portafolio. Pregúntame por la experiencia de Pablo, sus proyectos, cursos, cómo descargar su CV… o por fundamentos de flotación, balances e Eh-pH.",
   },
@@ -54,8 +62,9 @@ export const COPY = {
     collapse: "Collapse panel",
     title: "Pablo's assistant",
     tagline: "Portfolio AI",
-    online: "Online · answers from site content",
-    placeholder: "Ask about Pablo or engineering…",
+    online: "Answers from site content",
+    inputLabel: "Ask about Pablo or engineering",
+    placeholder: "Type your question…",
     send: "Send",
     stop: "Stop",
     retry: "Retry",
@@ -71,6 +80,12 @@ export const COPY = {
     error: "I couldn't answer right now. Email Pablo at",
     rateLimited: "Temporary query limit reached. Wait a few seconds and try again.",
     disclaimer: "AI-generated answers about the portfolio content; may contain errors.",
+    quickActions: "Quick actions",
+    quickCv: "Download CV (PDF, Spanish)",
+    quickSummary: "30-second summary",
+    quickSummaryPrompt:
+      "Summarize Pablo's professional profile in a few lines: education, key experience and tools.",
+    quickContact: "Contact Pablo",
     greeting:
       "Hi. I'm this portfolio's assistant. Ask about Pablo's experience, his projects, courses, how to download his CV… or about flotation, mass balances and Eh-pH.",
   },
@@ -111,16 +126,95 @@ const SOURCE_LABELS_EN: Record<string, string> = {
   "/carrito": "Cart",
 };
 
+/**
+ * Anclas antiguas que el corpus citaba antes de que existieran en el sitio.
+ * Se corrigen también en el cliente porque los fragmentos ya ingeridos en la
+ * base (assistant_chunks) conservan la ruta vieja hasta la próxima reingesta.
+ */
+const LEGACY_SOURCES: Record<string, string> = {
+  "/#quien-soy": "/#sobre-mi",
+  "/#experiencia": "/cv#experiencia",
+  "/#educacion": "/cv#formacion",
+  "/#certificaciones": "/cv#certificaciones",
+  "/#habilidades": "/cv#competencias",
+  // ruta legada: hoy redirige con 301 a la sección «Sobre mí» de la portada
+  "/mi-historia": "/#sobre-mi",
+  // no existe página /contacto: el formulario vive en la portada
+  "/contacto": "/#contacto",
+};
+
+/** Ruta citada lista para enlazar: corrige anclas antiguas sin tocar el resto. */
+export function normalizeSource(source: string): string {
+  return LEGACY_SOURCES[source] ?? source;
+}
+
+/** Nombre legible de cada sección enlazable (sin `#`, que no dice nada a quien lee). */
+const SECTION_LABELS_ES: Record<string, string> = {
+  "sobre-mi": "Sobre mí",
+  contacto: "Contacto",
+  especialidades: "Especialidades",
+  proyectos: "Proyectos",
+  trayectoria: "Trayectoria",
+  experiencia: "Experiencia",
+  formacion: "Formación",
+  competencias: "Competencias",
+  herramientas: "Herramientas",
+  certificaciones: "Certificaciones",
+  idiomas: "Idiomas",
+  complementarias: "Actividades",
+  flotacion: "Flotación",
+  balance: "Balance de masa",
+  pourbaix: "Eh-pH",
+  planta: "Planta en vivo",
+};
+
+const SECTION_LABELS_EN: Record<string, string> = {
+  "sobre-mi": "About",
+  contacto: "Contact",
+  especialidades: "Specialties",
+  proyectos: "Projects",
+  trayectoria: "Career",
+  experiencia: "Experience",
+  formacion: "Education",
+  competencias: "Skills",
+  herramientas: "Tools",
+  certificaciones: "Certifications",
+  idiomas: "Languages",
+  complementarias: "Activities",
+  flotacion: "Flotation",
+  balance: "Mass balance",
+  pourbaix: "Eh-pH",
+  planta: "Live plant",
+};
+
+function humanize(text: string): string {
+  const readable = text.replace(/-/g, " ").slice(0, 28);
+  return readable.charAt(0).toUpperCase() + readable.slice(1);
+}
+
+/** Nombre de la sección citada (vacío si la ruta no lleva ancla). */
+function sectionLabel(hash: string | undefined, english: boolean): string {
+  if (!hash) return "";
+  const sections = english ? SECTION_LABELS_EN : SECTION_LABELS_ES;
+  return sections[hash] ?? humanize(hash);
+}
+
+/** Nombre de la página citada: tabla editorial o, en su defecto, el último segmento. */
+function pageLabel(basePath: string, source: string, english: boolean): string {
+  const known = (english ? SOURCE_LABELS_EN : SOURCE_LABELS_ES)[basePath];
+  if (known) return known;
+  const lastSegment = basePath.split("/").filter(Boolean).at(-1);
+  return lastSegment ? humanize(lastSegment) : source;
+}
+
 /** Etiqueta editorial compacta para una ruta interna citada por el asistente. */
 export function formatSourceLabel(source: string, english: boolean): string {
-  const [basePath, hash] = source.split("#");
-  const table = english ? SOURCE_LABELS_EN : SOURCE_LABELS_ES;
-  const known = table[basePath];
-  if (known) return hash ? `${known} · #${hash}` : known;
-  const lastSegment = basePath.split("/").filter(Boolean).at(-1);
-  if (!lastSegment) return source;
-  const readable = lastSegment.replace(/-/g, " ").slice(0, 28);
-  return readable.charAt(0).toUpperCase() + readable.slice(1);
+  const [basePath, hash] = normalizeSource(source).split("#");
+  const section = sectionLabel(hash, english);
+  const page = pageLabel(basePath, source, english);
+  if (!section) return page;
+  // En la portada basta con la sección; en otras páginas se antepone la página.
+  return basePath === "/" ? section : `${page} · ${section}`;
 }
 
 function readSseFields(block: string): { event: string; dataLine: string } {
