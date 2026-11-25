@@ -152,7 +152,7 @@ export const es: Dictionary = {
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
   },
   specialties: {
-    eyebrow: "02 / Especialidades técnicas",
+    eyebrow: "01 / Especialidades técnicas",
     heading: { lines: ["Áreas de dominio e", "ingeniería"], accent: "aplicada." },
     intro:
       "Integración de fundamentos metalúrgicos, modelamiento computacional y desarrollo de software técnico de alto nivel.",
@@ -190,7 +190,7 @@ export const es: Dictionary = {
     ],
   },
   about: {
-    eyebrow: "01 / Mi historia",
+    eyebrow: "03 / Mi historia",
     anchor: "sobre-mi",
     cta: "Leer mi historia",
     heading: { lines: ["La ingeniería empieza", "con una buena"], accent: "pregunta." },
@@ -201,7 +201,7 @@ export const es: Dictionary = {
     ],
   },
   projects: {
-    eyebrow: "03 / Trabajo seleccionado",
+    eyebrow: "02 / Trabajo seleccionado",
     anchor: "proyectos",
     heading: { lines: ["De la pregunta"], accent: "al proyecto." },
     ctaAll: "Ver todos los proyectos",
@@ -248,7 +248,7 @@ export const es: Dictionary = {
       "Modelos simplificados para exploración y aprendizaje; requieren validación específica antes de cualquier uso operacional.",
   },
   contact: {
-    eyebrow: "06 / Lo que viene",
+    eyebrow: "04 / Lo que viene",
     id: "contacto",
     heading: { lines: ["¿Un desafío", "para abordar"], accent: "juntos?" },
     intro:

@@ -112,9 +112,9 @@ function SpecialtiesBlock({
           {specialties.items.map((spec, index) => (
             <Reveal key={spec.title}>
               <div className="border-t border-line pt-6">
-                <span className="font-mono text-xs text-accent">0{index + 1}</span>
+                <span className="font-mono text-sm text-accent">0{index + 1}</span>
                 <h3 className="mt-2 font-serif text-xl font-medium text-ink">{spec.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted">{spec.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{spec.description}</p>
               </div>
             </Reveal>
           ))}
