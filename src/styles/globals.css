@@ -108,7 +108,11 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 .portfolio-button.primary:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); }
 .portfolio-button.outline { background: transparent; }
 .portfolio-button:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); }
-.hero-location { font-size: 12px; color: var(--color-muted); margin-top: 16px; }
+.hero-location { font-size: 13px; color: var(--color-muted); margin-top: 16px; }
+/* Prueba rápida para reclutadores: instituciones y herramientas en chips sobrios */
+.hero-credentials { display: flex; flex-wrap: wrap; gap: 8px; max-width: 520px; margin: -6px 0 24px; }
+.hero-credentials li { font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line); border-left: 2px solid var(--color-accent); padding: 6px 10px; border-radius: 3px; }
+.hero-projects-link { margin-top: -6px; }
 .hero-location span { margin-inline: 9px; }
 
 /* Tarjeta ejecutiva de retrato */
@@ -116,7 +120,7 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 .hero-portrait-media { position: relative; width: 100%; aspect-ratio: 0.95; background: var(--color-bg); overflow: hidden; }
 .hero-portrait-image { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; transition: transform 0.5s ease; }
 .hero-portrait-card:hover .hero-portrait-image { transform: scale(1.02); }
-.hero-portrait-meta { display: flex; align-items: center; padding: 14px 18px; border-top: 1px solid var(--color-line); background: var(--color-bg); font-size: 12px; }
+.hero-portrait-meta { display: flex; align-items: center; padding: 14px 18px; border-top: 3px solid var(--color-accent); background: var(--color-bg); font-size: 12px; }
 .portrait-identity { display: flex; flex-direction: column; gap: 2px; }
 .portrait-name { font-weight: 650; font-size: 13px; color: var(--color-ink); }
 .portrait-title { font-size: 11px; color: var(--color-muted); }
