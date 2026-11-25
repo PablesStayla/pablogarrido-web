@@ -26,6 +26,7 @@ export function AssistantChat({
         <Assistant.Viewport>
           <Assistant.ScrollArea>
             <Assistant.Messages />
+            <Assistant.QuickActions />
             <Assistant.Suggestions />
             <Assistant.FollowUps />
             <Assistant.ThinkingIndicator />

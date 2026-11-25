@@ -32,15 +32,18 @@ export const metadata: Metadata = buildPageMetadata({
 
 function Block({
   title,
+  id,
   children,
   className = "",
 }: {
   title: string;
+  /** Ancla estable: el asistente enlaza a estas secciones como fuente (/cv#…). */
+  id?: string;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`print:break-inside-avoid ${className}`}>
+    <section id={id} className={`print:break-inside-avoid ${className}`}>
       <h3 className="text-xs font-semibold tracking-[0.2em] text-accent uppercase print:text-slate-900">
         {title}
       </h3>
@@ -142,7 +145,7 @@ function ProfileHeader({ settings }: { settings: SiteSettings }) {
 
 function EducationSection({ education }: { education: PublicEducation[] }) {
   return (
-    <Block title="Formación Académica">
+    <Block id="formacion" title="Formación Académica">
       <div className="space-y-6">
         {education.map((item) => (
           <div
@@ -215,7 +218,7 @@ const TECHNICAL_SPECIALTIES = [
 
 function GroupedCompetenciesSection() {
   return (
-    <Block title="Competencias Técnicas por Especialidad">
+    <Block id="competencias" title="Competencias Técnicas por Especialidad">
       <div className="space-y-6">
         {TECHNICAL_SPECIALTIES.map((spec) => (
           <div key={spec.category} className="space-y-2">
@@ -242,7 +245,7 @@ function GroupedCompetenciesSection() {
 
 function SoftwareSkillsSection({ software }: { software: string[] }) {
   return (
-    <Block title="Software y Herramientas">
+    <Block id="herramientas" title="Software y Herramientas">
       <p className="font-mono text-xs leading-relaxed text-muted print:text-slate-800">
         {software.join(", ")}.
       </p>
@@ -252,7 +255,7 @@ function SoftwareSkillsSection({ software }: { software: string[] }) {
 
 function CertificationsSection({ certifications }: { certifications: string[] }) {
   return (
-    <Block title="Certificaciones y Formación">
+    <Block id="certificaciones" title="Certificaciones y Formación">
       <ul className="space-y-2.5 text-xs text-muted print:text-slate-700">
         {certifications.map((item) => (
           <li key={item} className="flex items-start gap-2.5">
@@ -267,7 +270,7 @@ function CertificationsSection({ certifications }: { certifications: string[] })
 
 function LanguagesSection({ languages }: { languages: { name: string; level: string }[] }) {
   return (
-    <Block title="Idiomas">
+    <Block id="idiomas" title="Idiomas">
       <ul className="space-y-2 text-xs text-muted print:text-slate-700">
         {languages.map((language) => (
           <li
@@ -304,7 +307,7 @@ export default async function CvPage() {
       <div className="mt-12 grid gap-14 lg:grid-cols-[1.6fr_1fr] print:grid-cols-1 print:gap-8">
         {/* Columna Principal: Experiencia */}
         <div>
-          <Block title="Experiencia Profesional e Investigación">
+          <Block id="experiencia" title="Experiencia Profesional e Investigación">
             <ExperienceTimeline items={experience} />
           </Block>
         </div>

@@ -128,7 +128,7 @@ const entries: Entry[] = [
       "experience",
       "career",
     ],
-    sources: ["/cv", "/mi-historia"],
+    sources: ["/cv", "/#sobre-mi"],
     es: `Experiencia: ${experience.map((item) => `${item.period}: ${item.role} (${item.company})`).join(" · ")}. Detalle completo en [CV](/cv).`,
     en: `Experience: ${experience.map((item) => `${item.period}: ${item.role} (${item.company})`).join(" · ")}. Full detail at [CV](/cv) (Spanish).`,
   },
@@ -168,7 +168,7 @@ const entries: Entry[] = [
       "studied",
       "studies",
     ],
-    sources: ["/cv", "/mi-historia"],
+    sources: ["/cv", "/#sobre-mi"],
     es: `Formación: Ingeniería Civil Metalúrgica (2024, Distinción Máxima, Universidad de Concepción), Licenciatura en Ciencias de la Ingeniería (2021, UdeC) y Técnico de Nivel Medio en Mecánica Industrial (2014). Más en [CV](/cv).`,
     en: `Education: BEng in Metallurgical Engineering (2024, highest distinction, Universidad de Concepción), BSc in Engineering Sciences (2021, UdeC), and Industrial Mechanics Technical Diploma (2014). See [CV](/cv).`,
   },
@@ -203,9 +203,9 @@ const entries: Entry[] = [
   {
     topic: "contact",
     keys: ["contacto", "correo", "email", "escribir", "contact", "reach", "mail"],
-    sources: ["/contacto"],
-    es: `Puedes escribir a ${site.email} o usar el formulario en [Contacto](/contacto). En GitHub: [GitHub](${site.github}).`,
-    en: `You can write to ${site.email} or use the form at [Contact](/contacto). GitHub: [GitHub](${site.github}).`,
+    sources: ["/#contacto"],
+    es: `Puedes escribir a ${site.email} o usar el formulario en [Contacto](/#contacto). En GitHub: [GitHub](${site.github}).`,
+    en: `You can write to ${site.email} or use the form at [Contact](/#contacto). GitHub: [GitHub](${site.github}).`,
   },
   {
     topic: "availability",
@@ -221,16 +221,16 @@ const entries: Entry[] = [
       "hiring",
       "relocation",
     ],
-    sources: ["/contacto", "/cv"],
-    es: `Disponibilidad: ${site.availability}. Abierto a roles de procesos, proyectos, CFD y analítica de datos aplicada. Puedes coordinar vía [Contacto](/contacto).`,
-    en: `Availability: ${site.availability} (in Chile). Open to roles in processes, projects, CFD and applied data analytics. Reach out via [Contact](/contacto).`,
+    sources: ["/#contacto", "/cv"],
+    es: `Disponibilidad: ${site.availability}. Abierto a roles de procesos, proyectos, CFD y analítica de datos aplicada. Puedes coordinar vía [Contacto](/#contacto).`,
+    en: `Availability: ${site.availability} (in Chile). Open to roles in processes, projects, CFD and applied data analytics. Reach out via [Contact](/#contacto).`,
   },
   {
     topic: "salary",
     keys: ["salario", "sueldo", "remuneracion", "pretension", "salary", "pay", "compensation"],
-    sources: ["/contacto"],
-    es: `Sobre compensación no incluyo cifras en el sitio; lo mejor es conversarlo directamente con Pablo en ${site.email} o desde [Contacto](/contacto).`,
-    en: `No salary figures are published here; best discussed directly with Pablo at ${site.email} or via [Contact](/contacto).`,
+    sources: ["/#contacto"],
+    es: `Sobre compensación no incluyo cifras en el sitio; lo mejor es conversarlo directamente con Pablo en ${site.email} o desde [Contacto](/#contacto).`,
+    en: `No salary figures are published here; best discussed directly with Pablo at ${site.email} or via [Contact](/#contacto).`,
   },
   {
     topic: "languages",
@@ -583,5 +583,5 @@ export function followUpsFor(
 
 export const assistantFallback = (english: boolean): string =>
   english
-    ? `I don't have that information with certainty. The best option is emailing Pablo at ${site.email} or using the [Contact](/contacto) page.`
-    : `No tengo esa información con certeza. Lo mejor es escribir a Pablo en ${site.email} o usar la página de [Contacto](/contacto).`;
+    ? `I don't have that information with certainty. The best option is emailing Pablo at ${site.email} or using the [Contact](/#contacto) page.`
+    : `No tengo esa información con certeza. Lo mejor es escribir a Pablo en ${site.email} o usar la página de [Contacto](/#contacto).`;

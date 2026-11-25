@@ -11,6 +11,7 @@ import {
   formatSourceLabel,
   GREETING_ID,
   MAX_INPUT_CHARS,
+  normalizeSource,
 } from "@/components/chat/assistant-types";
 import { isSafeInternalPath, Markdown } from "@/components/chat/markdown-lite";
 
@@ -22,14 +23,17 @@ const THUMB_PATHS: Record<AssistantRating, string> = {
 function AssistantPanel({ children }: { children: ReactNode }) {
   const { state } = useAssistant();
   if (!state.open) return null;
+  // Móvil: hoja a pantalla completa (más espacio de lectura y sin el botón
+  // flotante encima). Desde sm: tarjeta flotante, ampliable.
   const sizeClass = state.expanded
-    ? "max-h-[min(76vh,calc(100dvh-10.5rem))] w-[min(94vw,34rem)]"
-    : "max-h-[min(70vh,calc(100dvh-10.5rem))] w-[min(92vw,23.5rem)]";
+    ? "sm:max-h-[min(76vh,calc(100dvh-10.5rem))] sm:w-[min(94vw,34rem)]"
+    : "sm:max-h-[min(70vh,calc(100dvh-10.5rem))] sm:w-[min(92vw,23.5rem)]";
   return (
     <div
       role="dialog"
       aria-label={state.copy.title}
-      className={`fixed bottom-24 right-4 z-50 flex flex-col border border-line bg-bg shadow-2xl transition-[width,max-height] duration-200 sm:bottom-24 sm:right-6 ${sizeClass}`}
+      data-assistant-panel
+      className={`fixed inset-0 z-50 flex h-dvh w-full flex-col bg-bg sm:inset-auto sm:bottom-24 sm:right-6 sm:h-auto sm:border sm:border-line sm:shadow-2xl sm:transition-[width,max-height] sm:duration-200 ${sizeClass}`}
     >
       {children}
     </div>
@@ -44,7 +48,7 @@ function AssistantHeader({ children }: { children?: ReactNode }) {
         <AssistantAvatar size={36} active />
         <div className="min-w-0">
           <p className="font-serif text-sm font-semibold text-ink">{state.copy.title}</p>
-          <p className="flex items-center gap-1.5 text-[10px] leading-tight text-muted">
+          <p className="flex items-center gap-1.5 text-[11px] leading-tight text-muted">
             <span
               aria-hidden="true"
               className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"
@@ -160,7 +164,7 @@ function AssistantScrollArea({ children }: { children: ReactNode }) {
 function AssistantUserBubble({ message }: { message: AssistantMsg }) {
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="max-w-[85%] whitespace-pre-wrap bg-ink px-3 py-2 text-xs leading-relaxed text-bg">
+      <div className="max-w-[85%] whitespace-pre-wrap bg-ink px-3 py-2 text-sm leading-relaxed text-bg">
         {message.content}
       </div>
     </div>
@@ -170,7 +174,7 @@ function AssistantUserBubble({ message }: { message: AssistantMsg }) {
 function SourceChip({ source, english }: { source: string; english: boolean }) {
   const label = formatSourceLabel(source, english);
   const chipClass =
-    "inline-flex items-center gap-1 border border-line bg-bg px-2 py-0.5 text-[10px] text-ink transition-colors hover:border-accent hover:text-accent";
+    "inline-flex min-h-7 items-center gap-1 border border-line bg-bg px-2 py-0.5 text-xs text-ink transition-colors hover:border-accent hover:text-accent";
   if (source.toLowerCase().endsWith(".pdf")) {
     return (
       <a href={source} download className={chipClass}>
@@ -187,14 +191,16 @@ function SourceChip({ source, english }: { source: string; english: boolean }) {
 
 function AssistantReplySources({ message }: { message: AssistantMsg }) {
   const { state } = useAssistant();
-  const safeSources = (message.sources ?? []).filter(isSafeInternalPath);
+  const safeSources = [...new Set((message.sources ?? []).map(normalizeSource))].filter(
+    isSafeInternalPath,
+  );
   if (safeSources.length === 0) return null;
   return (
     <nav
       aria-label={state.copy.sources}
       className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2"
     >
-      <span className="text-[10px] tracking-wide text-muted uppercase">{state.copy.sources}:</span>
+      <span className="text-[11px] tracking-wide text-muted uppercase">{state.copy.sources}:</span>
       {safeSources.map((source) => (
         <SourceChip key={source} source={source} english={state.english} />
       ))}
@@ -212,7 +218,7 @@ function AssistantRetryButton({ message }: { message: AssistantMsg }) {
       type="button"
       disabled={state.busy}
       onClick={() => void actions.retry(bubbleId, retryText)}
-      className="mt-1.5 inline-flex items-center gap-1 border border-accent px-2.5 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-accent hover:text-bg disabled:opacity-40"
+      className="mt-1.5 inline-flex items-center gap-1 border border-accent px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-bg disabled:opacity-40"
     >
       {state.copy.retry}
     </button>
@@ -296,7 +302,7 @@ function AssistantReplyBubble({
     <div className="flex items-end gap-2">
       <AssistantAvatar size={22} />
       <div className="flex min-w-0 max-w-[85%] flex-col items-start gap-1">
-        <div className="w-full border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-ink">
+        <div className="w-full border border-line bg-surface px-3 py-2 text-sm leading-relaxed text-ink">
           <Markdown>{message.content}</Markdown>
           <AssistantReplySources message={message} />
           <AssistantRetryButton message={message} />
@@ -336,11 +342,46 @@ function AssistantSuggestions() {
           key={suggestion}
           type="button"
           onClick={() => void actions.send(suggestion)}
-          className="border border-line bg-bg px-2 py-1.5 text-left text-[11px] text-ink transition-colors hover:border-accent hover:text-accent"
+          className="min-h-9 border border-line bg-bg px-2.5 py-1.5 text-left text-[13px] text-ink transition-colors hover:border-accent hover:text-accent"
         >
           {suggestion}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Accesos directos para reclutadores: actúan en vez de gastar una respuesta.
+ * Solo en el estado inicial, junto a las sugerencias.
+ */
+function AssistantQuickActions() {
+  const { state, actions } = useAssistant();
+  if (state.messages.length > 0) return null;
+  const actionClass =
+    "inline-flex min-h-9 items-center gap-1.5 border border-accent px-2.5 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-accent hover:text-bg";
+  return (
+    <div className="mt-1 flex flex-col gap-1.5">
+      <p className="text-[11px] tracking-wide text-muted uppercase">{state.copy.quickActions}</p>
+      <div className="flex flex-wrap gap-2">
+        <a href="/cv-pablo-garrido.pdf" download className={actionClass}>
+          {state.copy.quickCv} <span aria-hidden="true">↓</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => void actions.send(state.copy.quickSummaryPrompt)}
+          className={actionClass}
+        >
+          {state.copy.quickSummary}
+        </button>
+        <Link
+          href={state.english ? "/en#contacto" : "/#contacto"}
+          onClick={actions.closePanel}
+          className={actionClass}
+        >
+          {state.copy.quickContact} <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -358,14 +399,14 @@ function AssistantFollowUps() {
   if (items.length === 0) return null;
   return (
     <div className="mt-1 flex flex-col gap-1.5 pl-7">
-      <p className="text-[10px] tracking-wide text-muted uppercase">{state.copy.followUps}</p>
+      <p className="text-[11px] tracking-wide text-muted uppercase">{state.copy.followUps}</p>
       <div className="flex flex-wrap gap-1.5">
         {items.map((question) => (
           <button
             key={question}
             type="button"
             onClick={() => void actions.send(question)}
-            className="border border-line bg-bg px-2 py-1 text-left text-[11px] text-ink transition-colors hover:border-accent hover:text-accent"
+            className="min-h-9 border border-line bg-bg px-2.5 py-1 text-left text-[13px] text-ink transition-colors hover:border-accent hover:text-accent"
           >
             {question}
           </button>
@@ -378,7 +419,7 @@ function AssistantFollowUps() {
 function AssistantThinkingIndicator() {
   const { state } = useAssistant();
   if (!state.busy) return null;
-  return <p className="text-[11px] text-muted">{state.copy.thinking}</p>;
+  return <p className="text-xs text-muted">{state.copy.thinking}</p>;
 }
 
 function AssistantJumpToLatest() {
@@ -428,7 +469,7 @@ function AssistantComposer() {
 
   return (
     <form
-      className="flex flex-col gap-1.5 border-t border-line p-3"
+      className="flex flex-col gap-1.5 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"
       onSubmit={(event) => {
         event.preventDefault();
         void actions.send(state.input);
@@ -436,7 +477,7 @@ function AssistantComposer() {
     >
       <div className="flex items-end gap-2">
         <label htmlFor="assistant-input" className="sr-only">
-          {state.copy.placeholder}
+          {state.copy.inputLabel}
         </label>
         <textarea
           id="assistant-input"
@@ -448,20 +489,20 @@ function AssistantComposer() {
           maxLength={MAX_INPUT_CHARS}
           autoComplete="off"
           placeholder={state.copy.placeholder}
-          className="max-h-28 min-h-[2.125rem] min-w-0 flex-1 resize-none border border-line bg-bg px-3 py-2 text-xs leading-snug text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+          className="max-h-28 min-h-[2.5rem] min-w-0 flex-1 resize-none border border-line bg-bg px-3 py-2 text-base leading-snug sm:min-h-[2.125rem] sm:text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
         />
         {state.busy ? (
           <button
             type="button"
             onClick={actions.stop}
-            className="shrink-0 border border-accent px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-bg"
+            className="min-h-10 shrink-0 border border-accent px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent hover:text-bg"
           >
             {state.copy.stop}
           </button>
         ) : (
           <button
             type="submit"
-            className="shrink-0 bg-ink px-3 py-2 text-xs font-semibold text-bg transition-opacity hover:opacity-90"
+            className="min-h-10 shrink-0 bg-ink px-3 py-2 text-sm font-semibold text-bg transition-opacity hover:opacity-90"
           >
             {state.copy.send}
           </button>
@@ -479,7 +520,7 @@ function AssistantComposer() {
 function AssistantDisclaimer() {
   const { state } = useAssistant();
   return (
-    <p className="border-t border-line px-4 py-2 text-[10px] leading-snug text-muted">
+    <p className="border-t border-line px-4 py-2 text-[11px] leading-snug text-muted">
       {state.copy.disclaimer}
     </p>
   );
@@ -494,7 +535,9 @@ function AssistantTrigger() {
       onClick={actions.openPanel}
       aria-label={state.copy.fab}
       aria-expanded={state.open}
-      className="fixed bottom-5 right-4 z-40 flex items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:bottom-6 sm:right-6"
+      // En móvil la hoja ocupa toda la pantalla: el botón flotante se oculta
+      // mientras está abierta para no tapar el campo de texto.
+      className={`fixed bottom-5 right-4 z-40 flex items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:bottom-6 sm:right-6 ${state.open ? "max-sm:hidden" : ""}`}
     >
       <AssistantAvatar size={56} active />
     </button>
@@ -517,6 +560,7 @@ export const Assistant = {
   ReplySources: AssistantReplySources,
   RetryButton: AssistantRetryButton,
   ReplyActions: AssistantReplyActions,
+  QuickActions: AssistantQuickActions,
   Suggestions: AssistantSuggestions,
   FollowUps: AssistantFollowUps,
   ThinkingIndicator: AssistantThinkingIndicator,

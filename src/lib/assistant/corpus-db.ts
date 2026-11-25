@@ -99,7 +99,7 @@ function profileChunks(rows: CorpusRows): CorpusChunk[] {
     "Perfil general de Pablo Garrido",
     `${p.name} — ${p.title}. ${p.tagline} Ubicación: ${p.location}. ${p.availability}. Indicadores: ${statsSummary}.`,
   );
-  add("sobre-mi", "/#quien-soy", "Quién es Pablo", p.aboutBody);
+  add("sobre-mi", "/#sobre-mi", "Quién es Pablo", p.aboutBody);
   add(
     "contacto",
     "/#contacto",
@@ -116,7 +116,7 @@ function experienceChunks(rows: CorpusRows): CorpusChunk[] {
   for (const item of experience)
     add(
       "experiencia",
-      "/#experiencia",
+      "/cv#experiencia",
       `${item.role} — ${item.period}`,
       `${item.period} · ${item.role} — ${item.company}. ${item.highlights.join(" · ")}`,
     );
@@ -130,7 +130,7 @@ function educationChunks(rows: CorpusRows): CorpusChunk[] {
   for (const item of education)
     add(
       "educacion",
-      "/#educacion",
+      "/cv#formacion",
       `${item.degree} — ${item.school}`,
       `${item.period} · ${item.degree}, ${item.school}. ${item.note}`,
     );
@@ -146,7 +146,7 @@ function certificationsChunks(rows: CorpusRows): CorpusChunk[] {
       : staticCertifications;
   add(
     "certificaciones",
-    "/#certificaciones",
+    "/cv#certificaciones",
     "Certificaciones",
     `Certificaciones: ${certifications.join("; ")}.`,
   );
@@ -167,7 +167,7 @@ function skillsChunks(rows: CorpusRows): CorpusChunk[] {
   const languages = rows.languages.length > 0 ? rows.languages : staticLanguages;
   add(
     "habilidades",
-    "/#habilidades",
+    "/cv#competencias",
     "Software, áreas e idiomas",
     `Software y herramientas: ${software.join(", ")}. Áreas: ${areas.join(", ")}. Idiomas: ${languages
       .map((item) => `${item.name} ${item.level}`)

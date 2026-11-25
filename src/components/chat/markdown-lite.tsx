@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { normalizeSource } from "@/components/chat/assistant-types";
 
 export type InlineToken =
   | { kind: "text"; text: string }
@@ -156,8 +157,9 @@ function renderLink(key: string, text: string, href: string): ReactNode {
         </a>
       );
     }
+    // Respuestas ya guardadas o del modelo pueden citar rutas antiguas (/contacto…).
     return (
-      <Link key={key} href={href} className={LINK_CLASS}>
+      <Link key={key} href={normalizeSource(href)} className={LINK_CLASS}>
         {text}
       </Link>
     );
