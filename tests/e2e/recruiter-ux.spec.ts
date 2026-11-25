@@ -26,7 +26,7 @@ test("móvil: el menú es navegable y se cierra tras seleccionar una ruta", asyn
     "aria-expanded",
     "true",
   );
-  await menu.getByRole("link", { name: "Proyectos / MVPs" }).click();
+  await menu.getByRole("link", { name: "Proyectos", exact: true }).click();
   await page.waitForURL("**/proyectos");
   await expect(menu).toBeHidden();
 });

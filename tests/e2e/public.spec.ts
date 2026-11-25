@@ -13,23 +13,36 @@ test.describe("Sitio público", () => {
 
   test("el CV muestra experiencia y formación", async ({ page }) => {
     await appReady(page, "/cv");
-    await expect(page.getByRole("heading", { level: 1, name: "CV." })).toBeVisible();
-    await expect(page.getByText("Experiencia", { exact: true })).toBeVisible();
-    await expect(page.getByText("Educación", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Pablo Garrido/ })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Experiencia Profesional e Investigación" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Formación Académica" })).toBeVisible();
   });
 
   test("el portafolio lista los proyectos sembrados", async ({ page }) => {
     await appReady(page, "/proyectos");
-    await expect(page.getByRole("heading", { level: 1, name: "Proyectos." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Proyectos / MVPs." })).toBeVisible();
     await expect(page.getByText("Mojabilidad e infiltración en minerales oxidados")).toBeVisible();
   });
 
   test("el producto de simuladores metalúrgicos renderiza las herramientas", async ({ page }) => {
     await appReady(page, "/proyectos/simulacion-metalurgica-flotacion-pourbaix");
-    await expect(page.getByRole("heading", { name: "Cinética de flotación" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Fórmula de dos productos" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Diagrama Eh-pH del cobre" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Planta en vivo" })).toBeVisible();
+    // los cuatro simuladores viven en pestañas accesibles de una misma suite
+    const tabs = page.getByRole("tablist", { name: "Simuladores metalúrgicos interactivos" });
+    for (const name of [
+      "01 · Cinética de flotación",
+      "02 · Balance de masa",
+      "03 · Eh-pH de Pourbaix",
+      "04 · Planta en vivo",
+    ]) {
+      await expect(tabs.getByRole("tab", { name })).toBeVisible();
+    }
+    await expect(tabs.getByRole("tab", { name: "01 · Cinética de flotación" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("tabpanel")).toBeVisible();
   });
 
   test("el modo oscuro conmuta y persiste", async ({ page }) => {
@@ -73,9 +86,9 @@ test.describe("Sitio público", () => {
 
   test("cada página interna comparte su propio og:url y og:title", async ({ page }) => {
     for (const [path, title] of [
-      ["/cv", "CV"],
-      ["/proyectos", "Proyectos"],
-      ["/cursos", "Cursos"],
+      ["/cv", "CV Profesional"],
+      ["/proyectos", "Proyectos y Simuladores"],
+      ["/cursos", "Cursos y Plantillas"],
     ]) {
       await page.goto(path);
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
