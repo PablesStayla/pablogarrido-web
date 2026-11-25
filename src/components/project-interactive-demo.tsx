@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { MiningObservation } from "@/lib/mining-wdi";
 
 type SimTab = "flotacion" | "balance" | "pourbaix" | "planta";
@@ -99,19 +99,55 @@ function nextTabId(current: SimTab, key: string): SimTab | null {
   return null;
 }
 
+/**
+ * Pestaña pedida por el hash de la URL (`#balance`, `#pourbaix`…). Los enlaces
+ * profundos del asistente y de la documentación apuntan a estos anclajes.
+ */
+export function simTabFromHash(hash: string): SimTab | null {
+  let id = hash.replace(/^#/, "");
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Hash mal codificado: se compara tal cual.
+  }
+  const normalized = id.trim().toLowerCase();
+  return SIM_TABS.find((tab) => tab.id === normalized)?.id ?? null;
+}
+
 function MetallurgySuiteDemo() {
   const [activeTab, setActiveTab] = useState<SimTab>("flotacion");
+  const suiteRef = useRef<HTMLDivElement>(null);
+
+  // El hash solo existe en el cliente: se lee después de hidratar para no
+  // romper el primer render del servidor, y se sigue en cada hashchange.
+  useEffect(() => {
+    function syncWithHash() {
+      const fromHash = simTabFromHash(window.location.hash);
+      if (!fromHash) return;
+      setActiveTab(fromHash);
+      suiteRef.current?.scrollIntoView({ block: "start" });
+    }
+    syncWithHash();
+    window.addEventListener("hashchange", syncWithHash);
+    return () => window.removeEventListener("hashchange", syncWithHash);
+  }, []);
+
+  function selectTab(target: SimTab) {
+    setActiveTab(target);
+    // URL compartible sin saltar de posición ni crear entradas de historial.
+    window.history.replaceState(null, "", `#${target}`);
+  }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const target = nextTabId(activeTab, event.key);
     if (!target) return;
     event.preventDefault();
-    setActiveTab(target);
+    selectTab(target);
     document.getElementById(`sim-tab-${target}`)?.focus();
   }
 
   return (
-    <div className="border border-line bg-surface p-6 md:p-8">
+    <div ref={suiteRef} className="border border-line bg-surface p-6 md:p-8">
       <div className="mb-6 border-b border-line pb-4">
         <span className="text-[10px] font-semibold tracking-widest text-accent uppercase">
           Suite de Simuladores Interactivos
@@ -135,7 +171,7 @@ function MetallurgySuiteDemo() {
                 aria-selected={selected}
                 aria-controls={`sim-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => selectTab(tab.id)}
                 onKeyDown={handleTabKeyDown}
                 className={`border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   selected

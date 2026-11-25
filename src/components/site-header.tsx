@@ -63,7 +63,7 @@ function LocaleSwitchLink({ english }: { english: boolean }) {
       href={target.href}
       hrefLang={target.hrefLang}
       aria-label={target.ariaLabel}
-      className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-muted hover:text-accent"
+      className="inline-flex min-h-11 min-w-9 items-center justify-center px-1 text-xs font-semibold text-muted hover:text-accent"
     >
       {target.code}
     </Link>

@@ -7,7 +7,6 @@ export function CvPrintButton() {
       onClick={() => window.print()}
       data-print-hide
       className="inline-flex items-center gap-2 border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-accent hover:text-accent cursor-pointer"
-      aria-label="Imprimir o guardar CV como PDF"
     >
       <svg
         className="h-4 w-4"
