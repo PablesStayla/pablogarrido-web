@@ -88,7 +88,15 @@ export const en: Dictionary = {
     empty: "Featured projects will be published here soon.",
     footnote:
       "Illustrations are conceptual. Project scopes and figures are sourced from my CV, not confidential results or live simulations.",
-    artFootnotes: ["CONCEPTUAL ILLUSTRATION"],
+    artLabels: {
+      grains: "MINERAL × SOLUTION",
+      cyclone: "GEOMETRY × FLOW",
+      control: "SHIFTS × CONTROL",
+      bars: "SERIES × TREND",
+      nodes: "TOOLS × AI",
+      map: "TERRITORY × DATA",
+      kinetics: "KINETICS × EQUILIBRIUM",
+    },
     items: [
       {
         id: "en-1",
