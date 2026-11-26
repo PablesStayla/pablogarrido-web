@@ -31,54 +31,66 @@ function classifyLine(line: string): MarkdownLine {
   return { kind: "text", text: line };
 }
 
-export function renderCourseMarkdown(md: string): string {
-  const html: string[] = [];
-  let paragraph: string[] = [];
-  // `as`: con una anotación, TS estrecharía `list` a `null` sin ver los cierres que la reasignan.
-  let list = null as { tag: "ul" | "ol"; items: string[] } | null;
+type RenderState = {
+  html: string[];
+  paragraph: string[];
+  list: { tag: "ul" | "ol"; items: string[] } | null;
+};
 
-  const flushParagraph = () => {
-    if (paragraph.length > 0) html.push(`<p>${inline(paragraph.join(" "))}</p>`);
-    paragraph = [];
-  };
-  const flushList = () => {
-    if (list) {
-      const items = list.items.map((item) => `<li>${inline(item)}</li>`).join("");
-      html.push(`<${list.tag}>${items}</${list.tag}>`);
-    }
-    list = null;
-  };
+function flushParagraph(state: RenderState): void {
+  if (state.paragraph.length > 0) state.html.push(`<p>${inline(state.paragraph.join(" "))}</p>`);
+  state.paragraph = [];
+}
 
-  for (const raw of md.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = classifyLine(raw.trim());
-
-    if (line.kind === "empty") {
-      flushParagraph();
-      flushList();
-      continue;
-    }
-    if (line.kind === "heading") {
-      flushParagraph();
-      flushList();
-      html.push(`<h${line.level}>${inline(line.text)}</h${line.level}>`);
-      continue;
-    }
-    if (line.kind === "item") {
-      flushParagraph();
-      if (list?.tag !== line.tag) {
-        flushList();
-        list = { tag: line.tag, items: [] };
-      }
-      list.items.push(line.text);
-      continue;
-    }
-    flushList();
-    paragraph.push(line.text);
+function flushList(state: RenderState): void {
+  const { list } = state;
+  if (list) {
+    const items = list.items.map((item) => `<li>${inline(item)}</li>`).join("");
+    state.html.push(`<${list.tag}>${items}</${list.tag}>`);
   }
-  flushParagraph();
-  flushList();
+  state.list = null;
+}
 
-  return html.join("");
+function flushAll(state: RenderState): void {
+  flushParagraph(state);
+  flushList(state);
+}
+
+/** Una lista nueva empieza al cambiar de tipo (ul ↔ ol); si no, se acumula. */
+function addListItem(state: RenderState, tag: "ul" | "ol", text: string): void {
+  flushParagraph(state);
+  if (state.list?.tag !== tag) {
+    flushList(state);
+    state.list = { tag, items: [] };
+  }
+  state.list.items.push(text);
+}
+
+function renderLine(state: RenderState, line: MarkdownLine): void {
+  switch (line.kind) {
+    case "empty":
+      flushAll(state);
+      return;
+    case "heading":
+      flushAll(state);
+      state.html.push(`<h${line.level}>${inline(line.text)}</h${line.level}>`);
+      return;
+    case "item":
+      addListItem(state, line.tag, line.text);
+      return;
+    default:
+      flushList(state);
+      state.paragraph.push(line.text);
+  }
+}
+
+export function renderCourseMarkdown(md: string): string {
+  const state: RenderState = { html: [], paragraph: [], list: null };
+  for (const raw of md.replace(/\r\n?/g, "\n").split("\n")) {
+    renderLine(state, classifyLine(raw.trim()));
+  }
+  flushAll(state);
+  return state.html.join("");
 }
 
 /** Primer párrafo del Markdown convertido en texto plano, para tarjetas de catálogo. */

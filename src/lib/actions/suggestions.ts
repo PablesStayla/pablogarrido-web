@@ -91,13 +91,16 @@ export async function generateSuggestions() {
   redirect(`/admin/sugerencias?generated=${result.created}`);
 }
 
-export async function applySuggestionAction(formData: FormData) {
-  const user = await requireAdminSession();
-  const id = idOrThrow(formData, "/admin/sugerencias");
-  const db = await getDb();
-  let result: Awaited<ReturnType<typeof applySuggestion>>;
+type ApplyResult = Awaited<ReturnType<typeof applySuggestion>>;
+
+/** Aplica la sugerencia; si lanza, registra el error y redirige. */
+async function aplicarORedirigir(
+  db: Awaited<ReturnType<typeof getDb>>,
+  id: number,
+  email: string,
+): Promise<ApplyResult> {
   try {
-    result = await applySuggestion(db, id, user.email);
+    return await applySuggestion(db, id, email);
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -108,20 +111,29 @@ export async function applySuggestionAction(formData: FormData) {
     );
     redirect("/admin/sugerencias?error=apply");
   }
+}
 
-  if (!result.ok) {
-    if (result.reason === "stale") {
-      await audit({
-        userEmail: user.email,
-        action: "descartó por deriva",
-        entity: "sugerencia IA",
-        detail: `#${id}`,
-        event: "ai.suggestion_stale",
-      });
-      redirect("/admin/sugerencias?stale=1");
-    }
-    redirect("/admin/sugerencias?error=apply");
+/** Rechazo: por deriva se audita y se avisa; cualquier otro motivo es error. */
+async function redirigirRechazo(reason: string, email: string, id: number): Promise<never> {
+  if (reason === "stale") {
+    await audit({
+      userEmail: email,
+      action: "descartó por deriva",
+      entity: "sugerencia IA",
+      detail: `#${id}`,
+      event: "ai.suggestion_stale",
+    });
+    redirect("/admin/sugerencias?stale=1");
   }
+  redirect("/admin/sugerencias?error=apply");
+}
+
+export async function applySuggestionAction(formData: FormData) {
+  const user = await requireAdminSession();
+  const id = idOrThrow(formData, "/admin/sugerencias");
+  const db = await getDb();
+  const result = await aplicarORedirigir(db, id, user.email);
+  if (!result.ok) return redirigirRechazo(result.reason, user.email, id);
 
   const tag = TAG_BY_TARGET[result.target];
   await audit({
