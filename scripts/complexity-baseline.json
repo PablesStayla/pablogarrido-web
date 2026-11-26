@@ -41,28 +41,7 @@
   "scripts/evals/run.mjs::<callback>": [
     8
   ],
-  "scripts/evals/run.mjs::acumularPasoOpenCode": [
-    6
-  ],
-  "scripts/evals/run.mjs::aplicarErrorOpenCode": [
-    8
-  ],
-  "scripts/evals/run.mjs::aplicarEventoCodex": [
-    9
-  ],
-  "scripts/evals/run.mjs::buildAgentCommand": [
-    7
-  ],
-  "scripts/evals/run.mjs::cargarTarea": [
-    7
-  ],
-  "scripts/evals/run.mjs::computeEstado": [
-    12
-  ],
   "scripts/evals/run.mjs::construirLanzamiento": [
-    6
-  ],
-  "scripts/evals/run.mjs::crearSalidaEventos": [
     6
   ],
   "scripts/evals/run.mjs::main": [
@@ -71,26 +50,8 @@
   "scripts/evals/run.mjs::modoRun": [
     14
   ],
-  "scripts/evals/run.mjs::notasDe": [
-    12
-  ],
-  "scripts/evals/run.mjs::parseJsonLines": [
-    8
-  ],
-  "scripts/evals/run.mjs::parseOpenCodeOutput": [
-    9
-  ],
   "scripts/evals/run.mjs::PASO_OK": [
     7
-  ],
-  "scripts/evals/run.mjs::resolveEffectiveAgent": [
-    11
-  ],
-  "scripts/evals/run.mjs::sanitizeEnv": [
-    7
-  ],
-  "scripts/evals/run.mjs::validarToken": [
-    8
   ],
   "scripts/ingest-assistant.ts::main": [
     7

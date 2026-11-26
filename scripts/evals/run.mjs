@@ -66,16 +66,20 @@ export function assertInside(parent, child, etiqueta) {
  * Entorno saneado para todos los procesos de la corrida: nunca variables de
  * Turso/administrador reales; credenciales de prueba y AUTH_SECRET efímero.
  */
+// Permite usar LLM_API_KEY (contrato de .env.example) con Google Gemini por defecto en OpenCode.
+function debeCopiarClaveGemini(env) {
+  return Boolean(
+    env.LLM_API_KEY && !env.LLM_BASE_URL && !env.GEMINI_API_KEY && !env.GOOGLE_API_KEY,
+  );
+}
+
 export function sanitizeEnv(base, secreto = crypto.randomBytes(32).toString("hex")) {
   const env = { ...base };
   for (const nombre of VARIABLES_SENSIBLES) delete env[nombre];
   env.AUTH_SECRET = secreto;
   env.ADMIN_EMAIL = CREDENCIALES_PRUEBA.ADMIN_EMAIL;
   env.ADMIN_PASSWORD = CREDENCIALES_PRUEBA.ADMIN_PASSWORD;
-  // Permite usar LLM_API_KEY (contrato de .env.example) con Google Gemini por defecto en OpenCode.
-  if (env.LLM_API_KEY && !env.LLM_BASE_URL && !env.GEMINI_API_KEY && !env.GOOGLE_API_KEY) {
-    env.GEMINI_API_KEY = env.LLM_API_KEY;
-  }
+  if (debeCopiarClaveGemini(env)) env.GEMINI_API_KEY = env.LLM_API_KEY;
   return env;
 }
 
@@ -91,37 +95,56 @@ export function resumenEntorno() {
 }
 
 /** Resuelve el agente efectivo combinando task.json con overrides --tool/--model/--flag. */
-export function resolveEffectiveAgent(task, flags = {}) {
-  const tool = flags.tool ?? task.agente.tool;
+function adapterFor(tool) {
   const adapter = AGENT_ADAPTERS[tool];
   if (!adapter) {
     throw new Error(
       `agente "${tool}" no soportado (soportados: ${Object.keys(AGENT_ADAPTERS).join(", ")})`,
     );
   }
-  const cambioTool = Boolean(flags.tool && flags.tool !== task.agente.tool);
-  const explicitFlags = flags.agentFlags?.length ? flags.agentFlags : null;
+  return adapter;
+}
+
+function cambiaDeTool(flags, task) {
+  return Boolean(flags.tool && flags.tool !== task.agente.tool);
+}
+
+/** Modelo y flags base: los del adaptador si se cambió de tool, si no los de task.json. */
+function agentDefaults(task, adapter, cambioTool) {
+  return cambioTool
+    ? { model: adapter.defaultModel, flags: adapter.defaultFlags }
+    : { model: task.agente.model, flags: task.agente.flags };
+}
+
+function explicitFlagsDe(flags) {
+  return flags.agentFlags?.length ? flags.agentFlags : null;
+}
+
+export function resolveEffectiveAgent(task, flags = {}) {
+  const tool = flags.tool ?? task.agente.tool;
+  const defaults = agentDefaults(task, adapterFor(tool), cambiaDeTool(flags, task));
   return {
     tool,
-    model: flags.model ?? (cambioTool ? adapter.defaultModel : task.agente.model),
-    flags: explicitFlags ?? (cambioTool ? adapter.defaultFlags : task.agente.flags),
+    model: flags.model ?? defaults.model,
+    flags: explicitFlagsDe(flags) ?? defaults.flags,
   };
 }
 
 /**
  * Construye la línea de comandos del agente a partir del adaptador configurado.
  */
-export function buildAgentCommand({ task, sessionId, resume = null, usdRestante = null }) {
+/** Valida tool, modelo, flags y --resume como tokens seguros antes de armar el comando. */
+function validarAgente(task, resume) {
   const tool = validarToken(task.agente.tool, "agente.tool");
   const model = validarToken(task.agente.model, "agente.model");
   for (const flag of task.agente.flags) validarToken(flag, "agente.flags");
   if (resume) validarToken(resume, "--resume");
-  const adapter = AGENT_ADAPTERS[tool];
-  if (!adapter) {
-    throw new Error(
-      `agente "${tool}" no soportado (soportados: ${Object.keys(AGENT_ADAPTERS).join(", ")})`,
-    );
-  }
+  return { tool, model };
+}
+
+export function buildAgentCommand({ task, sessionId, resume = null, usdRestante = null }) {
+  const { tool, model } = validarAgente(task, resume);
+  const adapter = adapterFor(tool);
   const usd = usdRestante ?? task.presupuesto.usd;
   return {
     tool,
@@ -166,26 +189,34 @@ function textoDe(stdout) {
   return typeof stdout === "string" ? stdout.trim() : "";
 }
 
+function esObjetoPlano(valor) {
+  return Boolean(valor && typeof valor === "object" && !Array.isArray(valor));
+}
+
+/** Un evento JSONL; avisos, texto suelto o JSON inválido entre eventos → null. */
+function eventoDeLinea(linea) {
+  const limpia = linea.trim();
+  if (!limpia.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(limpia);
+    return esObjetoPlano(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseJsonLines(stdout) {
   const texto = textoDe(stdout);
   if (!texto) return [];
-  const eventos = [];
-  for (const linea of texto.split(/\r?\n/)) {
-    const limpia = linea.trim();
-    if (!limpia.startsWith("{")) continue;
-    try {
-      const parsed = JSON.parse(limpia);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) eventos.push(parsed);
-    } catch {
-      // ignorar avisos o texto suelto entre eventos
-    }
-  }
-  return eventos;
+  return texto
+    .split(/\r?\n/)
+    .map(eventoDeLinea)
+    .filter((evento) => evento !== null);
 }
 
 function objetoJsonDe(texto) {
   const json = parseJsonWithFallback(texto);
-  return json && typeof json === "object" && !Array.isArray(json) ? json : null;
+  return esObjetoPlano(json) ? json : null;
 }
 
 function usoDe(json) {
@@ -237,30 +268,52 @@ function acumularTokens(estado, input, output) {
   }
 }
 
+function esCostoValido(costo) {
+  return typeof costo === "number" && Number.isFinite(costo);
+}
+
 function acumularPasoOpenCode(estado, part) {
   if (typeof part.reason === "string") estado.lastStepReason = part.reason;
   acumularTokens(estado, part.tokens?.input, part.tokens?.output);
-  if (typeof part.cost === "number" && Number.isFinite(part.cost)) {
+  if (esCostoValido(part.cost)) {
     estado.costoTotal += part.cost;
     estado.conCosto = true;
   }
 }
 
+function codigoDeError(error) {
+  return typeof error?.name === "string" ? error.name : "error";
+}
+
+/** Prioridad: data.message, luego message, luego el código. */
+function mensajeDeError(error, codigo) {
+  if (!error) return codigo;
+  return error.data?.message ?? error.message ?? codigo;
+}
+
 function aplicarErrorOpenCode(estado, error) {
-  const codigo = typeof error?.name === "string" ? error.name : "error";
+  const codigo = codigoDeError(error);
   estado.lastErrorCode = codigo;
-  estado.lastErrorMsg = error?.data?.message ?? error?.message ?? codigo;
+  estado.lastErrorMsg = mensajeDeError(error, codigo);
+}
+
+/** Tokens solo si algún evento los reportó; si no, null (no 0). */
+function tokensDe(estado) {
+  return estado.conTokens
+    ? { entrada: estado.tokensEntrada, salida: estado.tokensSalida }
+    : { entrada: null, salida: null };
 }
 
 function crearSalidaEventos({ eventos, errorMsg, errorCode, estado, costoUsd, completion }) {
   const json = { events: eventos };
   if (errorCode) json.api_error_code = errorCode;
   if (errorMsg) json.result = errorMsg;
+  const tokens = tokensDe(estado);
   return {
     json,
     sessionId: estado.sessionId,
-    tokensEntrada: estado.conTokens ? estado.tokensEntrada : null,
-    tokensSalida: estado.conTokens ? estado.tokensSalida : null,
+    tokensEntrada: tokens.entrada,
+    tokensSalida: tokens.salida,
     costoUsd,
     detenidoPor: errorMsg ? "error" : null,
     completion,
@@ -281,34 +334,53 @@ export function parseOpenCodeOutput(stdout) {
     lastErrorCode: null,
     lastErrorMsg: null,
   };
-  for (const evt of eventos) {
-    if (typeof evt.sessionID === "string") estado.sessionId = evt.sessionID;
-    if (evt.type === "error") aplicarErrorOpenCode(estado, evt.error);
-    else if (evt.type === "step_finish" && evt.part) acumularPasoOpenCode(estado, evt.part);
-  }
+  for (const evt of eventos) aplicarEventoOpenCode(estado, evt);
   return crearSalidaEventos({
     eventos,
     errorMsg: estado.lastErrorMsg,
     errorCode: estado.lastErrorCode,
     estado,
-    costoUsd: estado.conCosto ? Number(estado.costoTotal.toFixed(6)) : null,
+    costoUsd: costoFinalOpenCode(estado),
     completion: estado.lastErrorMsg === null && estado.lastStepReason === "stop",
   });
 }
 
+function aplicarEventoOpenCode(estado, evt) {
+  if (typeof evt.sessionID === "string") estado.sessionId = evt.sessionID;
+  if (evt.type === "error") aplicarErrorOpenCode(estado, evt.error);
+  else if (evt.type === "step_finish" && evt.part) acumularPasoOpenCode(estado, evt.part);
+}
+
+/** Costo sumado, redondeado a 6 decimales; null si ningún paso lo reportó. */
+function costoFinalOpenCode(estado) {
+  return estado.conCosto ? Number(estado.costoTotal.toFixed(6)) : null;
+}
+
+// Map (no objeto literal): un `type` como "__proto__" o "constructor" no resuelve a nada.
+const EVENTOS_CODEX = new Map([
+  [
+    "thread.started",
+    (estado, evt) => {
+      if (typeof evt.thread_id === "string") estado.sessionId = evt.thread_id;
+    },
+  ],
+  [
+    "turn.completed",
+    (estado, evt) => {
+      estado.completedTurns += 1;
+      acumularTokens(estado, evt.usage?.input_tokens, evt.usage?.output_tokens);
+    },
+  ],
+  [
+    "turn.failed",
+    (estado, evt) => {
+      estado.lastError = typeof evt.error?.message === "string" ? evt.error.message : "turn.failed";
+    },
+  ],
+]);
+
 function aplicarEventoCodex(estado, evt) {
-  if (evt.type === "thread.started" && typeof evt.thread_id === "string") {
-    estado.sessionId = evt.thread_id;
-    return;
-  }
-  if (evt.type === "turn.completed") {
-    estado.completedTurns += 1;
-    acumularTokens(estado, evt.usage?.input_tokens, evt.usage?.output_tokens);
-    return;
-  }
-  if (evt.type === "turn.failed") {
-    estado.lastError = typeof evt.error?.message === "string" ? evt.error.message : "turn.failed";
-  }
+  EVENTOS_CODEX.get(evt.type)?.(estado, evt);
 }
 
 export function parseCodexOutput(stdout) {
@@ -412,22 +484,41 @@ export function computeLevel({ aceptacionPass, gates, reanudaciones, intervencio
  * not_executed → failed → passed. Distingue el fallo real del ruido operativo;
  * el `nivel` A–D no cambia (spec §3).
  */
-export function computeEstado({ corrida, salida, gates, aceptacion }) {
-  const motivosFallidos = [
+function motivosFallidosDe(gates, aceptacion) {
+  return [
     ...gates.filter((gate) => gate.resultado !== "pass").map((gate) => gate.motivo),
     ...aceptacion.comandos
       .filter((comando) => comando.exit_code !== 0)
       .map((comando) => comando.motivo),
   ];
-  const hayInfra = motivosFallidos.some((motivo) => motivo === "spawn" || motivo === "signal");
-  if (corrida.error || hayInfra) return "infrastructure_error";
-  if (corrida.timedOut || motivosFallidos.includes("timeout")) return "timeout";
+}
+
+/** Estados de la propia salida del agente (error de API, presupuesto, sin terminar). */
+function estadoDeSalida(salida) {
   if (salida.detenidoPor === "error") return "infrastructure_error";
   if (salida.detenidoPor === "presupuesto") return "budget_exceeded";
   if (!salida.completion) return "incomplete";
+  return null;
+}
+
+/** Ruido operativo, de mayor a menor: infraestructura → timeout → salida del agente. */
+function estadoOperativo(corrida, salida, motivos) {
+  const hayInfra = motivos.some((motivo) => motivo === "spawn" || motivo === "signal");
+  if (corrida.error || hayInfra) return "infrastructure_error";
+  if (corrida.timedOut || motivos.includes("timeout")) return "timeout";
+  return estadoDeSalida(salida);
+}
+
+/** Resultado real de la verificación, cuando no hubo ruido operativo. */
+function estadoDeVerificacion(gates, aceptacion) {
   if (gates.length === 0 || aceptacion.comandos.length === 0) return "not_executed";
   if (gates.some((gate) => gate.resultado !== "pass") || !aceptacion.pass) return "failed";
   return "passed";
+}
+
+export function computeEstado({ corrida, salida, gates, aceptacion }) {
+  const motivos = motivosFallidosDe(gates, aceptacion);
+  return estadoOperativo(corrida, salida, motivos) ?? estadoDeVerificacion(gates, aceptacion);
 }
 
 function matarArbol(child) {
@@ -537,14 +628,22 @@ const TOKEN_PERMITIDO = /^[A-Za-z0-9@._:/=-]+$/;
  * absolutas y sin traversal. Fail-closed: un token fuera de dominio aborta la
  * corrida en lugar de ejecutarse.
  */
-export function validarToken(token, contexto = "token") {
+function exigirTexto(token, contexto) {
   if (typeof token !== "string" || token.length === 0) {
     throw new Error(`${contexto}: token vacío o no textual`);
   }
+}
+
+function esRutaProhibida(token) {
+  return token.startsWith("/") || /^[A-Za-z]:/.test(token) || token.split("/").includes("..");
+}
+
+export function validarToken(token, contexto = "token") {
+  exigirTexto(token, contexto);
   if (!TOKEN_PERMITIDO.test(token)) {
     throw new Error(`${contexto}: token no permitido "${token}" (solo letras, dígitos y @._:/-=)`);
   }
-  if (token.startsWith("/") || /^[A-Za-z]:/.test(token) || token.split("/").includes("..")) {
+  if (esRutaProhibida(token)) {
     throw new Error(`${contexto}: ruta absoluta o traversal no permitida "${token}"`);
   }
   return token;
@@ -669,12 +768,17 @@ export function cargarTarea(raiz, taskId) {
   if (tarea.id !== taskId) {
     throw new Error(`task.json declara id "${tarea.id}" pero se solicitó "${taskId}"`);
   }
+  validarTarea(tarea);
+  return { tarea, tareaDir };
+}
+
+/** Fail-closed: tokens del agente y comandos de gates/aceptación antes de ejecutar nada. */
+function validarTarea(tarea) {
   validarToken(tarea.agente.tool, "task.json agente.tool");
   validarToken(tarea.agente.model, "task.json agente.model");
   for (const flag of tarea.agente.flags) validarToken(flag, "task.json agente.flags");
   for (const comando of tarea.gates) parseComando(comando);
   for (const comando of tarea.aceptacion.comandos) parseComando(comando);
-  return { tarea, tareaDir };
 }
 
 async function prepararClon({ raiz, destino, baseCommit, entorno }) {
@@ -890,20 +994,30 @@ export function debeOmitirVerificacion({ corrida, detenidoPor }) {
   return Boolean(corrida?.error || detenidoPor === "error");
 }
 
+function prefijoErrorCli(json) {
+  const codigo = typeof json?.api_error_code === "string" ? json.api_error_code : null;
+  return codigo ? `error del CLI/API (${codigo})` : "error del CLI/API";
+}
+
+function detalleErrorCli(json) {
+  return typeof json?.result === "string" ? tail(json.result, 300) : "";
+}
+
+function notaErrorCli(json) {
+  const detalle = detalleErrorCli(json);
+  return detalle ? `${prefijoErrorCli(json)}: ${detalle}` : prefijoErrorCli(json);
+}
+
+function salidaIlegible(corrida, salida) {
+  return salida.json === null && corrida.stdout.trim() !== "";
+}
+
 export function notasDe(corrida, salida) {
-  if (salida.json === null && corrida.stdout.trim() !== "") {
+  if (salidaIlegible(corrida, salida)) {
     return "la salida del CLI no pudo interpretarse como JSON; el clon queda como evidencia";
   }
-  if (salida.detenidoPor === "error") {
-    const codigo =
-      typeof salida.json?.api_error_code === "string" ? salida.json.api_error_code : null;
-    const detalle = typeof salida.json?.result === "string" ? tail(salida.json.result, 300) : "";
-    const prefijo = codigo ? `error del CLI/API (${codigo})` : "error del CLI/API";
-    return detalle ? `${prefijo}: ${detalle}` : prefijo;
-  }
-  if (salida.json && salida.costoUsd === null) {
-    return "el CLI no reportó costo en USD";
-  }
+  if (salida.detenidoPor === "error") return notaErrorCli(salida.json);
+  if (salida.json && salida.costoUsd === null) return "el CLI no reportó costo en USD";
   return "";
 }
 
