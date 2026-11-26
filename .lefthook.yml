@@ -19,5 +19,8 @@ pre-commit:
     # Biome solo verifica (no reescribe lo commiteado): si falla, `pnpm lint:fix`.
     # Mismo alcance que `pnpm lint`: src, apps, scripts y tests.
     lint:
-      glob: "{src,apps,scripts,tests}/**/*.{ts,tsx,mts,mjs}"
+      # Dos patrones: `**/` exige al menos una subcarpeta (scripts/x.mjs no calzaría).
+      glob:
+        - "{src,apps,scripts,tests}/*.{ts,tsx,mts,mjs}"
+        - "{src,apps,scripts,tests}/**/*.{ts,tsx,mts,mjs}"
       run: pnpm exec biome check --no-errors-on-unmatched {staged_files}
