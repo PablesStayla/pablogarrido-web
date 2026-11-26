@@ -93,7 +93,9 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 .portfolio p { text-wrap: pretty; }
 .portfolio-hero { position: relative; padding-top: 50px; border-bottom: 1px solid var(--color-line); }
 .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 50px; align-items: center; padding-bottom: 50px; }
-.hero-copy { position: relative; z-index: 1; }
+/* min-width: 0 deja que la columna del grid se encoja: sin él, la fila deslizable
+   de credenciales (nowrap en móvil) la ensancha más allá de la pantalla. */
+.hero-copy { position: relative; z-index: 1; min-width: 0; }
 .hero-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .12em; color: var(--color-muted); }
 .status-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
 .hero-title { font-family: var(--font-serif); font-size: clamp(48px, 6vw, 76px); font-weight: 450; line-height: 1.0; letter-spacing: -.04em; margin: 16px 0 12px; }
@@ -112,12 +114,20 @@ main[id], main [id] { scroll-margin-top: var(--scroll-offset); }
 /* Prueba rápida para reclutadores: instituciones y herramientas en chips sobrios */
 .hero-credentials { display: flex; flex-wrap: wrap; gap: 8px; max-width: 520px; margin: -6px 0 24px; }
 .hero-credentials li { font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line); border-left: 2px solid var(--color-accent); padding: 6px 10px; border-radius: 3px; }
+/* Móvil: una sola fila deslizable (antes ocupaba 4 filas y empujaba los botones
+   «Hablemos» y «Descargar CV» bajo el pliegue). El desvanecido indica que sigue. */
+@media (max-width: 760px) {
+  .hero-credentials { flex-wrap: nowrap; max-width: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-right: -20px; padding-right: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .hero-credentials::-webkit-scrollbar { display: none; }
+  .hero-credentials li { flex: 0 0 auto; white-space: nowrap; }
+}
 .hero-projects-link { margin-top: -6px; }
 .hero-location span { margin-inline: 9px; }
 
 /* Tarjeta ejecutiva de retrato */
 .hero-portrait-card { position: relative; border-radius: 8px; border: 1px solid var(--color-line); background: var(--color-surface); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
-.hero-portrait-media { position: relative; width: 100%; aspect-ratio: 0.95; background: var(--color-bg); overflow: hidden; }
+/* Mientras carga la foto se ve el gris azulado de su fondo, no un recuadro en blanco. */
+.hero-portrait-media { position: relative; width: 100%; aspect-ratio: 0.95; background: linear-gradient(160deg, #b9c3d1 0%, #93a2b8 55%, #7d8ca4 100%); overflow: hidden; }
 .hero-portrait-image { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; transition: transform 0.5s ease; }
 .hero-portrait-card:hover .hero-portrait-image { transform: scale(1.02); }
 .hero-portrait-meta { display: flex; align-items: center; padding: 14px 18px; border-top: 3px solid var(--color-accent); background: var(--color-bg); font-size: 12px; }

@@ -56,7 +56,6 @@ test("responsive: portada y ficha de proyecto no desbordan horizontalmente", asy
       for (const control of [
         header.getByRole("link", { name: "EN — switch to English" }),
         header.getByRole("button", { name: "Cambiar entre tema claro y oscuro" }),
-        header.getByRole("link", { name: "Carrito" }),
       ]) {
         const box = await control.boundingBox();
         expect(box, `${route}: control sin caja delimitadora`).not.toBeNull();
@@ -65,4 +64,14 @@ test("responsive: portada y ficha de proyecto no desbordan horizontalmente", asy
       }
     }
   }
+});
+
+test("encabezado: el carrito vacío solo aparece en las rutas de compra", async ({ page }) => {
+  await appReady(page, "/");
+  await expect(page.getByRole("banner").getByRole("link", { name: /^Carrito/ })).toHaveCount(0);
+  await appReady(page, "/cursos");
+  const cart = page.getByRole("banner").getByRole("link", { name: "Carrito" });
+  await expect(cart).toBeVisible();
+  const box = await cart.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(36);
 });
