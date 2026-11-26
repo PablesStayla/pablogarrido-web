@@ -5,6 +5,7 @@ import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { JsonLd } from "@/components/json-ld";
+import { buildAccessibilityInitScript } from "@/lib/accessibility";
 import { getSettings } from "@/lib/data";
 import { buildRootStructuredData } from "@/lib/seo/structured-data";
 import { SITE_URL, trimMetaDescription } from "@/lib/site";
@@ -67,6 +68,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Script anti-parpadeo: aplica el tema guardado en `localStorage.theme` antes de hidratar React.
  */
 const themeScript = buildThemeInitScript();
+/** Script anti-parpadeo: tamaño de texto y reducción de movimiento guardados por el visitante. */
+const accessibilityScript = buildAccessibilityInitScript();
 
 export default async function RootLayout({
   children,
@@ -84,6 +87,11 @@ export default async function RootLayout({
           nonce={nonce}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: script inline anti-parpadeo del tema (sin origen externo)
           dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
+        <script
+          nonce={nonce}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: script inline anti-parpadeo de accesibilidad (sin origen externo)
+          dangerouslySetInnerHTML={{ __html: accessibilityScript }}
         />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">

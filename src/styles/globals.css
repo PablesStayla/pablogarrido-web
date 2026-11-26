@@ -523,3 +523,22 @@ body:has(dialog[data-palette][open]) {
     overflow: hidden;
   }
 }
+
+/* Preferencias del visitante (botón «Aa» del encabezado): reducir movimiento. */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] .reveal {
+  transform: none;
+}
+
+/* Con texto muy grande, se ocultan CV y Contacto del encabezado para evitar desplazamiento horizontal; ambos siguen en la navegación. */
+html[data-text-size="xlarge"] .header-cv-download,
+html[data-text-size="xlarge"] .header-contact-cta {
+  display: none !important;
+}

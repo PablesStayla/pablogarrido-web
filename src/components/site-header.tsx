@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AccessibilityPanel } from "@/components/accessibility-panel";
 import { CartLink } from "@/components/cart/cart-link";
 import { openCommandPalette, preloadCommandPalette } from "@/components/command-palette-trigger";
 import { Icon, icons } from "@/components/icons";
@@ -87,17 +88,18 @@ function HeaderActions({ english }: { english: boolean }) {
         <Icon path={icons.search} />
       </button>
       <ThemeToggle />
+      <AccessibilityPanel />
       <CartLink />
       <a
         href="/cv-pablo-garrido.pdf"
         download
-        className="hidden min-h-11 items-center gap-1.5 rounded-sm border border-line px-3.5 text-xs font-semibold tracking-wider text-ink uppercase transition-colors hover:border-accent hover:text-accent lg:inline-flex"
+        className="header-cv-download hidden min-h-11 items-center gap-1.5 rounded-sm border border-line px-3.5 text-xs font-semibold tracking-wider text-ink uppercase transition-colors hover:border-accent hover:text-accent lg:inline-flex"
       >
         CV <span aria-hidden="true">↓</span>
       </a>
       <Link
         href={contactHref}
-        className="hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
+        className="header-contact-cta hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
       >
         {dict.nav.contact}
       </Link>
