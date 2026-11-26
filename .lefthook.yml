@@ -1,6 +1,7 @@
-# Antes de cada commit: regenera la documentación viva, valida los scripts y
-# bloquea funciones nuevas con complejidad ciclomática > 5 (línea base heredada
-# en scripts/complexity-baseline.json). Instalación: `pnpm install` (prepare) o
+# Antes de cada commit: regenera la documentación viva, valida los scripts,
+# pasa Biome (lint + formato) y bloquea funciones nuevas con complejidad
+# ciclomática > 5 (línea base heredada en scripts/complexity-baseline.json).
+# Instalación: `pnpm install` (prepare) o
 # `pnpm exec lefthook install`. Desactivable con LEFTHOOK=0.
 pre-commit:
   commands:
@@ -15,3 +16,8 @@ pre-commit:
         - "**/*.test.*"
         - "**/*.spec.*"
       run: node scripts/check-complexity.mjs {staged_files}
+    # Biome solo verifica (no reescribe lo commiteado): si falla, `pnpm lint:fix`.
+    # Mismo alcance que `pnpm lint`: src, apps, scripts y tests.
+    lint:
+      glob: "{src,apps,scripts,tests}/**/*.{ts,tsx,mts,mjs}"
+      run: pnpm exec biome check --no-errors-on-unmatched {staged_files}

@@ -177,7 +177,7 @@ export const STACK = [
   {
     pkg: "lefthook",
     name: "lefthook",
-    role: "Hook de pre-commit (docs:check, scripts y complejidad)",
+    role: "Hook de pre-commit (docs:check, scripts, Biome y complejidad)",
   },
   { pkg: "vitest", name: "Vitest", role: "Tests unitarios" },
   { pkg: "@playwright/test", name: "Playwright", role: "Tests E2E" },
