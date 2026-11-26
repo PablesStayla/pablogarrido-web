@@ -184,7 +184,7 @@ disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 | Drizzle ORM | 0.45.4 | PostgreSQL tipado, migraciones controladas y semilla admin |
 | node-postgres | 8.13.1 | Driver PostgreSQL para Supabase (solo servidor) |
 | Biome | 2.6.6 | Linter + formatter (un solo binario, sin Babel) |
-| lefthook | 2.2.2 | Hook de pre-commit (docs:check, scripts, Biome y complejidad) |
+| lefthook | 2.2.2 | Hooks: pre-commit (docs, scripts, Biome, complejidad) y pre-push (tipos y tests) |
 | Vitest | 5.1.0 | Tests unitarios |
 | Playwright | 1.65.0 | Tests E2E |
 | Zod | 4.6.7 | Validación de entradas en server actions |
@@ -259,7 +259,7 @@ Más comandos del proyecto:
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
 | `pnpm cv:pdf` | Regenerar el PDF público del CV (requiere dev activo) |
-| `pnpm prepare` | Instalar el hook de pre-commit (lefthook) |
+| `pnpm prepare` | Instalar los hooks de pre-commit y pre-push (lefthook) |
 | `pnpm totp:generate` | Generar un secreto TOTP base32 + URI para el autenticador del panel |
 <!-- END:docs-sync:commands -->
 

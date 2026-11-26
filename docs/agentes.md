@@ -78,11 +78,12 @@ Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `descriptio
 
 ## Hooks y CI
 
-- Hook local (`.lefthook.yml`, pre-commit): documentación viva (`docs-hook`),
+- Hooks locales (`.lefthook.yml`). En `pre-commit`: documentación viva (`docs-hook`),
   sintaxis de scripts (`check-scripts`) y, sobre los archivos en staging,
   Biome solo en modo verificación (`lint`; si falla, `pnpm lint:fix`) y
   complejidad ciclomática (`check-complexity`, con línea base heredada).
-  Type-check y tests no corren en el hook: ejecutarlos antes de commitear.
+  En `pre-push`, `type-check` y `test` en paralelo (~30 s). Saltarlos con
+  `--no-verify` o `LEFTHOOK=0` no es una salida.
 - CI (`.github/workflows/ci.yml`): jobs `build` (lint/tests/type-check/build),
   `e2e` (Playwright) y `guards` (consistencia multiagente + auditoría de
   dependencias de producción).
