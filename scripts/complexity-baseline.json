@@ -14,30 +14,6 @@
   "scripts/check-scripts.mjs::verificar": [
     10
   ],
-  "scripts/docs-sync.mjs::checkEnvCoverage": [
-    6
-  ],
-  "scripts/docs-sync.mjs::main": [
-    10
-  ],
-  "scripts/docs-sync.mjs::readSources": [
-    8
-  ],
-  "scripts/docs-sync.mjs::renderCommands": [
-    6
-  ],
-  "scripts/docs-sync.mjs::renderStack": [
-    6
-  ],
-  "scripts/docs-sync.mjs::replaceBlock": [
-    8
-  ],
-  "scripts/docs-sync.mjs::syncFile": [
-    6
-  ],
-  "scripts/docs-sync.mjs::walkFiles": [
-    8
-  ],
   "scripts/evals/run.mjs::<callback>": [
     8
   ],

@@ -10,36 +10,46 @@ export const endMarker = (name) => `<!-- END:docs-sync:${name} -->`;
 
 const countOccurrences = (text, needle) => text.split(needle).length - 1;
 
-export function replaceBlock(text, name, content) {
-  const begin = beginMarker(name);
-  const end = endMarker(name);
-  const begins = countOccurrences(text, begin);
-  const ends = countOccurrences(text, end);
+/** Exactamente un BEGIN y un END por bloque. */
+function assertMarcadoresUnicos(name, begins, ends) {
   if (begins === 0 || ends === 0) {
     throw new Error(`falta el bloque "${name}" (BEGIN=${begins}, END=${ends})`);
   }
   if (begins > 1 || ends > 1) {
     throw new Error(`bloque "${name}" duplicado (BEGIN=${begins}, END=${ends})`);
   }
+}
+
+/** Contenido entre marcadores con el fin de línea del documento (CRLF o LF). */
+function cuerpoDeBloque(text, content) {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  return content.length > 0 ? `${eol}${content.replace(/\r\n?|\n/g, eol)}${eol}` : eol;
+}
+
+export function replaceBlock(text, name, content) {
+  const begin = beginMarker(name);
+  const end = endMarker(name);
+  assertMarcadoresUnicos(name, countOccurrences(text, begin), countOccurrences(text, end));
   const from = text.indexOf(begin);
   const endIndex = text.indexOf(end);
   if (endIndex < from) {
     throw new Error(`bloque "${name}" con marcadores invertidos`);
   }
   const to = endIndex + end.length;
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
-  const body = content.length > 0 ? `${eol}${content.replace(/\r\n?|\n/g, eol)}${eol}` : eol;
-  return text.slice(0, from) + begin + body + end + text.slice(to);
+  return text.slice(0, from) + begin + cuerpoDeBloque(text, content) + end + text.slice(to);
 }
 
-export function syncFile({ filePath, blocks, write }) {
-  const problems = [];
-  let text;
+function leerDoc(filePath) {
   try {
-    text = readFileSync(filePath, "utf8");
+    return { text: readFileSync(filePath, "utf8"), error: null };
   } catch (error) {
-    return { changed: false, problems: [`${filePath}: no se pudo leer (${error.message})`] };
+    return { text: null, error: `${filePath}: no se pudo leer (${error.message})` };
   }
+}
+
+/** Reemplaza cada bloque; un bloque roto se reporta y no impide los demás. */
+function aplicarBloques(filePath, text, blocks) {
+  const problems = [];
   let next = text;
   for (const { name, content } of blocks) {
     try {
@@ -48,7 +58,14 @@ export function syncFile({ filePath, blocks, write }) {
       problems.push(`${filePath} [${name}]: ${error.message}`);
     }
   }
-  const changed = next !== text;
+  return { next, problems };
+}
+
+export function syncFile({ filePath, blocks, write }) {
+  const leido = leerDoc(filePath);
+  if (leido.error) return { changed: false, problems: [leido.error] };
+  const { next, problems } = aplicarBloques(filePath, leido.text, blocks);
+  const changed = next !== leido.text;
   if (changed && write) writeFileSync(filePath, next, "utf8");
   return { changed, problems };
 }
@@ -221,79 +238,105 @@ const SKIP_DIRS = new Set([
   "test-results",
 ]);
 
+/** Ocultos (salvo .env.example) y carpetas de SKIP_DIRS no se recorren. */
+function debeOmitirEntrada(entry) {
+  const oculto = entry.name.startsWith(".") && entry.name !== ".env.example";
+  return oculto || (entry.isDirectory() && SKIP_DIRS.has(entry.name));
+}
+
+const rutaHija = (rel, name) => (rel ? `${rel}/${name}` : name);
+
 function walkFiles(root, rel, visit) {
   const abs = path.join(root, rel);
   if (!existsSync(abs)) return;
   for (const entry of readdirSync(abs, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") && entry.name !== ".env.example") continue;
-    const relChild = rel ? `${rel}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name)) continue;
-      walkFiles(root, relChild, visit);
-    } else {
-      visit(relChild);
-    }
+    if (debeOmitirEntrada(entry)) continue;
+    const relChild = rutaHija(rel, entry.name);
+    if (entry.isDirectory()) walkFiles(root, relChild, visit);
+    else visit(relChild);
   }
 }
 
-export function readSources(root) {
-  const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-  const envExample = readFileSync(path.join(root, ".env.example"), "utf8");
+const ENV_RE = /process\.env\.([A-Za-z_][A-Za-z0-9_]*)/g;
+const ENV_DIRS = ["src", "apps", "scripts", "tests"];
+const ENV_ROOT_FILES = ["playwright.config.ts", "next.config.ts", "drizzle.config.ts"];
+
+/** Variables declaradas en .env.example (`NOMBRE=`), en orden. */
+function envDeclaradas(envExample) {
   const envDeclared = [];
   for (const line of envExample.split(/\r?\n/)) {
     const match = line.match(/^([A-Z][A-Z0-9_]*)=/);
     if (match) envDeclared.push(match[1]);
   }
+  return envDeclared;
+}
+
+function recolectarEnv(root, rel, envUsage) {
+  if (!SOURCE_EXTENSIONS.has(path.extname(rel))) return;
+  const text = readFileSync(path.join(root, rel), "utf8");
+  for (const match of text.matchAll(ENV_RE)) envUsage.add(match[1]);
+}
+
+/** Variables leídas con process.env en el código y en las configs de la raíz. */
+function usoDeEnv(root) {
   const envUsage = new Set();
-  const envRe = /process\.env\.([A-Za-z_][A-Za-z0-9_]*)/g;
-  walkFiles(root, "src", (rel) => collect(rel));
-  walkFiles(root, "apps", (rel) => collect(rel));
-  walkFiles(root, "scripts", (rel) => collect(rel));
-  walkFiles(root, "tests", (rel) => collect(rel));
-  for (const rel of ["playwright.config.ts", "next.config.ts", "drizzle.config.ts"]) {
-    if (existsSync(path.join(root, rel))) collect(rel);
+  for (const dir of ENV_DIRS) walkFiles(root, dir, (rel) => recolectarEnv(root, rel, envUsage));
+  for (const rel of ENV_ROOT_FILES) {
+    if (existsSync(path.join(root, rel))) recolectarEnv(root, rel, envUsage);
   }
-  function collect(rel) {
-    const ext = path.extname(rel);
-    if (!SOURCE_EXTENSIONS.has(ext)) return;
-    const text = readFileSync(path.join(root, rel), "utf8");
-    for (const match of text.matchAll(envRe)) envUsage.add(match[1]);
-  }
+  return [...envUsage].sort();
+}
+
+/** Página o API a partir de la ruta del archivo; null si no es page.tsx ni route.ts. */
+function rutaDeArchivo(rel) {
+  if (!(rel.endsWith("page.tsx") || rel.endsWith("route.ts"))) return null;
+  const segments = rel
+    .split("/")
+    .slice(4, -1)
+    .filter((seg) => !/^\(.*\)$/.test(seg));
+  const url = `/${segments.join("/")}`.replace(/\/$/, "") || "/";
+  return { path: url, kind: rel.endsWith("route.ts") ? "API" : "Página" };
+}
+
+function rutasDeApps(root) {
   const routes = [];
   for (const app of ["web", "admin"]) {
-    const prefix = `apps/${app}/src/app`;
-    walkFiles(root, prefix, (rel) => {
-      if (!(rel.endsWith("page.tsx") || rel.endsWith("route.ts"))) return;
-      const segments = rel
-        .split("/")
-        .slice(4, -1)
-        .filter((seg) => !/^\(.*\)$/.test(seg));
-      const url = `/${segments.join("/")}`.replace(/\/$/, "") || "/";
-      routes.push({ path: url, kind: rel.endsWith("route.ts") ? "API" : "Página" });
+    walkFiles(root, `apps/${app}/src/app`, (rel) => {
+      const ruta = rutaDeArchivo(rel);
+      if (ruta) routes.push(ruta);
     });
   }
-  routes.sort((a, b) => a.path.localeCompare(b.path) || a.kind.localeCompare(b.kind));
-  const srcDirs = existsSync(path.join(root, "src"))
-    ? readdirSync(path.join(root, "src"), { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-        .sort()
-    : [];
+  return routes.sort((a, b) => a.path.localeCompare(b.path) || a.kind.localeCompare(b.kind));
+}
+
+/** Directorios de primer nivel de src/ (lectura directa: incluye ocultos). */
+function directoriosSrc(root) {
+  const src = path.join(root, "src");
+  if (!existsSync(src)) return [];
+  return readdirSync(src, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+}
+
+export function readSources(root) {
+  const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+  const envExample = readFileSync(path.join(root, ".env.example"), "utf8");
   return {
     pkg,
     scriptNames: Object.keys(pkg.scripts ?? {}),
-    envDeclared,
-    envUsage: [...envUsage].sort(),
-    routes,
-    srcDirs,
+    envDeclared: envDeclaradas(envExample),
+    envUsage: usoDeEnv(root),
+    routes: rutasDeApps(root),
+    srcDirs: directoriosSrc(root),
   };
 }
 
 // ————— Renderizadores —————
 
-export function renderCommands(pkg) {
+/** SCRIPT_DOCS y package.json deben coincidir en ambas direcciones. */
+function problemasDeScripts(scripts) {
   const problems = [];
-  const scripts = Object.keys(pkg.scripts ?? {});
   for (const name of scripts) {
     if (!SCRIPT_DOCS[name]) problems.push(`SCRIPT_DOCS: falta la descripción del script "${name}"`);
   }
@@ -301,6 +344,12 @@ export function renderCommands(pkg) {
     if (!scripts.includes(name))
       problems.push(`SCRIPT_DOCS: "${name}" ya no existe como script en package.json`);
   }
+  return problems;
+}
+
+export function renderCommands(pkg) {
+  const scripts = Object.keys(pkg.scripts ?? {});
+  const problems = problemasDeScripts(scripts);
   const rows = scripts
     .filter((name) => SCRIPT_DOCS[name])
     .map((name) => `| \`pnpm ${name}\` | ${SCRIPT_DOCS[name]} |`);
@@ -327,41 +376,46 @@ export function renderRoutes(routes) {
 
 const cleanVersion = (range) => range.replace(/^[\^~>=<\s]+/, "");
 
+/** Fila de la tabla de stack, o el problema si el paquete ya no está. */
+function filaDeStack(entry, all) {
+  if (entry.pkg === null) return { row: `| ${entry.name} | — | ${entry.role} |` };
+  const range = all[entry.pkg];
+  if (!range) {
+    return { problem: `STACK: "${entry.pkg}" ya no está en package.json (¿tooling cambiado?)` };
+  }
+  return { row: `| ${entry.name} | ${cleanVersion(range)} | ${entry.role} |` };
+}
+
 export function renderStack(pkg) {
   const problems = [];
   const all = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
   const rows = [];
   for (const entry of STACK) {
-    if (entry.pkg === null) {
-      rows.push(`| ${entry.name} | — | ${entry.role} |`);
-      continue;
-    }
-    const range = all[entry.pkg];
-    if (!range) {
-      problems.push(`STACK: "${entry.pkg}" ya no está en package.json (¿tooling cambiado?)`);
-      continue;
-    }
-    rows.push(`| ${entry.name} | ${cleanVersion(range)} | ${entry.role} |`);
+    const { row, problem } = filaDeStack(entry, all);
+    if (problem) problems.push(problem);
+    else rows.push(row);
   }
   const content = ["| Herramienta | Versión | Rol |", "|---|---|---|", ...rows].join("\n");
   return { content, problems };
 }
 
-export function checkEnvCoverage(envDeclared, envUsage) {
-  const problems = [];
-  for (const name of envUsage) {
-    if (!envDeclared.includes(name) && !ENV_INTERNAL.has(name)) {
-      problems.push(
+function usadasSinDeclarar(envDeclared, envUsage) {
+  return envUsage
+    .filter((name) => !envDeclared.includes(name) && !ENV_INTERNAL.has(name))
+    .map(
+      (name) =>
         `env: "${name}" se usa en el código pero no está en .env.example (o en ENV_INTERNAL)`,
-      );
-    }
-  }
-  for (const name of envDeclared) {
-    if (!envUsage.includes(name)) {
-      problems.push(`env: "${name}" está en .env.example pero no se usa en el código`);
-    }
-  }
-  return problems;
+    );
+}
+
+function declaradasSinUso(envDeclared, envUsage) {
+  return envDeclared
+    .filter((name) => !envUsage.includes(name))
+    .map((name) => `env: "${name}" está en .env.example pero no se usa en el código`);
+}
+
+export function checkEnvCoverage(envDeclared, envUsage) {
+  return [...usadasSinDeclarar(envDeclared, envUsage), ...declaradasSinUso(envDeclared, envUsage)];
 }
 
 // ————— Verificadores —————
@@ -476,21 +530,16 @@ export function runCheck({ root }) {
   return problems;
 }
 
-export function main(argv = process.argv.slice(2)) {
-  const modeName = argv[0];
-  if (modeName !== "sync" && modeName !== "check") {
-    console.error("uso: node scripts/docs-sync.mjs <sync|check>");
-    return 2;
-  }
-  const root = process.cwd();
-  if (modeName === "sync") {
-    const { changed, problems } = runSync({ root, write: true });
-    console.log(
-      changed.length ? `docs-sync: actualizado ${changed.join(", ")}` : "docs-sync: sin cambios",
-    );
-    for (const problem of problems) console.error(`- ${problem}`);
-    return problems.length ? 1 : 0;
-  }
+function modoSync(root) {
+  const { changed, problems } = runSync({ root, write: true });
+  console.log(
+    changed.length ? `docs-sync: actualizado ${changed.join(", ")}` : "docs-sync: sin cambios",
+  );
+  for (const problem of problems) console.error(`- ${problem}`);
+  return problems.length ? 1 : 0;
+}
+
+function modoCheck(root) {
   const problems = runCheck({ root });
   if (problems.length === 0) {
     console.log("docs-sync: documentación en orden");
@@ -498,6 +547,15 @@ export function main(argv = process.argv.slice(2)) {
   }
   for (const problem of problems) console.error(`- ${problem}`);
   return 1;
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const modeName = argv[0];
+  if (modeName !== "sync" && modeName !== "check") {
+    console.error("uso: node scripts/docs-sync.mjs <sync|check>");
+    return 2;
+  }
+  return modeName === "sync" ? modoSync(process.cwd()) : modoCheck(process.cwd());
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
