@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#181C24"/>
-  <text x="32" y="45" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="38" fill="#FBF9F5" text-anchor="middle">P</text>
-  <circle cx="46" cy="42" r="3.5" fill="#E0676C"/>
+  <!-- Monograma «PG» en trazos (mismo dibujo que el avatar del asistente; variante del panel: fondo azul y punto verde); sin texto: no depende de fuentes del sistema. -->
+  <rect width="64" height="64" rx="14" fill="#2756b8"/>
+  <g transform="translate(-8.35 -4) scale(1.5)" fill="none" stroke="#f8f9fb" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.5 16.5 V31.5 M10.5 16.5 h4 a4 4 0 0 1 0 8 h-4"/>
+    <path d="M34.8 18.7 A7.5 7.5 0 1 0 37 24 H31.5"/>
+    <circle cx="41.4" cy="27.6" r="2.4" fill="#10b981" stroke="none"/>
+  </g>
 </svg>
