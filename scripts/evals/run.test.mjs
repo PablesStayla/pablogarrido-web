@@ -734,3 +734,250 @@ describe("inyectarAceptacion", () => {
     ).toThrow(/no existe el archivo/);
   });
 });
+
+describe("caracterización previa al refactor de complejidad", () => {
+  const jsonl = (...eventos) => eventos.map((e) => JSON.stringify(e)).join("\n");
+
+  describe("parseJsonLines (vía parseCodexOutput)", () => {
+    it("salida no textual, vacía o sin eventos devuelve la salida vacía", () => {
+      for (const stdout of [undefined, null, 42, "", "   ", "aviso suelto\n[1,2]"]) {
+        expect(parseCodexOutput(stdout)).toMatchObject({ json: null, completion: false });
+      }
+    });
+
+    it("ignora texto, JSON inválido y arreglos; acepta CRLF y sangría", () => {
+      const stdout = [
+        "aviso",
+        '{"type":"thread.started","thread_id":"t-1"}',
+        "{no json",
+        '  {"type":"turn.completed","usage":{"input_tokens":2,"output_tokens":3}}  ',
+        '["no","objeto"]',
+      ].join("\r\n");
+      const salida = parseCodexOutput(stdout);
+      expect(salida.json.events).toHaveLength(2);
+      expect(salida).toMatchObject({ sessionId: "t-1", tokensEntrada: 2, tokensSalida: 3 });
+    });
+  });
+
+  describe("aplicarEventoCodex (vía parseCodexOutput)", () => {
+    it("ignora thread_id no textual y eventos desconocidos; turno sin usage no cuenta tokens", () => {
+      const salida = parseCodexOutput(
+        jsonl(
+          { type: "thread.started", thread_id: 7 },
+          { type: "otro" },
+          { type: "turn.completed" },
+        ),
+      );
+      expect(salida).toMatchObject({
+        sessionId: null,
+        tokensEntrada: null,
+        tokensSalida: null,
+        completion: true,
+        detenidoPor: null,
+      });
+    });
+
+    it("turn.failed sin mensaje usa 'turn.failed' y el último fallo gana", () => {
+      const sinMensaje = parseCodexOutput(
+        jsonl({ type: "turn.completed" }, { type: "turn.failed" }),
+      );
+      expect(sinMensaje).toMatchObject({ completion: false, detenidoPor: "error" });
+      expect(sinMensaje.json.result).toBe("turn.failed");
+      const conMensaje = parseCodexOutput(
+        jsonl({ type: "turn.failed" }, { type: "turn.failed", error: { message: "cuota" } }),
+      );
+      expect(conMensaje.json.result).toBe("cuota");
+      expect(conMensaje.json.api_error_code).toBeUndefined();
+    });
+  });
+
+  describe("acumularPasoOpenCode y aplicarErrorOpenCode (vía parseOpenCodeOutput)", () => {
+    it("ignora reason no textual, tokens ausentes y costos no finitos o no numéricos", () => {
+      const salida = parseOpenCodeOutput(
+        jsonl(
+          { type: "step_finish", sessionID: "s-1", part: { reason: "stop", cost: Infinity } },
+          { type: "step_finish", part: { reason: 5, tokens: { input: 1 }, cost: "0.1" } },
+          { type: "step_finish" },
+        ),
+      );
+      expect(salida).toMatchObject({
+        sessionId: "s-1",
+        tokensEntrada: 1,
+        tokensSalida: 0,
+        costoUsd: null,
+        completion: true,
+      });
+    });
+
+    it("redondea el costo acumulado a 6 decimales", () => {
+      const salida = parseOpenCodeOutput(
+        jsonl(
+          { type: "step_finish", part: { reason: "stop", cost: 0.1 } },
+          { type: "step_finish", part: { reason: "stop", cost: 0.2 } },
+        ),
+      );
+      expect(salida.costoUsd).toBe(0.3);
+    });
+
+    it("error sin objeto usa 'error'; prioriza data.message, luego message, luego name", () => {
+      const sinObjeto = parseOpenCodeOutput(jsonl({ type: "error" }));
+      expect(sinObjeto.json).toMatchObject({ api_error_code: "error", result: "error" });
+      expect(sinObjeto).toMatchObject({ detenidoPor: "error", completion: false });
+
+      const soloNombre = parseOpenCodeOutput(jsonl({ type: "error", error: { name: "Rate" } }));
+      expect(soloNombre.json).toMatchObject({ api_error_code: "Rate", result: "Rate" });
+
+      const nombreNoTexto = parseOpenCodeOutput(
+        jsonl({ type: "error", error: { name: 3, message: "m" } }),
+      );
+      expect(nombreNoTexto.json).toMatchObject({ api_error_code: "error", result: "m" });
+
+      const conData = parseOpenCodeOutput(
+        jsonl({ type: "error", error: { name: "X", message: "m", data: { message: "d" } } }),
+      );
+      expect(conData.json.result).toBe("d");
+    });
+
+    it("un paso posterior al error no restablece completion", () => {
+      const salida = parseOpenCodeOutput(
+        jsonl(
+          { type: "error", error: { name: "X" } },
+          { type: "step_finish", part: { reason: "stop" } },
+        ),
+      );
+      expect(salida.completion).toBe(false);
+    });
+  });
+
+  describe("notasDe", () => {
+    const corrida = (stdout = "{}") => ({ stdout });
+
+    it("json nulo con stdout vacío no reporta JSON inválido", () => {
+      expect(notasDe(corrida("  "), { json: null, detenidoPor: null, costoUsd: null })).toBe("");
+    });
+
+    it("error del CLI con y sin código o detalle", () => {
+      const base = { detenidoPor: "error", costoUsd: null };
+      expect(notasDe(corrida(), { ...base, json: {} })).toBe("error del CLI/API");
+      expect(notasDe(corrida(), { ...base, json: { api_error_code: "E1" } })).toBe(
+        "error del CLI/API (E1)",
+      );
+      expect(notasDe(corrida(), { ...base, json: { result: "falló" } })).toBe(
+        "error del CLI/API: falló",
+      );
+      expect(notasDe(corrida(), { ...base, json: { api_error_code: 9, result: 9 } })).toBe(
+        "error del CLI/API",
+      );
+    });
+
+    it("recorta el detalle del error a los últimos 300 caracteres", () => {
+      const largo = `${"a".repeat(400)}FIN`;
+      const nota = notasDe(corrida(), {
+        json: { result: largo },
+        detenidoPor: "error",
+        costoUsd: null,
+      });
+      expect(nota.startsWith("error del CLI/API: ")).toBe(true);
+      expect(nota.endsWith("FIN")).toBe(true);
+      expect(nota.length).toBeLessThan(largo.length);
+    });
+
+    it("avisa la falta de costo solo si hubo JSON; con costo no hay nota", () => {
+      expect(notasDe(corrida(), { json: {}, detenidoPor: null, costoUsd: null })).toBe(
+        "el CLI no reportó costo en USD",
+      );
+      expect(notasDe(corrida(), { json: {}, detenidoPor: null, costoUsd: 0 })).toBe("");
+    });
+  });
+
+  describe("resolveEffectiveAgent: overrides restantes", () => {
+    const task = {
+      agente: { tool: "claude", model: "claude-sonnet-4-5", flags: ["--a"] },
+    };
+
+    it("al cambiar de tool sin modelo usa el modelo por defecto del adaptador", () => {
+      expect(resolveEffectiveAgent(task, { tool: "codex" })).toEqual({
+        tool: "codex",
+        model: "gpt-5-codex",
+        flags: ["--sandbox", "workspace-write"],
+      });
+    });
+
+    it("flags explícitos ganan siempre; mismo tool explícito no cuenta como cambio", () => {
+      expect(resolveEffectiveAgent(task, { tool: "claude", agentFlags: ["--b"] })).toEqual({
+        tool: "claude",
+        model: "claude-sonnet-4-5",
+        flags: ["--b"],
+      });
+      expect(resolveEffectiveAgent(task, { model: "otro" })).toEqual({
+        tool: "claude",
+        model: "otro",
+        flags: ["--a"],
+      });
+      expect(resolveEffectiveAgent(task)).toEqual(task.agente);
+    });
+
+    it("rechaza un tool no soportado", () => {
+      expect(() => resolveEffectiveAgent(task, { tool: "gemini" })).toThrow(
+        /agente "gemini" no soportado \(soportados: claude, opencode, codex\)/,
+      );
+    });
+  });
+
+  describe("buildAgentCommand: validaciones restantes", () => {
+    const task = (tool = "claude") => ({
+      agente: { tool, model: "m-1", flags: [] },
+      presupuesto: { usd: 5, minutos: 30 },
+    });
+
+    it("rechaza un tool válido como token pero sin adaptador", () => {
+      expect(() => buildAgentCommand({ task: task("gemini"), sessionId: "s" })).toThrow(
+        /agente "gemini" no soportado/,
+      );
+    });
+
+    it("valida el token de --resume y usa usdRestante si se entrega", () => {
+      expect(() => buildAgentCommand({ task: task(), sessionId: "s", resume: "a b" })).toThrow(
+        /--resume: token no permitido/,
+      );
+      const { args } = buildAgentCommand({ task: task(), sessionId: "s", usdRestante: 1.5 });
+      expect(args).toEqual(expect.arrayContaining(["--max-budget-usd", "1.5"]));
+      const sinResto = buildAgentCommand({ task: task(), sessionId: "s" });
+      expect(sinResto.args).toEqual(expect.arrayContaining(["--max-budget-usd", "5"]));
+    });
+  });
+
+  describe("validarToken: dominios restantes", () => {
+    it("rechaza no textuales, rutas de Windows y traversal; usa el contexto por defecto", () => {
+      expect(() => validarToken(5)).toThrow("token: token vacío o no textual");
+      expect(() => validarToken("C:/x", "c")).toThrow(/c: ruta absoluta o traversal/);
+      expect(() => validarToken("a/../b", "c")).toThrow(/traversal/);
+      expect(() => validarToken("/etc", "c")).toThrow(/traversal/);
+      expect(validarToken("a..b/c", "c")).toBe("a..b/c");
+    });
+  });
+
+  describe("sanitizeEnv: LLM_API_KEY → GEMINI_API_KEY solo sin otras claves", () => {
+    it("no copia la clave si ya hay base URL, GEMINI o GOOGLE", () => {
+      const base = { LLM_API_KEY: "k" };
+      expect(sanitizeEnv(base, "s").GEMINI_API_KEY).toBe("k");
+      expect(sanitizeEnv({ ...base, LLM_BASE_URL: "u" }, "s").GEMINI_API_KEY).toBeUndefined();
+      expect(sanitizeEnv({ ...base, GOOGLE_API_KEY: "g" }, "s").GEMINI_API_KEY).toBeUndefined();
+      expect(sanitizeEnv({ ...base, GEMINI_API_KEY: "x" }, "s").GEMINI_API_KEY).toBe("x");
+      expect(sanitizeEnv({}, "s").GEMINI_API_KEY).toBeUndefined();
+      expect(sanitizeEnv({}).AUTH_SECRET).toMatch(/^[0-9a-f]{64}$/);
+    });
+  });
+});
+
+describe("caracterización: ramas restantes", () => {
+  it("parseOpenCodeOutput sin eventos devuelve la salida vacía", () => {
+    expect(parseOpenCodeOutput("solo texto")).toMatchObject({ json: null, completion: false });
+  });
+
+  it("cargarTarea rechaza un task.json cuyo id no coincide con el pedido", () => {
+    const raiz = crearTemporal("pegm-tarea-");
+    escribirTarea(raiz, "t7", { id: "otra" });
+    expect(() => cargarTarea(raiz, "t7")).toThrow(/declara id "otra" pero se solicitó "t7"/);
+  });
+});
