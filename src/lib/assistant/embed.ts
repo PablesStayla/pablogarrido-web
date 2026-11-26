@@ -81,30 +81,37 @@ async function embedViaOpenAiCompat(texts: string[]): Promise<number[][]> {
   return readOpenAiEmbeddings(payload);
 }
 
+function readNativeVector(payload: unknown): number[] {
+  const values = (payload as { embedding?: { values?: unknown } }).embedding?.values;
+  if (!Array.isArray(values) || values.length === 0)
+    throw new Error("embeddings: respuesta nativa sin vector");
+  return values.map(Number);
+}
+
+async function embedOneNative(url: string, text: string, taskType: TaskType): Promise<number[]> {
+  const payload = await fetchJson(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.LLM_API_KEY}`,
+      "x-goog-api-key": process.env.LLM_API_KEY ?? "",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      content: { parts: [{ text }] },
+      taskType,
+      outputDimensionality: OUTPUT_DIMENSIONS,
+    }),
+  });
+  return readNativeVector(payload);
+}
+
 async function embedViaGoogleNative(texts: string[], taskType: TaskType): Promise<number[][]> {
   const host = googleNativeBase();
   if (!host) throw new Error("embeddings: host no es Google");
-  const model = embeddingModel();
+  const url = `${host}/v1beta/models/${embeddingModel()}:embedContent`;
   const out: number[][] = [];
-  for (const text of texts) {
-    const payload = await fetchJson(`${host}/v1beta/models/${model}:embedContent`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.LLM_API_KEY}`,
-        "x-goog-api-key": process.env.LLM_API_KEY ?? "",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        content: { parts: [{ text }] },
-        taskType,
-        outputDimensionality: OUTPUT_DIMENSIONS,
-      }),
-    });
-    const values = (payload as { embedding?: { values?: unknown } }).embedding?.values;
-    if (!Array.isArray(values) || values.length === 0)
-      throw new Error("embeddings: respuesta nativa sin vector");
-    out.push(values.map(Number));
-  }
+  // En serie, como antes: el endpoint nativo embebe un texto por llamada.
+  for (const text of texts) out.push(await embedOneNative(url, text, taskType));
   return out;
 }
 

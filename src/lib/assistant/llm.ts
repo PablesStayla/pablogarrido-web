@@ -51,6 +51,22 @@ function buildChatBody(
   };
 }
 
+function chatHeaders(): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${process.env.LLM_API_KEY}`,
+  };
+}
+
+function firstMessageContent(data: unknown): unknown {
+  return (data as { choices?: Array<{ message?: { content?: unknown } }> } | null)?.choices?.[0]
+    ?.message?.content;
+}
+
+function trimmedText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
 export async function llmAnswer(
   question: string,
   history: ChatTurn[],
@@ -61,18 +77,12 @@ export async function llmAnswer(
   try {
     const response = await fetchImpl(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.LLM_API_KEY}`,
-      },
+      headers: chatHeaders(),
       signal: AbortSignal.timeout(15000),
       body,
     });
     if (!response.ok) return null;
-    const data: unknown = await response.json();
-    const text = (data as { choices?: Array<{ message?: { content?: unknown } }> })?.choices?.[0]
-      ?.message?.content;
-    return typeof text === "string" && text.trim() ? text.trim() : null;
+    return trimmedText(firstMessageContent(await response.json()));
   } catch {
     return null;
   }
@@ -106,13 +116,6 @@ function buildStreamSignal(signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-function streamHeaders(): HeadersInit {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${process.env.LLM_API_KEY}`,
-  };
-}
-
 async function openStreamReader(
   url: string,
   body: string,
@@ -122,7 +125,7 @@ async function openStreamReader(
   try {
     const response = await fetchImpl(url, {
       method: "POST",
-      headers: streamHeaders(),
+      headers: chatHeaders(),
       signal: buildStreamSignal(signal),
       body,
     });
@@ -157,13 +160,20 @@ export async function* llmAnswerStream(
   const fetchImpl = options?.fetchImpl ?? fetch;
   const reader = await openStreamReader(url, body, fetchImpl, options?.signal);
   if (!reader) return;
+  yield* readDeltas(reader);
+}
+
+/** Emite los deltas del stream SSE; ante un corte cierra con lo ya emitido. */
+async function* readDeltas(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let buffer = "";
   try {
     for (let next = await reader.read(); !next.done; next = await reader.read()) {
       const { deltas, rest } = splitDeltas(buffer + decoder.decode(next.value, { stream: true }));
       buffer = rest;
-      for (const delta of deltas) yield delta;
+      yield* deltas;
     }
   } catch {
     // Corte de red o aborto del cliente: se cierra el stream con lo ya emitido.

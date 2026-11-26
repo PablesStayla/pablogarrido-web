@@ -25,8 +25,7 @@ const TOP_K = 4;
 const MIN_SCORE = 0.2;
 const CURRENT_PAGE_BOOST = 0.12;
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length !== b.length || a.length === 0) return Number.NaN;
+function dotAndNorms(a: number[], b: number[]): { dot: number; normA: number; normB: number } {
   let dot = 0;
   let normA = 0;
   let normB = 0;
@@ -35,6 +34,12 @@ export function cosineSimilarity(a: number[], b: number[]): number {
     normA += a[i] * a[i];
     normB += b[i] * b[i];
   }
+  return { dot, normA, normB };
+}
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length !== b.length || a.length === 0) return Number.NaN;
+  const { dot, normA, normB } = dotAndNorms(a, b);
   if (normA === 0 || normB === 0) return Number.NaN;
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
@@ -47,19 +52,22 @@ interface ChunkRow {
   embedding: unknown;
 }
 
+function finiteOrNull(numbers: number[]): number[] | null {
+  return numbers.every((n) => Number.isFinite(n)) ? numbers : null;
+}
+
+/** Arreglo de PostgreSQL en texto: "{1,2}" (o "1,2"). */
+function parsePgArrayText(value: string): number[] | null {
+  const inner = value.trim().replace(/^\{|\}$/g, "");
+  if (!inner) return null;
+  return finiteOrNull(inner.split(",").map((part) => Number(part)));
+}
+
 function coerceEmbedding(value: unknown): number[] | null {
   // node-pg devuelve double precision[] como number[]; pero si algún pool
   // devolviera texto ("{1,2}") o JSON string, lo parseamos defensivamente.
-  if (Array.isArray(value)) {
-    const numbers = value.map(Number);
-    return numbers.every((n) => Number.isFinite(n)) ? numbers : null;
-  }
-  if (typeof value === "string") {
-    const inner = value.trim().replace(/^\{|\}$/g, "");
-    if (!inner) return null;
-    const numbers = inner.split(",").map((part) => Number(part));
-    return numbers.every((n) => Number.isFinite(n)) ? numbers : null;
-  }
+  if (Array.isArray(value)) return finiteOrNull(value.map(Number));
+  if (typeof value === "string") return parsePgArrayText(value);
   return null;
 }
 

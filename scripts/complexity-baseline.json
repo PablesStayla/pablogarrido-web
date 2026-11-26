@@ -170,27 +170,6 @@
   "src/lib/analytics/shared.ts::channelOf": [
     7
   ],
-  "src/lib/assistant/embed.ts::embedViaGoogleNative": [
-    7
-  ],
-  "src/lib/assistant/feedback.ts::feedbackContext": [
-    6
-  ],
-  "src/lib/assistant/llm.ts::llmAnswer": [
-    10
-  ],
-  "src/lib/assistant/llm.ts::llmAnswerStream": [
-    8
-  ],
-  "src/lib/assistant/rag.ts::coerceEmbedding": [
-    6
-  ],
-  "src/lib/assistant/rag.ts::cosineSimilarity": [
-    6
-  ],
-  "src/lib/assistant/reindex.ts::reindexAssistant": [
-    8
-  ],
   "src/lib/audit.ts::audit": [
     7
   ],

@@ -19,13 +19,17 @@ export const feedbackSchema = z.object({
 
 export type AssistantFeedback = z.infer<typeof feedbackSchema>;
 
+function orDefault(value: string | null | undefined, fallback: string): string {
+  return value ?? fallback;
+}
+
 /** Extra de contexto para Sentry/logs. Todo acotado y sin contenido. */
 export function feedbackContext(feedback: AssistantFeedback): Record<string, string> {
   return {
     rating: feedback.rating,
-    mode: feedback.mode ?? "unknown",
-    sources: feedback.sources?.join(", ") ?? "",
-    locale: feedback.locale ?? "unknown",
-    page: feedback.page ?? "/",
+    mode: orDefault(feedback.mode, "unknown"),
+    sources: orDefault(feedback.sources?.join(", "), ""),
+    locale: orDefault(feedback.locale, "unknown"),
+    page: orDefault(feedback.page, "/"),
   };
 }
