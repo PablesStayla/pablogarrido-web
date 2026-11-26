@@ -78,9 +78,10 @@ Formato: `.agents/skills/<nombre>/SKILL.md` con frontmatter `name` y `descriptio
 
 ## Hooks y CI
 
-- Hooks locales (cuando existan; `lefthook.yml` llega con el sistema de
-  documentación viva): lint y type-check antes de commit — los mismos gates
-  que CI.
+- Hook local (`.lefthook.yml`, pre-commit): documentación viva (`docs-hook`),
+  sintaxis de scripts (`check-scripts`) y complejidad ciclomática de los
+  archivos en staging (`check-complexity`, con línea base heredada). Lint,
+  type-check y tests no corren en el hook: ejecutarlos antes de commitear.
 - CI (`.github/workflows/ci.yml`): jobs `build` (lint/tests/type-check/build),
   `e2e` (Playwright) y `guards` (consistencia multiagente + auditoría de
   dependencias de producción).

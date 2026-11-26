@@ -1,5 +1,6 @@
-# Documentación viva: regenera los bloques docs-sync y valida referencias
-# antes de cada commit. Instalación: `pnpm install` (prepare) o
+# Antes de cada commit: regenera la documentación viva, valida los scripts y
+# bloquea funciones nuevas con complejidad ciclomática > 5 (línea base heredada
+# en scripts/complexity-baseline.json). Instalación: `pnpm install` (prepare) o
 # `pnpm exec lefthook install`. Desactivable con LEFTHOOK=0.
 pre-commit:
   commands:
@@ -7,3 +8,10 @@ pre-commit:
       run: node scripts/docs-hook.mjs
     scripts-check:
       run: node scripts/check-scripts.mjs
+    # Solo los archivos en staging: un borrador sin commitear no bloquea.
+    complexity:
+      glob: "*.{ts,tsx,mts,js,jsx,mjs,cjs}"
+      exclude:
+        - "**/*.test.*"
+        - "**/*.spec.*"
+      run: node scripts/check-complexity.mjs {staged_files}

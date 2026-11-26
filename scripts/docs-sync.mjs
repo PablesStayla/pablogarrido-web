@@ -174,7 +174,7 @@ export const STACK = [
     role: "Driver PostgreSQL para Supabase (solo servidor)",
   },
   { pkg: "@biomejs/biome", name: "Biome", role: "Linter + formatter (un solo binario, sin Babel)" },
-  { pkg: "lefthook", name: "lefthook", role: "Hook de pre-commit (docs:check)" },
+  { pkg: "lefthook", name: "lefthook", role: "Hook de pre-commit (docs:check, scripts y complejidad)" },
   { pkg: "vitest", name: "Vitest", role: "Tests unitarios" },
   { pkg: "@playwright/test", name: "Playwright", role: "Tests E2E" },
   { pkg: "zod", name: "Zod", role: "Validación de entradas en server actions" },
