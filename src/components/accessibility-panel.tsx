@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  A11Y_CHANGE_EVENT,
   persistReduceMotion,
   persistTextSize,
   readStoredReduceMotion,
@@ -16,22 +17,45 @@ const TEXT_SIZE_LABELS: Record<TextSize, string> = {
   xlarge: "Muy grande",
 };
 
-/** Opciones del visitante: tamaño de texto y reducción de movimiento. */
-function AccessibilityOptions({ panelId }: { panelId: string }) {
+/**
+ * Lee las preferencias guardadas al montar y cada vez que cambian: hay dos
+ * instancias (panel del encabezado y menú móvil) que deben mostrar lo mismo.
+ */
+function useStoredPreferences() {
   const [textSize, setTextSize] = useState<TextSize>("normal");
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
-    setTextSize(readStoredTextSize());
-    setReduceMotion(readStoredReduceMotion());
+    const sync = () => {
+      setTextSize(readStoredTextSize());
+      setReduceMotion(readStoredReduceMotion());
+    };
+    sync();
+    window.addEventListener(A11Y_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(A11Y_CHANGE_EVENT, sync);
   }, []);
 
+  return { textSize, setTextSize, reduceMotion, setReduceMotion };
+}
+
+/** Opciones del visitante: tamaño de texto y reducción de movimiento. */
+export function AccessibilityOptions({
+  id,
+  className,
+  showLegend = false,
+}: {
+  id?: string;
+  className: string;
+  /** Título visible (menú móvil); en el panel flotante basta el del botón. */
+  showLegend?: boolean;
+}) {
+  const { textSize, setTextSize, reduceMotion, setReduceMotion } = useStoredPreferences();
+
   return (
-    <fieldset
-      id={panelId}
-      className="absolute right-0 top-full z-50 mt-2 w-64 min-w-0 border border-line bg-bg p-4 shadow-lg"
-    >
-      <legend className="sr-only">Opciones de accesibilidad</legend>
+    <fieldset id={id} className={`min-w-0 ${className}`}>
+      <legend className={showLegend ? "mb-3 text-sm font-semibold text-ink" : "sr-only"}>
+        Opciones de accesibilidad
+      </legend>
       <p className="mb-2 text-sm font-medium text-ink">Tamaño de texto</p>
       <div className="mb-4 flex gap-2">
         {TEXT_SIZES.map((size) => (
@@ -98,7 +122,12 @@ export function AccessibilityPanel({ className = "" }: { className?: string }) {
           Aa
         </span>
       </button>
-      {open ? <AccessibilityOptions panelId={panelId} /> : null}
+      {open ? (
+        <AccessibilityOptions
+          id={panelId}
+          className="absolute right-0 top-full z-50 mt-2 w-64 border border-line bg-bg p-4 shadow-lg"
+        />
+      ) : null}
     </div>
   );
 }
