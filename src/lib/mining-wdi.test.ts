@@ -77,3 +77,38 @@ describe("World Bank: parseo y calidad de la fuente externa", () => {
     expect(backtest?.nextYear).toBe(2025);
   });
 });
+
+describe("caracterización: entradas raras del Banco Mundial y ventanas", () => {
+  it("ignora elementos que no son objetos y conserva el último valor por año", () => {
+    const payload = [
+      {},
+      [null, 5, "x", [], { date: "2020", value: 10 }, { date: "2020", value: 12 }],
+    ];
+    expect(parseWorldBankData(payload)).toEqual([{ year: 2020, percentage: 12 }]);
+  });
+
+  it("acepta los bordes 0 y 100 y rechaza años fuera de 20XX", () => {
+    const payload = [
+      {},
+      [
+        { date: "2019", value: 0 },
+        { date: "2021", value: 100 },
+        { date: "1999", value: 5 },
+        { date: "2100", value: 5 },
+        { date: "2022", value: Number.NaN },
+      ],
+    ];
+    expect(parseWorldBankData(payload)).toEqual([
+      { year: 2019, percentage: 0 },
+      { year: 2021, percentage: 100 },
+    ]);
+  });
+
+  it("trailingAverage: null fuera de rango o con ventana inválida; ventana por defecto 3", () => {
+    expect(trailingAverage(yearly, 1)).toBeNull();
+    expect(trailingAverage(yearly, yearly.length)).toBeNull();
+    expect(trailingAverage(yearly, 3, 0)).toBeNull();
+    expect(trailingAverage(yearly, 2)).toBe(42);
+    expect(trailingAverage(yearly, 0, 1)).toBe(41);
+  });
+});

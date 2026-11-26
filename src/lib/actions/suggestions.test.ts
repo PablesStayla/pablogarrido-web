@@ -108,3 +108,56 @@ describe("actions/suggestions", () => {
     );
   });
 });
+
+describe("applySuggestionAction: caracterización de errores y destinos", () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("si aplicar lanza (Error o no) registra el error y redirige a error=apply", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    requireAdminSessionMock.mockResolvedValue({ email: "admin@pegm.cl" });
+    applySuggestionMock.mockRejectedValueOnce(new Error("x".repeat(400)));
+    await expect(applySuggestionAction(formId("5"))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/sugerencias?error=apply",
+    );
+    applySuggestionMock.mockRejectedValueOnce("texto");
+    await expect(applySuggestionAction(formId("5"))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/sugerencias?error=apply",
+    );
+    const [primero, segundo] = errSpy.mock.calls.map(([m]) => JSON.parse(String(m)).err);
+    expect(primero).toHaveLength(300);
+    expect(segundo).toBe("texto");
+    expect(auditMock).not.toHaveBeenCalled();
+    errSpy.mockRestore();
+  });
+
+  it("rechazo por otro motivo que no sea deriva redirige a error=apply sin auditar", async () => {
+    requireAdminSessionMock.mockResolvedValue({ email: "admin@pegm.cl" });
+    applySuggestionMock.mockResolvedValueOnce({ ok: false, reason: "not_found" });
+    await expect(applySuggestionAction(formId("6"))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/sugerencias?error=apply",
+    );
+    expect(auditMock).not.toHaveBeenCalled();
+  });
+
+  it("destino desconocido: no invalida etiquetas y revalida /admin", async () => {
+    requireAdminSessionMock.mockResolvedValue({ email: "admin@pegm.cl" });
+    applySuggestionMock.mockResolvedValueOnce({
+      ok: true,
+      target: "desconocido",
+      field: "x",
+      title: "T",
+      before: "a".repeat(1200),
+      after: "b",
+    });
+    await expect(applySuggestionAction(formId("7"))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/sugerencias?applied=1",
+    );
+    expect(updateTagsMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/sugerencias");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin");
+    const entrada = auditMock.mock.calls[0][0] as { before: Record<string, string> };
+    expect(entrada.before.x).toHaveLength(1000);
+  });
+});

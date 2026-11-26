@@ -72,3 +72,49 @@ describe("updateTagsWithWebhook", () => {
     expect(warn).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("updateTagsWithWebhook: caracterización de bordes", () => {
+  afterEach(() => {
+    updateTagMock.mockReset();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("sin etiquetas no llama al webhook aunque esté configurado", async () => {
+    vi.stubEnv("CACHE_REVALIDATE_SECRET", "s");
+    vi.stubEnv("WEB_ORIGIN", "https://pegm.cl");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await updateTagsWithWebhook();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(updateTagMock).not.toHaveBeenCalled();
+  });
+
+  it("con solo uno de los dos valores de configuración no llama al webhook", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("CACHE_REVALIDATE_SECRET", "s");
+    vi.stubEnv("WEB_ORIGIN", "");
+    await updateTagsWithWebhook("projects");
+    vi.stubEnv("CACHE_REVALIDATE_SECRET", "");
+    vi.stubEnv("WEB_ORIGIN", "https://pegm.cl");
+    await updateTagsWithWebhook("projects");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("un error que no es Error se registra como texto y no lanza", async () => {
+    vi.stubEnv("CACHE_REVALIDATE_SECRET", "s");
+    vi.stubEnv("WEB_ORIGIN", "https://pegm.cl");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw "caído";
+      }),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(updateTagsWithWebhook("projects")).resolves.toBeUndefined();
+    const registro = JSON.parse(String(warn.mock.calls[0][0]));
+    expect(registro).toMatchObject({ err: "caído", tags: ["projects"] });
+  });
+});
