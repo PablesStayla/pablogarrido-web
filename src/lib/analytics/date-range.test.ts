@@ -127,3 +127,35 @@ describe("date-range utilities", () => {
     expect(bounds.dailyEnd).toBe(window.end - 1);
   });
 });
+
+describe("caracterización: ?days heredado y rangos parciales", () => {
+  const ventana = (params: { from?: string; to?: string; days?: string }) =>
+    resolveAnalyticsDateWindow(params, NOW_UTC);
+
+  it("?days acepta solo enteros positivos seguros y respeta el máximo", () => {
+    expect(ventana({ days: " 7 " })).toMatchObject({ days: 7, isCustom: true });
+    expect(ventana({ days: "100000" }).days).toBe(MAX_ANALYTICS_RANGE_DAYS);
+    for (const days of [undefined, "", "abc", "0", "-3", "1.5", "99999999999999999999"]) {
+      expect(ventana({ days })).toMatchObject({ days: DEFAULT_ANALYTICS_DAYS, isCustom: false });
+    }
+  });
+
+  it("solo from usa hoy como fin; solo to completa el inicio por defecto", () => {
+    expect(ventana({ from: " 2026-11-01 " })).toMatchObject({
+      from: "2026-11-01",
+      to: "2026-11-22",
+      isCustom: true,
+    });
+    expect(ventana({ to: "2026-11-10" })).toMatchObject({
+      from: shiftIsoDay("2026-11-10", -(DEFAULT_ANALYTICS_DAYS - 1)),
+      to: "2026-11-10",
+      isCustom: true,
+    });
+  });
+
+  it("parámetros vacíos o inválidos vuelven a la ventana por defecto", () => {
+    for (const params of [{ from: "", to: "" }, { from: "  " }, { to: "no-fecha" }, { to: "  " }]) {
+      expect(ventana(params)).toMatchObject({ days: DEFAULT_ANALYTICS_DAYS, isCustom: false });
+    }
+  });
+});
