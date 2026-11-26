@@ -79,6 +79,59 @@ describe("firma del webhook", () => {
   });
 });
 
+describe("firma del webhook: casos límite (fijan el comportamiento)", () => {
+  const v1For = (ts = TS) =>
+    createHmac("sha256", SECRET)
+      .update(buildSignatureManifest("123", "req-1", String(ts)))
+      .digest("hex");
+  const verify = (signature: string | null, now = TS * 1000, dataId = "123") =>
+    verifyWebhookSignature({ signature, requestId: "req-1", dataId, secret: SECRET, now });
+
+  it("acepta otro orden, espacios y v1 en mayúsculas", () => {
+    expect(verify(` v1 = ${v1For()} , ts = ${TS} `)).toBe(true);
+    expect(verify(`ts=${TS},v1=${v1For().toUpperCase()}`)).toBe(true);
+  });
+
+  it("normaliza data.id a minúsculas en el manifiesto", () => {
+    const v1 = createHmac("sha256", SECRET)
+      .update(buildSignatureManifest("abc", "req-1", String(TS)))
+      .digest("hex");
+    expect(verify(`ts=${TS},v1=${v1}`, TS * 1000, "ABC")).toBe(true);
+  });
+
+  it("rechaza cabeceras sin ts o sin v1, vacías o con partes sin valor", () => {
+    expect(verify(`v1=${v1For()}`)).toBe(false);
+    expect(verify(`ts=${TS}`)).toBe(false);
+    expect(verify("")).toBe(false);
+    expect(verify(`ts=,v1=${v1For()}`)).toBe(false);
+    expect(verify(`ts=${TS},v1=`)).toBe(false);
+  });
+
+  it("conserva los '=' dentro del valor (y entonces no coincide)", () => {
+    expect(verify(`ts=${TS},v1=${v1For()}=`)).toBe(false);
+  });
+
+  it("rechaza ts no numérico y firmas de distinta longitud", () => {
+    expect(verify(`ts=abc,v1=${v1For()}`)).toBe(false);
+    expect(verify(`ts=${TS},v1=${v1For().slice(0, 10)}`)).toBe(false);
+  });
+
+  it("acepta justo en el borde de 300 s, en ambos sentidos, y rechaza 1 s después", () => {
+    expect(verify(`ts=${TS},v1=${v1For()}`, (TS + 300) * 1000)).toBe(true);
+    expect(verify(`ts=${TS},v1=${v1For()}`, (TS - 300) * 1000)).toBe(true);
+    expect(verify(`ts=${TS},v1=${v1For()}`, (TS + 301) * 1000)).toBe(false);
+    expect(verify(`ts=${TS},v1=${v1For()}`, (TS - 301) * 1000)).toBe(false);
+  });
+
+  it("sin `now` usa la hora actual", () => {
+    const ts = Math.floor(Date.now() / 1000);
+    const signature = `ts=${ts},v1=${v1For(ts)}`;
+    expect(
+      verifyWebhookSignature({ signature, requestId: "req-1", dataId: "123", secret: SECRET }),
+    ).toBe(true);
+  });
+});
+
 describe("cliente REST", () => {
   it("crea la preferencia con token, items y URLs de retorno", async () => {
     vi.stubEnv("MP_ACCESS_TOKEN", "token-test");
@@ -168,5 +221,18 @@ describe("cliente REST", () => {
     ).resolves.toMatchObject({ id: 5, status: "approved" });
     const [url] = search.mock.calls[0] as unknown as [string];
     expect(url).toContain("external_reference=7");
+  });
+
+  it("propaga errores HTTP y rechaza preferencias sin id", async () => {
+    vi.stubEnv("MP_ACCESS_TOKEN", "token-test");
+    vi.stubEnv("MP_SANDBOX", "");
+    const failing = vi.fn(async () => new Response("{}", { status: 500 }));
+    await expect(
+      createMpPreference(PREFERENCE_INPUT, failing as unknown as typeof fetch),
+    ).rejects.toThrow("Mercado Pago respondió 500");
+    const noId = vi.fn(async () => Response.json({ init_point: "https://mp.test/x" }));
+    await expect(
+      createMpPreference(PREFERENCE_INPUT, noId as unknown as typeof fetch),
+    ).rejects.toThrow("preferencia incompleta");
   });
 });
