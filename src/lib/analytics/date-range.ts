@@ -124,12 +124,18 @@ function buildDefaultWindow(now: number, days = DEFAULT_ANALYTICS_DAYS): Analyti
   return buildWindow(from, to, days !== DEFAULT_ANALYTICS_DAYS);
 }
 
+const limpio = (value: string | undefined): string => value?.trim() ?? "";
+
+/** Entero positivo seguro escrito solo con dígitos; cualquier otra cosa → null. */
+function positiveSafeInteger(text: string): number | null {
+  if (!/^\d+$/.test(text)) return null;
+  const parsed = Number(text);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
+}
+
 function parseLegacyDays(rawDays: string | undefined): number | null {
-  const trimmed = rawDays?.trim() ?? "";
-  if (!/^\d+$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
-  return Math.min(parsed, MAX_ANALYTICS_RANGE_DAYS);
+  const parsed = positiveSafeInteger(limpio(rawDays));
+  return parsed === null ? null : Math.min(parsed, MAX_ANALYTICS_RANGE_DAYS);
 }
 
 function fillMissingFrom(to: string): { from: string; to: string } {
@@ -142,8 +148,8 @@ function resolvePartialBounds(
   rawTo: string | undefined,
   today: string,
 ): { from: string; to: string } {
-  const from = rawFrom?.trim() ?? "";
-  const to = rawTo?.trim() ?? "";
+  const from = limpio(rawFrom);
+  const to = limpio(rawTo);
   if (from && !to) return { from, to: today };
   if (!from && to) return fillMissingFrom(to);
   return { from, to };

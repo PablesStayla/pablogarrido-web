@@ -54,17 +54,20 @@ export function cartCount(items: CartItem[]): number {
 }
 
 /** Lectura defensiva de localStorage: JSON corrupto o versión inválida → carrito vacío. */
+/** Primera aparición de cada producto, en orden. */
+function uniqueItems(items: CartItem[]): CartItem[] {
+  const unique: CartItem[] = [];
+  for (const item of items) {
+    if (!unique.some((current) => sameProduct(current, item))) unique.push(item);
+  }
+  return unique;
+}
+
 export function parseStoredCart(raw: string | null): CartItem[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw);
-    const result = z.array(cartItemSchema).max(CART_LIMIT).safeParse(parsed);
-    if (!result.success) return [];
-    const unique: CartItem[] = [];
-    for (const item of result.data) {
-      if (!unique.some((current) => sameProduct(current, item))) unique.push(item);
-    }
-    return unique;
+    const result = z.array(cartItemSchema).max(CART_LIMIT).safeParse(JSON.parse(raw));
+    return result.success ? uniqueItems(result.data) : [];
   } catch {
     return [];
   }

@@ -113,11 +113,15 @@ const SOCIAL =
   /(^|\.)(github|x|twitter|t|facebook|instagram|threads|mastodon|tiktok|bsky|reddit|youtube)[a-z.-]*$/i;
 
 /** Agrupa la procedencia cruda en canales de llegada (reclutadores, buscadores, referidos…). */
+/** Reglas en orden de prioridad: la primera que coincide define el canal. */
+const CHANNEL_RULES: ReadonlyArray<readonly [(host: string) => boolean, Channel]> = [
+  [(host) => !host || host === "directo", "Directo"],
+  [(host) => /(^|\.)linkedin\.com$/i.test(host) || host === "linkedin", "LinkedIn"],
+  [(host) => SEARCH_ENGINES.test(host), "Buscadores"],
+  [(host) => SOCIAL.test(host), "Redes sociales"],
+];
+
 export function channelOf(source: string): Channel {
   const host = source.trim().toLowerCase();
-  if (!host || host === "directo") return "Directo";
-  if (/(^|\.)linkedin\.com$/i.test(host) || host === "linkedin") return "LinkedIn";
-  if (SEARCH_ENGINES.test(host)) return "Buscadores";
-  if (SOCIAL.test(host)) return "Redes sociales";
-  return "Referido";
+  return CHANNEL_RULES.find(([coincide]) => coincide(host))?.[1] ?? "Referido";
 }

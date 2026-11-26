@@ -21,10 +21,19 @@ export type AuditEntry = {
 };
 
 /** Registra una entrada de auditoría con IP hasheada y user-agent. */
+/** Diff JSON acotado; vacío si la entrada no trae ni before ni after. */
+function diffDe(entry: AuditEntry): string {
+  const hasDiff = entry.before !== undefined || entry.after !== undefined;
+  if (!hasDiff) return "";
+  return JSON.stringify({ before: entry.before ?? null, after: entry.after ?? null }).slice(
+    0,
+    DIFF_LIMIT,
+  );
+}
+
 export async function audit(entry: AuditEntry): Promise<void> {
   const headerList = await headers();
   const db = await getDb();
-  const hasDiff = entry.before !== undefined || entry.after !== undefined;
   await db.insert(auditLog).values({
     userEmail: entry.userEmail,
     action: entry.action,
@@ -33,12 +42,7 @@ export async function audit(entry: AuditEntry): Promise<void> {
     event: entry.event,
     ipHash: rateLimitKey("audit-ip", clientIp(headerList)),
     userAgent: (headerList.get("user-agent") ?? "").slice(0, 300),
-    diff: hasDiff
-      ? JSON.stringify({ before: entry.before ?? null, after: entry.after ?? null }).slice(
-          0,
-          DIFF_LIMIT,
-        )
-      : "",
+    diff: diffDe(entry),
   });
 }
 

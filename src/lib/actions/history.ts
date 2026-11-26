@@ -179,24 +179,34 @@ const HANDLERS: Record<string, RestoreHandler> = {
  * Solo acepta eventos de la whitelist y revalida el JSON con Zod antes de
  * escribir; el propio rollback queda auditado (`content.restore_version`).
  */
-export async function restoreContentVersion(formData: FormData) {
-  const user = await requireAdminSession();
-  const auditId = num(formData, "auditId");
+/** Solo rutas del panel: un `back` externo cae al historial. */
+function destinoDeVuelta(formData: FormData): string {
   const requested = str(formData, "back");
-  const back = requested.startsWith("/admin") ? requested : "/admin/historial";
-  if (!auditId) redirect(`${back}?error=missing-id`);
+  return requested.startsWith("/admin") ? requested : "/admin/historial";
+}
 
+/** Versión con estado previo, evento restaurable y manejador; si no, redirige. */
+async function versionRestaurable(auditId: number, back: string) {
   const version = await adminContentVersion(auditId);
   if (!version?.before || !isRestorableEvent(version.event)) {
     redirect(`${back}?error=invalid`);
   }
-
   const handler = HANDLERS[version.event];
   if (!handler) redirect(`${back}?error=invalid`);
+  // `before` se devuelve aparte: el estrechamiento a no nulo no sale de esta función.
+  return { version, before: version.before, handler };
+}
 
+export async function restoreContentVersion(formData: FormData) {
+  const user = await requireAdminSession();
+  const auditId = num(formData, "auditId");
+  const back = destinoDeVuelta(formData);
+  if (!auditId) redirect(`${back}?error=missing-id`);
+
+  const { version, before, handler } = await versionRestaurable(auditId, back);
   const db = await getDb();
-  const id = Number(version.before.id);
-  const { current, restored, tags } = await handler(db, version.before, id, back);
+  const id = Number(before.id);
+  const { current, restored, tags } = await handler(db, before, id, back);
 
   await audit({
     userEmail: user.email,

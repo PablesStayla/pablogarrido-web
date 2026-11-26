@@ -65,8 +65,12 @@ export function changedContentFields(before: VersionRecord, after: VersionRecord
 }
 
 /** Representación legible y acotada de un valor de versión. */
+function esValorVacio(value: unknown): boolean {
+  return value === null || value === undefined || value === "";
+}
+
 export function readableValue(value: unknown, limit = 400): string {
-  if (value === null || value === undefined || value === "") return "—";
+  if (esValorVacio(value)) return "—";
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
 }

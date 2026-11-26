@@ -11,17 +11,29 @@ import { signRevalidateBody, type WebCacheTag } from "@/lib/revalidate-core";
  * cuando vence su TTL de seguridad (300 s). Nunca lanza: un webhook roto no
  * puede romper una mutación del panel.
  */
+/** Secreto y origen del web; sin ambos el aviso se omite (el web respeta su TTL). */
+function webhookConfig(): { secret: string; origin: string } | null {
+  const secret = process.env.CACHE_REVALIDATE_SECRET;
+  const origin = process.env.WEB_ORIGIN?.replace(/\/+$/, "");
+  return secret && origin ? { secret, origin } : null;
+}
+
 export async function updateTagsWithWebhook(...tags: WebCacheTag[]): Promise<void> {
   for (const tag of new Set(tags)) updateTag(tag);
 
-  const secret = process.env.CACHE_REVALIDATE_SECRET;
-  const origin = process.env.WEB_ORIGIN?.replace(/\/+$/, "");
-  if (!secret || !origin) return;
+  const config = webhookConfig();
+  if (!config) return;
 
   const unique = [...new Set(tags)];
   if (unique.length === 0) return;
-  const body = JSON.stringify({ tags: unique });
+  await avisarWeb(config, unique);
+}
 
+async function avisarWeb(
+  { secret, origin }: { secret: string; origin: string },
+  unique: WebCacheTag[],
+): Promise<void> {
+  const body = JSON.stringify({ tags: unique });
   try {
     const res = await fetch(`${origin}/api/revalidate`, {
       method: "POST",

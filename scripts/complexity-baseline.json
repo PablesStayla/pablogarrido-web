@@ -89,49 +89,13 @@
   "src/db/seed.ts::<callback>": [
     7
   ],
-  "src/lib/actions/history.ts::restoreContentVersion": [
-    7
-  ],
-  "src/lib/actions/suggestions.ts::applySuggestionAction": [
-    7
-  ],
   "src/lib/admin-session.ts::requireAdminSession": [
-    6
-  ],
-  "src/lib/analytics/date-range.ts::parseLegacyDays": [
-    6
-  ],
-  "src/lib/analytics/date-range.ts::resolvePartialBounds": [
-    9
-  ],
-  "src/lib/analytics/shared.ts::channelOf": [
-    7
-  ],
-  "src/lib/audit.ts::audit": [
-    7
-  ],
-  "src/lib/cart.ts::parseStoredCart": [
-    6
-  ],
-  "src/lib/content-history.ts::readableValue": [
-    7
-  ],
-  "src/lib/markdown.ts::renderCourseMarkdown": [
-    7
-  ],
-  "src/lib/mining-wdi.ts::parseWorldBankData": [
-    12
-  ],
-  "src/lib/mining-wdi.ts::trailingAverage": [
     6
   ],
   "src/lib/purchases.ts::nextPurchaseStatus": [
     8
   ],
   "src/lib/purchases.ts::purchaseStatusFromPayment": [
-    9
-  ],
-  "src/lib/revalidate-web.ts::updateTagsWithWebhook": [
     9
   ],
   "src/lib/seed-credentials.ts::resolveInitialAdminCredentials": [

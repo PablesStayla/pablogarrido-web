@@ -17,26 +17,34 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** Convertir respuesta API v2 a una serie limpia, sin imputar datos faltantes. */
-export function parseWorldBankData(payload: unknown): MiningObservation[] {
+/** La API responde `[metadatos, observaciones[]]`; cualquier otra forma es un error. */
+function observacionesCrudas(payload: unknown): unknown[] {
   if (!Array.isArray(payload) || payload.length < 2 || !Array.isArray(payload[1])) {
     throw new Error("Formato de respuesta inválido");
   }
+  return payload[1];
+}
+
+function esAnioValido(year: unknown): year is string {
+  return typeof year === "string" && /^20[0-9]{2}$/.test(year);
+}
+
+function esPorcentajeValido(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
+/** Observación utilizable o null: sin imputar ni corregir valores dudosos. */
+function observacionDe(item: unknown): MiningObservation | null {
+  if (!isObject(item)) return null;
+  if (!esAnioValido(item.date) || !esPorcentajeValido(item.value)) return null;
+  return { year: Number(item.date), percentage: item.value };
+}
+
+export function parseWorldBankData(payload: unknown): MiningObservation[] {
   const unique = new Map<number, number>();
-  for (const item of payload[1]) {
-    if (!isObject(item)) continue;
-    const year = item.date;
-    const percentage = item.value;
-    if (
-      typeof year !== "string" ||
-      !/^20[0-9]{2}$/.test(year) ||
-      typeof percentage !== "number" ||
-      !Number.isFinite(percentage) ||
-      percentage < 0 ||
-      percentage > 100
-    ) {
-      continue;
-    }
-    unique.set(Number(year), percentage);
+  for (const item of observacionesCrudas(payload)) {
+    const observacion = observacionDe(item);
+    if (observacion) unique.set(observacion.year, observacion.percentage);
   }
   return [...unique.entries()]
     .map(([year, percentage]) => ({ year, percentage }))
@@ -53,12 +61,16 @@ export function annualChanges(observations: MiningObservation[]): AnnualChange[]
   });
 }
 
+function ventanaFueraDeRango(length: number, index: number, window: number): boolean {
+  return index < window - 1 || window < 1 || index >= length;
+}
+
 export function trailingAverage(
   observations: MiningObservation[],
   index: number,
   window = 3,
 ): number | null {
-  if (index < window - 1 || window < 1 || index >= observations.length) return null;
+  if (ventanaFueraDeRango(observations.length, index, window)) return null;
   const sample = observations.slice(index - window + 1, index + 1);
   if (sample.some((entry, offset) => offset > 0 && entry.year !== sample[offset - 1].year + 1)) {
     return null;
