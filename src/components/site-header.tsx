@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityPanel } from "@/components/accessibility-panel";
+import { AccessibilityOptions, AccessibilityPanel } from "@/components/accessibility-panel";
 import { CartLink } from "@/components/cart/cart-link";
 import { openCommandPalette, preloadCommandPalette } from "@/components/command-palette-trigger";
 import { Icon, icons } from "@/components/icons";
@@ -88,7 +88,8 @@ function HeaderActions({ english }: { english: boolean }) {
         <Icon path={icons.search} />
       </button>
       <ThemeToggle />
-      <AccessibilityPanel />
+      {/* En móvil no cabe un quinto botón con texto grande: las opciones van en el menú. */}
+      <AccessibilityPanel className="hidden sm:block" />
       <CartLink />
       <a
         href="/cv-pablo-garrido.pdf"
@@ -142,6 +143,7 @@ function MobileNavPanel({
         <a className="mobile-nav-link" href="/cv-pablo-garrido.pdf" download onClick={onClose}>
           {downloadLabel} <span aria-hidden="true">↓</span>
         </a>
+        <AccessibilityOptions className="mt-3 border-t border-line pt-4 sm:hidden" showLegend />
       </div>
     </nav>
   );
