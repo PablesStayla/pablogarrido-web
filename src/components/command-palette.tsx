@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   openCommandPalette,
   PALETTE_OPEN_EVENT,
@@ -65,7 +65,6 @@ export function CommandPalette({
   const pathname = usePathname();
   const [open, setOpen] = useState(initialOpen);
   const [query, setQuery] = useState("");
-  const deferredQuery = useDeferredValue(query);
 
   usePaletteTriggers(setOpen);
 
@@ -73,11 +72,13 @@ export function CommandPalette({
     if (open) setQuery("");
   }, [open]);
 
+  // Filtro síncrono (la lista es corta): con useDeferredValue, escribir y pulsar
+  // Enter enseguida elegía el primer resultado SIN filtrar (p. ej. «Inicio»).
   const results = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase();
+    const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter((item) => item.label.toLowerCase().includes(q));
-  }, [items, deferredQuery]);
+  }, [items, query]);
 
   const groups = useMemo(() => groupIndexedItems(results), [results]);
 
