@@ -27,16 +27,19 @@ export type ReindexOptions = {
 
 export type ReindexResult = { chunks: number; source: "db" | "static" };
 
-export async function reindexAssistant(
-  db: Db,
-  options: ReindexOptions = {},
-): Promise<ReindexResult> {
-  const source = options.source ?? "db";
-  const log = options.log ?? (() => {});
+type CorpusChunk = Awaited<ReturnType<typeof buildCorpusFromDb>>[number];
+
+async function loadCorpus(db: Db, source: "db" | "static"): Promise<CorpusChunk[]> {
   const corpus = source === "db" ? await buildCorpusFromDb(db) : buildCorpus();
   if (corpus.length === 0) throw new Error("corpus vacío — abortar reingesta");
-  log(`[reindex] corpus construido (${source}): ${corpus.length} chunks`);
+  return corpus;
+}
 
+/** Embebe por lotes; si el proveedor devuelve otra cantidad, aborta antes de tocar la tabla. */
+async function embedCorpus(
+  corpus: CorpusChunk[],
+  log: (message: string) => void,
+): Promise<number[][]> {
   const embeddings: number[][] = [];
   for (let i = 0; i < corpus.length; i += BATCH) {
     const slice = corpus.slice(i, i + BATCH);
@@ -52,6 +55,18 @@ export async function reindexAssistant(
       `embebidas ${embeddings.length} de ${corpus.length} — abortando sin tocar la tabla`,
     );
   }
+  return embeddings;
+}
+
+export async function reindexAssistant(
+  db: Db,
+  options: ReindexOptions = {},
+): Promise<ReindexResult> {
+  const source = options.source ?? "db";
+  const log = options.log ?? (() => {});
+  const corpus = await loadCorpus(db, source);
+  log(`[reindex] corpus construido (${source}): ${corpus.length} chunks`);
+  const embeddings = await embedCorpus(corpus, log);
 
   await db.transaction(async (tx) => {
     await tx.delete(assistantChunks);
