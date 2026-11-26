@@ -1,14 +1,44 @@
 import { useId } from "react";
 
+/** Bajo este tamaño «PG» se apretaría: se dibuja solo la «P», como el favicon. */
+const COMPACT_MAX_SIZE = 28;
+
+const LETTER_STROKE = "#f8f9fb";
+/** Rojo corbata aclarado para que el punto se distinga sobre el azul. */
+const SIGNAL_DOT = "#f06a6e";
+
+function Monogram() {
+  return (
+    <>
+      {/* «P»: asta y panza. */}
+      <path d="M10.5 16.5 V31.5 M10.5 16.5 h4 a4 4 0 0 1 0 8 h-4" />
+      {/* «G»: arco abierto arriba a la derecha y barra hacia dentro. */}
+      <path d="M34.8 18.7 A7.5 7.5 0 1 0 37 24 H31.5" />
+      {/* Sobre la línea media, para no quedar bajo el punto verde de «en línea». */}
+      <circle cx="41.4" cy="27.6" r="1.9" fill={SIGNAL_DOT} stroke="none" />
+    </>
+  );
+}
+
+function CompactMonogram() {
+  return (
+    <>
+      <path d="M19 15 V33 M19 15 h5 a5 5 0 0 1 0 10 h-5" />
+      <circle cx="32.5" cy="31.5" r="2.6" fill={SIGNAL_DOT} stroke="none" />
+    </>
+  );
+}
+
 /**
- * Avatar del asistente: burbuja de chat vectorial sobre círculo degradado
- * tinta→azul. Sin nodos de texto (el FAB conserva su nombre accesible
- * íntegro, WCAG 2.5.3 / axe label-content-name-mismatch) y con degradado de
- * id único por instancia (url(#…) nunca colisiona al saltar la burbuja del
- * stream). Seguro a cualquier tamaño (FAB 56px, burbuja 22px).
- * Puro SVG inline; decorativo: lo acompañan siempre un título o el
- * aria-label del control padre, por lo que se oculta al árbol de
- * accesibilidad.
+ * Avatar del asistente: monograma «PG» con el punto rojo del favicon sobre
+ * círculo degradado tinta→azul (paleta «Traje»).
+ *
+ * Las letras son trazos vectoriales, no nodos de texto: así el FAB conserva su
+ * nombre accesible íntegro (WCAG 2.5.3 / axe label-content-name-mismatch) y no
+ * depende de que cargue la fuente. El degradado usa un id único por instancia
+ * (url(#…) nunca colisiona). A 28 px o menos se reduce a «P•» para seguir
+ * legible (burbuja de 22 px). Decorativo: lo acompañan siempre un título o el
+ * aria-label del control padre, por lo que se oculta al árbol de accesibilidad.
  */
 export function AssistantAvatar({
   size = 36,
@@ -20,6 +50,7 @@ export function AssistantAvatar({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = `pegm-assistant-avatar-${uid || "0"}`;
+  const compact = size <= COMPACT_MAX_SIZE;
   return (
     <svg
       viewBox="0 0 48 48"
@@ -44,18 +75,15 @@ export function AssistantAvatar({
         stroke="rgba(255,255,255,0.14)"
         strokeWidth="1.5"
       />
-      {/* Burbuja de chat: contorno de trazo + tres puntos (ningún glifo de fuente). */}
-      <path
+      <g
         fill="none"
-        stroke="#fafaf8"
-        strokeWidth="2.2"
+        stroke={LETTER_STROKE}
+        strokeWidth={compact ? 3.4 : 2.6}
         strokeLinecap="round"
         strokeLinejoin="round"
-        d="M15.4 12 h17.2 a5.6 5.6 0 0 1 5.6 5.6 v6.8 a5.6 5.6 0 0 1 -5.6 5.6 H26.2 l-6.4 6.2 v-6.2 H15.4 a5.6 5.6 0 0 1 -5.6 -5.6 V17.6 A5.6 5.6 0 0 1 15.4 12 Z"
-      />
-      <circle cx="18.6" cy="21" r="1.55" fill="#fafaf8" />
-      <circle cx="24" cy="21" r="1.55" fill="#fafaf8" />
-      <circle cx="29.4" cy="21" r="1.55" fill="#fafaf8" />
+      >
+        {compact ? <CompactMonogram /> : <Monogram />}
+      </g>
       {active ? (
         <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f8f9fb" strokeWidth="2.5" />
       ) : null}
