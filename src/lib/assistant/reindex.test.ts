@@ -73,3 +73,41 @@ describe("reindexAssistant", () => {
     expect(logs.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("reindexAssistant: opciones (fija el comportamiento)", () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  const chunk = (i: number) => ({ kind: "k", locator: `/k/${i}`, title: `T${i}`, body: `B${i}` });
+  const fakeDb = () => {
+    const values = vi.fn();
+    const tx = { delete: vi.fn(async () => {}), insert: vi.fn(() => ({ values })) };
+    const db = { transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)) };
+    return { db: db as unknown as Db, tx, values };
+  };
+
+  it("por defecto lee de la BD, registra progreso con log y envía título + cuerpo", async () => {
+    const { db, values } = fakeDb();
+    buildCorpusFromDbMock.mockResolvedValueOnce([chunk(1)]);
+    embedTextsMock.mockResolvedValueOnce([[0.5, 0.5]]);
+    const log = vi.fn();
+    await expect(reindexAssistant(db, { log })).resolves.toEqual({ chunks: 1, source: "db" });
+    expect(buildCorpusMock).not.toHaveBeenCalled();
+    expect(embedTextsMock).toHaveBeenCalledWith(["T1\nB1"], "RETRIEVAL_DOCUMENT");
+    expect(log.mock.calls.map(([m]) => m)).toEqual([
+      "[reindex] corpus construido (db): 1 chunks",
+      "[reindex] embeddings 1/1",
+    ]);
+    expect(values).toHaveBeenCalledWith([
+      { kind: "k", locator: "/k/1", title: "T1", body: "B1", embedding: [0.5, 0.5] },
+    ]);
+  });
+
+  it("aborta si los embeddings superan al corpus y no exige log", async () => {
+    const { db } = fakeDb();
+    buildCorpusMock.mockReturnValueOnce([chunk(1)]);
+    embedTextsMock.mockResolvedValueOnce([[1], [2]]);
+    await expect(reindexAssistant(db, { source: "static" })).rejects.toThrow("embebidas 2 de 1");
+  });
+});

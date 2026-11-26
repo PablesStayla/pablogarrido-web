@@ -55,3 +55,22 @@ describe("feedbackContext", () => {
     });
   });
 });
+
+describe("feedbackContext: valores por defecto (fija el comportamiento)", () => {
+  it("rellena lo ausente o nulo y une las fuentes", () => {
+    const defaults = { mode: "unknown", sources: "", locale: "unknown", page: "/" };
+    expect(feedbackContext({ rating: "down" })).toEqual({ rating: "down", ...defaults });
+    expect(
+      feedbackContext({ rating: "up", mode: null, sources: null, locale: null, page: null }),
+    ).toEqual({ rating: "up", ...defaults });
+    expect(
+      feedbackContext({
+        rating: "up",
+        mode: "llm",
+        sources: ["/a", "/b"],
+        locale: "en",
+        page: "/cv",
+      }),
+    ).toEqual({ rating: "up", mode: "llm", sources: "/a, /b", locale: "en", page: "/cv" });
+  });
+});
