@@ -184,7 +184,7 @@ disponible. [Metodología y Power Query](analytics/world-bank-chile/README.md).
 | Drizzle ORM | 0.45.4 | PostgreSQL tipado, migraciones controladas y semilla admin |
 | node-postgres | 8.13.1 | Driver PostgreSQL para Supabase (solo servidor) |
 | Biome | 2.6.6 | Linter + formatter (un solo binario, sin Babel) |
-| lefthook | 2.2.2 | Hook de pre-commit (docs:check) |
+| lefthook | 2.2.2 | Hook de pre-commit (docs:check, scripts y complejidad) |
 | Vitest | 5.1.0 | Tests unitarios |
 | Playwright | 1.65.0 | Tests E2E |
 | Zod | 4.6.7 | Validación de entradas en server actions |
