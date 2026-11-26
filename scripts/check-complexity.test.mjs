@@ -2,7 +2,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { analyzeSource, checkProject, main, QUALITY_LIMITS } from "./check-complexity.mjs";
+import {
+  analyzeSource,
+  checkProject,
+  groupByKey,
+  main,
+  QUALITY_LIMITS,
+  regressions,
+} from "./check-complexity.mjs";
 
 const roots = [];
 
@@ -130,5 +137,65 @@ describe("complejidad ciclomática", () => {
     expect(main([path.join(root, "src")])).toBe(1);
     expect(error.mock.calls.flat().join(" ")).toContain("example.ts:1");
     expect(main([path.join(root, "missing")])).toBe(2);
+  });
+});
+
+describe("línea base de deuda heredada", () => {
+  const issue = (name, value, file = "src/a.ts") => ({
+    file,
+    line: 1,
+    name,
+    metric: "complexity",
+    value,
+    limit: 5,
+  });
+
+  it("agrupa por archivo y función, sin depender del número de línea", () => {
+    expect(groupByKey([issue("f", 7), issue("<callback>", 6), issue("<callback>", 9)])).toEqual({
+      "src/a.ts::f": [7],
+      "src/a.ts::<callback>": [9, 6],
+    });
+  });
+
+  it("acepta la deuda registrada y la que mejora", () => {
+    const baseline = { "src/a.ts::f": [9] };
+    expect(regressions([issue("f", 9)], baseline)).toEqual([]);
+    expect(regressions([issue("f", 7)], baseline)).toEqual([]);
+  });
+
+  it("rechaza funciones nuevas y deuda que empeora", () => {
+    const baseline = { "src/a.ts::f": [7] };
+    expect(regressions([issue("g", 6)], baseline).map((i) => i.name)).toEqual(["g"]);
+    expect(regressions([issue("f", 8)], baseline).map((i) => i.value)).toEqual([8]);
+  });
+
+  it("con nombres repetidos, una función extra cuenta como nueva", () => {
+    const baseline = { "src/a.ts::<callback>": [9, 6] };
+    const found = regressions(
+      [issue("<callback>", 6), issue("<callback>", 9), issue("<callback>", 6)],
+      baseline,
+    );
+    expect(found).toHaveLength(1);
+  });
+
+  it("la sintaxis inválida nunca se cubre con la línea base", () => {
+    const syntax = { file: "src/a.ts", line: 1, metric: "syntax", detail: "x" };
+    expect(regressions([syntax], { "src/a.ts::syntax": [0] })).toHaveLength(1);
+  });
+
+  it("la CLI genera la línea base, la respeta y detecta empeoramientos", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const six = "function f(a) { if (a) {} if (a) {} if (a) {} if (a) {} if (a) {} }";
+    const root = fixture(six);
+    fs.mkdirSync(path.join(root, "scripts"));
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+    expect(main(["src"])).toBe(1);
+    expect(main(["src", "--update-baseline"])).toBe(0);
+    expect(fs.existsSync(path.join(root, "scripts", "complexity-baseline.json"))).toBe(true);
+    expect(main(["src"])).toBe(0);
+    fs.writeFileSync(path.join(root, "src", "example.ts"), six.replace("{ if", "{ if (a) {} if"));
+    expect(main(["src"])).toBe(1);
   });
 });

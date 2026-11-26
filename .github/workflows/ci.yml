@@ -64,6 +64,9 @@ jobs:
       - name: Duplicación de código (jscpd)
         run: pnpm run dup
 
+      - name: Complejidad ciclomática (línea base)
+        run: pnpm run check:complexity
+
       - name: Docs check (docs-sync)
         run: pnpm docs:check
 
