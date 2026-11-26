@@ -68,40 +68,64 @@ function HeroSection({
               </li>
             ))}
           </ul>
-          <div className="hero-actions">
-            <Link className="portfolio-button primary" href={`#${contactId}`}>
-              {hero.contactCta}
-            </Link>
-            <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
-              {hero.downloadCta}
-            </a>
-          </div>
+          <HeroActions
+            contactId={contactId}
+            contactCta={hero.contactCta}
+            downloadCta={hero.downloadCta}
+          />
           <Link className="text-link hero-projects-link" href="/proyectos">
             {projectsCta}
           </Link>
           <p className="hero-location">{hero.location}</p>
         </div>
-        <div className="hero-portrait-card">
-          <div className="hero-portrait-media">
-            <Image
-              src="/pablo-garrido-sin-reflejo.webp"
-              width={1254}
-              height={1254}
-              alt={hero.portraitAlt}
-              priority
-              sizes="(max-width: 760px) 90vw, 42vw"
-              className="hero-portrait-image"
-            />
-          </div>
-          <div className="hero-portrait-meta">
-            <div className="portrait-identity">
-              <strong className="portrait-name">Pablo Garrido</strong>
-              <span className="portrait-title">Ing. Civil Metalúrgico</span>
-            </div>
-          </div>
-        </div>
+        <HeroPortrait alt={hero.portraitAlt} />
       </div>
     </section>
+  );
+}
+
+function HeroActions({
+  contactId,
+  contactCta,
+  downloadCta,
+}: {
+  contactId: string;
+  contactCta: string;
+  downloadCta: string;
+}) {
+  return (
+    <div className="hero-actions">
+      <Link className="portfolio-button primary" href={`#${contactId}`}>
+        {contactCta}
+      </Link>
+      <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
+        {downloadCta}
+      </a>
+    </div>
+  );
+}
+
+function HeroPortrait({ alt }: { alt: string }) {
+  return (
+    <div className="hero-portrait-card">
+      <div className="hero-portrait-media">
+        <Image
+          src="/pablo-garrido-sin-reflejo.webp"
+          width={1254}
+          height={1254}
+          alt={alt}
+          priority
+          sizes="(max-width: 760px) 90vw, 42vw"
+          className="hero-portrait-image"
+        />
+      </div>
+      <div className="hero-portrait-meta">
+        <div className="portrait-identity">
+          <strong className="portrait-name">Pablo Garrido</strong>
+          <span className="portrait-title">Ing. Civil Metalúrgico</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
