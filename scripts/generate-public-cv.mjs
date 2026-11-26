@@ -1,4 +1,9 @@
+import { copyFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+
+// La web sirve apps/web/public; public/ (raíz) es su espejo exacto (pnpm check:split).
+const SERVED_PDF = "apps/web/public/cv-pablo-garrido.pdf";
+const MIRROR_PDF = "public/cv-pablo-garrido.pdf";
 
 // Ejecutar con el servidor local activo. El CV maestro nunca se publica ni modifica.
 const browser = await chromium.launch({
@@ -15,7 +20,7 @@ try {
     document.documentElement.classList.remove("dark");
   });
   await page.pdf({
-    path: "public/cv-pablo-garrido.pdf",
+    path: SERVED_PDF,
     format: "A4",
     margin: { top: "18mm", bottom: "18mm", left: "12mm", right: "12mm" },
     printBackground: true,
@@ -24,7 +29,8 @@ try {
     footerTemplate:
       '<div style="font-size:9px;text-align:center;width:100%;color:#666">Pablo Garrido · Ingeniero Civil Metalúrgico · <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
   });
-  console.log("CV público actualizado: public/cv-pablo-garrido.pdf");
+  copyFileSync(SERVED_PDF, MIRROR_PDF);
+  console.log(`CV público actualizado: ${SERVED_PDF} (espejo en ${MIRROR_PDF})`);
 } finally {
   await browser.close();
 }
