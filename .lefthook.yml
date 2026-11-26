@@ -1,6 +1,8 @@
 # Antes de cada commit: regenera la documentación viva, valida los scripts,
 # pasa Biome (lint + formato) y bloquea funciones nuevas con complejidad
 # ciclomática > 5 (línea base heredada en scripts/complexity-baseline.json).
+# Antes de cada push: type-check y pruebas unitarias (~30 s), los gates que el
+# commit no cubre; mientras la CI no corra, son la última red antes de Vercel.
 # Instalación: `pnpm install` (prepare) o
 # `pnpm exec lefthook install`. Desactivable con LEFTHOOK=0.
 pre-commit:
@@ -24,3 +26,11 @@ pre-commit:
         - "{src,apps,scripts,tests}/*.{ts,tsx,mts,mjs}"
         - "{src,apps,scripts,tests}/**/*.{ts,tsx,mts,mjs}"
       run: pnpm exec biome check --no-errors-on-unmatched {staged_files}
+
+pre-push:
+  parallel: true
+  commands:
+    type-check:
+      run: pnpm type-check
+    test:
+      run: pnpm test

@@ -87,7 +87,7 @@ export const SCRIPT_DOCS = {
   "cv:pdf": "Regenerar el PDF público del CV (requiere dev activo)",
   "docs:sync": "Regenerar los bloques de documentación viva",
   "docs:check": "Verificar la documentación viva (candado de CI)",
-  prepare: "Instalar el hook de pre-commit (lefthook)",
+  prepare: "Instalar los hooks de pre-commit y pre-push (lefthook)",
   "test:coverage":
     "Pruebas unitarias con cobertura (v8, reporte texto + JSON para el candado diferencial)",
   "madge:circular": "Detectar importaciones circulares entre módulos (madge)",
@@ -177,7 +177,7 @@ export const STACK = [
   {
     pkg: "lefthook",
     name: "lefthook",
-    role: "Hook de pre-commit (docs:check, scripts, Biome y complejidad)",
+    role: "Hooks: pre-commit (docs, scripts, Biome, complejidad) y pre-push (tipos y tests)",
   },
   { pkg: "vitest", name: "Vitest", role: "Tests unitarios" },
   { pkg: "@playwright/test", name: "Playwright", role: "Tests E2E" },
