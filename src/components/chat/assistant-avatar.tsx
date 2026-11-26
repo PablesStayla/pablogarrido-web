@@ -29,6 +29,21 @@ function CompactMonogram() {
   );
 }
 
+/** Trazos del monograma: «PG» completo o «P•» compacto, con grosor acorde. */
+function MonogramStrokes({ compact }: { compact: boolean }) {
+  return (
+    <g
+      fill="none"
+      stroke={LETTER_STROKE}
+      strokeWidth={compact ? 3.4 : 2.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {compact ? <CompactMonogram /> : <Monogram />}
+    </g>
+  );
+}
+
 /**
  * Avatar del asistente: monograma «PG» con el punto rojo del favicon sobre
  * círculo degradado tinta→azul (paleta «Traje»).
@@ -50,7 +65,6 @@ export function AssistantAvatar({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const id = `pegm-assistant-avatar-${uid || "0"}`;
-  const compact = size <= COMPACT_MAX_SIZE;
   return (
     <svg
       viewBox="0 0 48 48"
@@ -75,15 +89,7 @@ export function AssistantAvatar({
         stroke="rgba(255,255,255,0.14)"
         strokeWidth="1.5"
       />
-      <g
-        fill="none"
-        stroke={LETTER_STROKE}
-        strokeWidth={compact ? 3.4 : 2.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {compact ? <CompactMonogram /> : <Monogram />}
-      </g>
+      <MonogramStrokes compact={size <= COMPACT_MAX_SIZE} />
       {active ? (
         <circle cx="38.5" cy="38.5" r="6.5" fill="#10b981" stroke="#f8f9fb" strokeWidth="2.5" />
       ) : null}

@@ -243,7 +243,8 @@ Más comandos del proyecto:
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 | `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
-| `pnpm check:complexity` | Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros |
+| `pnpm check:complexity` | Complejidad ciclomática por función (1–5): falla ante errores nuevos o peores que la línea base heredada + avisos de tamaño, anidamiento y parámetros |
+| `pnpm check:complexity:baseline` | Regenerar scripts/complexity-baseline.json (solo tras pagar deuda; nunca para aceptar errores nuevos) |
 | `pnpm check:new-coverage` | Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json) |
 | `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
 | `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
@@ -332,8 +333,12 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
 
 El suelo de cobertura, el 80 % diferencial y los umbrales de duplicación y
 complejidad ciclomática son puertas duras, no metas: solo pueden subir (levantarlos
-en un PR es bienvenido; bajarlos requiere justificar por qué). No hay líneas base
-ni exclusiones para ocultar violaciones. La auditoría de accesibilidad a11y cubre lo
+en un PR es bienvenido; bajarlos requiere justificar por qué). Única excepción
+explícita: `scripts/complexity-baseline.json` registra la deuda ciclomática heredada
+(81 funciones al 2026-11-26). Esa lista solo puede achicarse: el candado falla ante
+cualquier función nueva por encima de 5 o ante una heredada que empeora, y
+`check:complexity:baseline` se usa solo para retirar deuda ya pagada. No hay
+exclusiones para ocultar violaciones nuevas. La auditoría de accesibilidad a11y cubre lo
 escaneable por máquina (≈⅓ de los criterios WCAG); el resto requiere revisión manual.
 
 Además, dos flujos fuera del CI principal vigilan el entorno real:

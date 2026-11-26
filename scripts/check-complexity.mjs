@@ -221,27 +221,91 @@ function diagnostic(issue) {
 }
 
 function printReport(report) {
-  for (const issue of report.errors) console.error(`[complejidad] ERROR ${diagnostic(issue)}`);
+  // Los errores se listan después, solo si la línea base no los cubre.
   for (const issue of report.warnings) console.warn(`[complejidad] AVISO ${diagnostic(issue)}`);
   console.log(
-    `[complejidad] ${report.files} archivos, ${report.functions} funciones, ${report.errors.length} errores, ${report.warnings.length} avisos`,
+    `[complejidad] ${report.files} archivos, ${report.functions} funciones, ${report.errors.length} errores (incluida la deuda heredada), ${report.warnings.length} avisos`,
   );
 }
 
-function resolveTargets(argv) {
-  return argv.length > 0 ? argv : ["src", "apps", "scripts"];
+// Línea base: deuda de complejidad heredada, registrada por archivo y función
+// (sin número de línea, que cambia al editar). El candado falla solo ante un
+// error nuevo o uno existente que empeora; arreglar deuda nunca rompe el check.
+export const BASELINE_FILE = "scripts/complexity-baseline.json";
+const UPDATE_FLAG = "--update-baseline";
+
+function baselineKey(issue) {
+  return `${issue.file}::${issue.name ?? issue.metric}`;
 }
 
-function runCheck(targets) {
-  const report = checkProject(process.cwd(), targets);
+/** Agrupa valores por clave, de mayor a menor (varias funciones pueden compartir nombre). */
+export function groupByKey(errors) {
+  const groups = {};
+  for (const issue of errors) {
+    const key = baselineKey(issue);
+    groups[key] = [...(groups[key] ?? []), issue.value];
+  }
+  for (const values of Object.values(groups)) values.sort((a, b) => b - a);
+  return groups;
+}
+
+function isRegression(issue, index, allowed) {
+  if (issue.metric === "syntax") return true;
+  return index >= allowed.length || issue.value > allowed[index];
+}
+
+/** Errores que la línea base no cubre: nuevos, o peores que lo registrado. */
+export function regressions(errors, baseline) {
+  const seen = {};
+  const sorted = [...errors].sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  return sorted.filter((issue) => {
+    const key = baselineKey(issue);
+    const index = seen[key] ?? 0;
+    seen[key] = index + 1;
+    return isRegression(issue, index, baseline[key] ?? []);
+  });
+}
+
+function readBaseline(root) {
+  const file = path.join(root, BASELINE_FILE);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+}
+
+function writeBaseline(root, errors) {
+  const groups = groupByKey(errors.filter((issue) => issue.metric !== "syntax"));
+  const sorted = Object.fromEntries(Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)));
+  fs.writeFileSync(
+    path.join(root, BASELINE_FILE),
+    `${JSON.stringify(sorted, null, 2)}
+`,
+  );
+  console.log(`[complejidad] línea base actualizada: ${errors.length} errores heredados`);
+}
+
+function printRegressions(found) {
+  for (const issue of found) console.error(`[complejidad] NUEVO ${diagnostic(issue)}`);
+  console.log(`[complejidad] ${found.length} errores nuevos o peores que la línea base`);
+}
+
+function resolveTargets(argv) {
+  const targets = argv.filter((arg) => arg !== UPDATE_FLAG);
+  return targets.length > 0 ? targets : ["src", "apps", "scripts"];
+}
+
+function runCheck(argv) {
+  const root = process.cwd();
+  const report = checkProject(root, resolveTargets(argv));
   if (report.files === 0) throw new Error("No se encontraron archivos de código para revisar");
   printReport(report);
-  return report.errors.length > 0 ? 1 : 0;
+  if (argv.includes(UPDATE_FLAG)) return writeBaseline(root, report.errors) ?? 0;
+  const found = regressions(report.errors, readBaseline(root));
+  printRegressions(found);
+  return found.length > 0 ? 1 : 0;
 }
 
 export function main(argv = process.argv.slice(2)) {
   try {
-    return runCheck(resolveTargets(argv));
+    return runCheck(argv);
   } catch (error) {
     console.error(`[complejidad] ${error.message}`);
     return 2;

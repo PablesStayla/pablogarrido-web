@@ -55,7 +55,8 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm check:scripts` | Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados) |
 | `pnpm check:split` | Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones |
 | `pnpm check:secrets` | Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks) |
-| `pnpm check:complexity` | Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros |
+| `pnpm check:complexity` | Complejidad ciclomática por función (1–5): falla ante errores nuevos o peores que la línea base heredada + avisos de tamaño, anidamiento y parámetros |
+| `pnpm check:complexity:baseline` | Regenerar scripts/complexity-baseline.json (solo tras pagar deuda; nunca para aceptar errores nuevos) |
 | `pnpm check:new-coverage` | Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json) |
 | `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
 | `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |

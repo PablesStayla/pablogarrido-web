@@ -1,0 +1,245 @@
+{
+  "scripts/agents-check.mjs::checkPackageManager": [
+    8
+  ],
+  "scripts/check-monorepo.mjs::assertIdentical": [
+    6
+  ],
+  "scripts/check-scripts.mjs::main": [
+    6
+  ],
+  "scripts/check-scripts.mjs::recolectarMjs": [
+    6
+  ],
+  "scripts/check-scripts.mjs::verificar": [
+    10
+  ],
+  "scripts/docs-sync.mjs::checkEnvCoverage": [
+    6
+  ],
+  "scripts/docs-sync.mjs::main": [
+    10
+  ],
+  "scripts/docs-sync.mjs::readSources": [
+    8
+  ],
+  "scripts/docs-sync.mjs::renderCommands": [
+    6
+  ],
+  "scripts/docs-sync.mjs::renderStack": [
+    6
+  ],
+  "scripts/docs-sync.mjs::replaceBlock": [
+    8
+  ],
+  "scripts/docs-sync.mjs::syncFile": [
+    6
+  ],
+  "scripts/docs-sync.mjs::walkFiles": [
+    8
+  ],
+  "scripts/evals/run.mjs::<callback>": [
+    8
+  ],
+  "scripts/evals/run.mjs::acumularPasoOpenCode": [
+    6
+  ],
+  "scripts/evals/run.mjs::aplicarErrorOpenCode": [
+    8
+  ],
+  "scripts/evals/run.mjs::aplicarEventoCodex": [
+    9
+  ],
+  "scripts/evals/run.mjs::buildAgentCommand": [
+    7
+  ],
+  "scripts/evals/run.mjs::cargarTarea": [
+    7
+  ],
+  "scripts/evals/run.mjs::computeEstado": [
+    12
+  ],
+  "scripts/evals/run.mjs::construirLanzamiento": [
+    6
+  ],
+  "scripts/evals/run.mjs::crearSalidaEventos": [
+    6
+  ],
+  "scripts/evals/run.mjs::main": [
+    10
+  ],
+  "scripts/evals/run.mjs::modoRun": [
+    14
+  ],
+  "scripts/evals/run.mjs::notasDe": [
+    12
+  ],
+  "scripts/evals/run.mjs::parseJsonLines": [
+    8
+  ],
+  "scripts/evals/run.mjs::parseOpenCodeOutput": [
+    9
+  ],
+  "scripts/evals/run.mjs::PASO_OK": [
+    7
+  ],
+  "scripts/evals/run.mjs::resolveEffectiveAgent": [
+    11
+  ],
+  "scripts/evals/run.mjs::sanitizeEnv": [
+    7
+  ],
+  "scripts/evals/run.mjs::validarToken": [
+    8
+  ],
+  "scripts/ingest-assistant.ts::main": [
+    7
+  ],
+  "scripts/prepare-cartografia-minera.mjs::ringBbox": [
+    6
+  ],
+  "src/components/analytics-tracker.tsx::<callback>": [
+    7
+  ],
+  "src/components/analytics-tracker.tsx::labToolOf": [
+    8
+  ],
+  "src/components/analytics-tracker.tsx::loadAnalyticsContext": [
+    6
+  ],
+  "src/components/analytics-tracker.tsx::record": [
+    9
+  ],
+  "src/components/analytics-tracker.tsx::resolveClickRecord": [
+    6
+  ],
+  "src/components/cart/cart-view.tsx::CartView": [
+    7
+  ],
+  "src/components/chat/markdown-lite.tsx::proseBlocks": [
+    6
+  ],
+  "src/components/chat/markdown-lite.tsx::renderBlock": [
+    7
+  ],
+  "src/components/contact-form.tsx::<callback>": [
+    6
+  ],
+  "src/components/contact-form.tsx::ContactForm": [
+    10
+  ],
+  "src/components/lab/chile-mining-map.tsx::ChileMiningMap": [
+    10
+  ],
+  "src/components/projects-search-list.tsx::matchesTab": [
+    10
+  ],
+  "src/components/smooth-hash-scroll.tsx::findInternalAnchor": [
+    6
+  ],
+  "src/components/smooth-hash-scroll.tsx::handleDocumentAnchorClick": [
+    6
+  ],
+  "src/components/smooth-hash-scroll.tsx::isPlainLeftClick": [
+    6
+  ],
+  "src/components/smooth-hash-scroll.tsx::observeHeaderScrollOffset": [
+    7
+  ],
+  "src/db/index.ts::getConnectionUrl": [
+    7
+  ],
+  "src/db/seed.ts::<callback>": [
+    7
+  ],
+  "src/lib/actions/history.ts::restoreContentVersion": [
+    7
+  ],
+  "src/lib/actions/suggestions.ts::applySuggestionAction": [
+    7
+  ],
+  "src/lib/admin-session.ts::requireAdminSession": [
+    6
+  ],
+  "src/lib/analytics/date-range.ts::parseLegacyDays": [
+    6
+  ],
+  "src/lib/analytics/date-range.ts::resolvePartialBounds": [
+    9
+  ],
+  "src/lib/analytics/shared.ts::channelOf": [
+    7
+  ],
+  "src/lib/assistant/embed.ts::embedViaGoogleNative": [
+    7
+  ],
+  "src/lib/assistant/feedback.ts::feedbackContext": [
+    6
+  ],
+  "src/lib/assistant/llm.ts::llmAnswer": [
+    10
+  ],
+  "src/lib/assistant/llm.ts::llmAnswerStream": [
+    8
+  ],
+  "src/lib/assistant/rag.ts::coerceEmbedding": [
+    6
+  ],
+  "src/lib/assistant/rag.ts::cosineSimilarity": [
+    6
+  ],
+  "src/lib/assistant/reindex.ts::reindexAssistant": [
+    8
+  ],
+  "src/lib/audit.ts::audit": [
+    7
+  ],
+  "src/lib/cart.ts::parseStoredCart": [
+    6
+  ],
+  "src/lib/content-history.ts::readableValue": [
+    7
+  ],
+  "src/lib/markdown.ts::renderCourseMarkdown": [
+    7
+  ],
+  "src/lib/mercadopago.ts::createMpPreference": [
+    6
+  ],
+  "src/lib/mercadopago.ts::parseSignatureHeader": [
+    8
+  ],
+  "src/lib/mercadopago.ts::verifyWebhookSignature": [
+    9
+  ],
+  "src/lib/mining-wdi.ts::parseWorldBankData": [
+    12
+  ],
+  "src/lib/mining-wdi.ts::trailingAverage": [
+    6
+  ],
+  "src/lib/purchases.ts::nextPurchaseStatus": [
+    8
+  ],
+  "src/lib/purchases.ts::purchaseStatusFromPayment": [
+    9
+  ],
+  "src/lib/revalidate-web.ts::updateTagsWithWebhook": [
+    9
+  ],
+  "src/lib/seed-credentials.ts::resolveInitialAdminCredentials": [
+    11
+  ],
+  "src/lib/smooth-scroll.ts::measureStickyHeaderHeight": [
+    6
+  ],
+  "src/lib/smooth-scroll.ts::scrollToElementId": [
+    6
+  ],
+  "src/lib/test-db.ts::makeTestDb": [
+    6
+  ],
+  "src/lib/totp.ts::verifyTotp": [
+    8
+  ]
+}

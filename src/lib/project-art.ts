@@ -26,11 +26,16 @@ const SLUG_PATTERNS: ReadonlyArray<[RegExp, ProjectArtVariant]> = [
   [/simulaci[oó]n|flotaci[oó]n|pourbaix|cin[eé]tica/, "kinetics"],
 ];
 
-export function projectArtVariant(href: string, index: number): ProjectArtVariant {
-  const slug = href.split("/").filter(Boolean).pop()?.toLowerCase() ?? "";
-  for (const [pattern, variant] of SLUG_PATTERNS) {
-    if (pattern.test(slug)) return variant;
-  }
+function slugOf(href: string): string {
+  return href.split("/").filter(Boolean).pop()?.toLowerCase() ?? "";
+}
+
+function variantByIndex(index: number): ProjectArtVariant {
   const size = PROJECT_ART_VARIANTS.length;
   return PROJECT_ART_VARIANTS[((index % size) + size) % size] ?? "grains";
+}
+
+export function projectArtVariant(href: string, index: number): ProjectArtVariant {
+  const slug = slugOf(href);
+  return SLUG_PATTERNS.find(([pattern]) => pattern.test(slug))?.[1] ?? variantByIndex(index);
 }

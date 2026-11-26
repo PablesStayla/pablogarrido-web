@@ -73,7 +73,9 @@ export const SCRIPT_DOCS = {
   "check:secrets":
     "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks)",
   "check:complexity":
-    "Complejidad ciclomática por función (1–5, candado duro) + avisos de tamaño, anidamiento y parámetros",
+    "Complejidad ciclomática por función (1–5): falla ante errores nuevos o peores que la línea base heredada + avisos de tamaño, anidamiento y parámetros",
+  "check:complexity:baseline":
+    "Regenerar scripts/complexity-baseline.json (solo tras pagar deuda; nunca para aceptar errores nuevos)",
   "check:new-coverage":
     "Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json)",
   "db:generate": "Generar migración Drizzle",
