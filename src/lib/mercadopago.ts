@@ -85,6 +85,19 @@ async function mpFetch(
   });
 }
 
+type MpPreferenceResponse = {
+  id?: string;
+  init_point?: string;
+  sandbox_init_point?: string;
+};
+
+/** El modo (sandbox o real) se declara por entorno; la respuesta trae ambos enlaces. */
+function toPreference(data: MpPreferenceResponse): MpPreference {
+  const initPoint = mpSandbox() ? data.sandbox_init_point : data.init_point;
+  if (!data.id || !initPoint) throw new Error("Mercado Pago devolvió una preferencia incompleta");
+  return { id: data.id, init_point: initPoint };
+}
+
 export async function createMpPreference(
   input: MpPreferenceInput,
   fetchImpl: FetchLike = fetch,
@@ -95,14 +108,7 @@ export async function createMpPreference(
     fetchImpl,
   );
   if (!response.ok) throw new Error(`Mercado Pago respondió ${response.status}`);
-  const data = (await response.json()) as {
-    id?: string;
-    init_point?: string;
-    sandbox_init_point?: string;
-  };
-  const initPoint = mpSandbox() ? data.sandbox_init_point : data.init_point;
-  if (!data.id || !initPoint) throw new Error("Mercado Pago devolvió una preferencia incompleta");
-  return { id: data.id, init_point: initPoint };
+  return toPreference((await response.json()) as MpPreferenceResponse);
 }
 
 export async function getMpPayment(
@@ -148,18 +154,54 @@ export function buildSignatureManifest(
   return `id:${dataId.toLowerCase()};request-id:${requestId};ts:${timestamp};`;
 }
 
+/** Una parte `clave=valor` de la cabecera; conserva los `=` del valor. */
+function parseHeaderPart(chunk: string): [string, string] | null {
+  const [rawKey = "", ...rest] = chunk.split("=");
+  const key = rawKey.trim();
+  const value = rest.join("=").trim();
+  return key && value ? [key, value] : null;
+}
+
 function parseSignatureHeader(header: string | null): { ts: string; v1: string } | null {
   if (!header) return null;
-  const parts = new Map<string, string>();
-  for (const chunk of header.split(",")) {
-    const [rawKey, ...rest] = chunk.split("=");
-    const key = rawKey?.trim();
-    const value = rest.join("=").trim();
-    if (key && value) parts.set(key, value);
-  }
+  const parts = new Map(
+    header.split(",").flatMap((chunk) => {
+      const part = parseHeaderPart(chunk);
+      return part ? [part] : [];
+    }),
+  );
   const ts = parts.get("ts");
   const v1 = parts.get("v1");
   return ts && v1 ? { ts, v1 } : null;
+}
+
+type WebhookSignatureInput = {
+  signature: string | null;
+  requestId: string | null;
+  dataId: string | null;
+  secret: string | null;
+  now?: number;
+};
+
+type SignatureFields = { secret: string; requestId: string; dataId: string };
+
+function requiredFields({ secret, requestId, dataId }: WebhookSignatureInput) {
+  return secret && requestId && dataId ? ({ secret, requestId, dataId } as SignatureFields) : null;
+}
+
+/** Ventana anti-replay: |ahora − ts| ≤ 5 minutos. */
+function isFresh(ts: string, now: number): boolean {
+  const timestamp = Number(ts);
+  return (
+    Number.isFinite(timestamp) && Math.abs(now / 1000 - timestamp) <= SIGNATURE_TOLERANCE_SECONDS
+  );
+}
+
+/** Comparación en tiempo constante; longitudes distintas nunca coinciden. */
+function safeEqualHex(given: string, expected: string): boolean {
+  return (
+    given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+  );
 }
 
 /**
@@ -167,32 +209,12 @@ function parseSignatureHeader(header: string | null): { ts: string; v1: string }
  * `id:<data.id>;request-id:<x-request-id>;ts:<ts>;` con el secreto del panel,
  * comparación en tiempo constante y ventana anti-replay de 5 minutos.
  */
-export function verifyWebhookSignature({
-  signature,
-  requestId,
-  dataId,
-  secret,
-  now = Date.now(),
-}: {
-  signature: string | null;
-  requestId: string | null;
-  dataId: string | null;
-  secret: string | null;
-  now?: number;
-}): boolean {
-  if (!secret || !requestId || !dataId) return false;
-  const parsed = parseSignatureHeader(signature);
-  if (!parsed) return false;
-
-  const timestamp = Number(parsed.ts);
-  if (!Number.isFinite(timestamp)) return false;
-  const ageSeconds = Math.abs(now / 1000 - timestamp);
-  if (ageSeconds > SIGNATURE_TOLERANCE_SECONDS) return false;
-
-  const expected = createHmac("sha256", secret)
-    .update(buildSignatureManifest(dataId, requestId, parsed.ts))
+export function verifyWebhookSignature(input: WebhookSignatureInput): boolean {
+  const fields = requiredFields(input);
+  const parsed = parseSignatureHeader(input.signature);
+  if (!fields || !parsed || !isFresh(parsed.ts, input.now ?? Date.now())) return false;
+  const expected = createHmac("sha256", fields.secret)
+    .update(buildSignatureManifest(fields.dataId, fields.requestId, parsed.ts))
     .digest("hex");
-  const given = parsed.v1.toLowerCase();
-  if (given.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  return safeEqualHex(parsed.v1.toLowerCase(), expected);
 }

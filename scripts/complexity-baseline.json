@@ -203,15 +203,6 @@
   "src/lib/markdown.ts::renderCourseMarkdown": [
     7
   ],
-  "src/lib/mercadopago.ts::createMpPreference": [
-    6
-  ],
-  "src/lib/mercadopago.ts::parseSignatureHeader": [
-    8
-  ],
-  "src/lib/mercadopago.ts::verifyWebhookSignature": [
-    9
-  ],
   "src/lib/mining-wdi.ts::parseWorldBankData": [
     12
   ],
