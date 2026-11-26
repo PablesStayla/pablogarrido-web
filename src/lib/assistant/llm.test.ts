@@ -118,3 +118,85 @@ describe("llmConfigured", () => {
     expect(llmConfigured()).toBe(false);
   });
 });
+
+describe("llmAnswer: respuestas raras (fija el comportamiento)", () => {
+  const answerWith = (response: Response) =>
+    llmAnswer("hola", [], "brief", vi.fn(async () => response) as unknown as typeof fetch);
+
+  it("recorta espacios y devuelve null si el texto queda vacío", async () => {
+    vi.stubEnv("LLM_API_KEY", "k");
+    await expect(
+      answerWith(chatOk({ choices: [{ message: { content: "  Hola  " } }] })),
+    ).resolves.toBe("Hola");
+    await expect(
+      answerWith(chatOk({ choices: [{ message: { content: "   " } }] })),
+    ).resolves.toBeNull();
+  });
+
+  it("devuelve null si falta choices, el contenido no es texto o el JSON es inválido", async () => {
+    vi.stubEnv("LLM_API_KEY", "k");
+    await expect(answerWith(chatOk({}))).resolves.toBeNull();
+    await expect(answerWith(chatOk({ choices: [] }))).resolves.toBeNull();
+    await expect(
+      answerWith(chatOk({ choices: [{ message: { content: 42 } }] })),
+    ).resolves.toBeNull();
+    await expect(answerWith(chatOk(null))).resolves.toBeNull();
+    await expect(answerWith(new Response("no json", { status: 200 }))).resolves.toBeNull();
+  });
+});
+
+describe("llmAnswerStream: cortes y errores (fija el comportamiento)", () => {
+  const collect = async (fetchImpl: typeof fetch, signal?: AbortSignal) => {
+    const out: string[] = [];
+    for await (const delta of llmAnswerStream("hola", [], "brief", { fetchImpl, signal })) {
+      out.push(delta);
+    }
+    return out;
+  };
+  const enc = new TextEncoder();
+  const asFetch = (impl: (...args: never[]) => Promise<Response>) =>
+    vi.fn(impl) as unknown as typeof fetch;
+
+  it("no emite nada si el proveedor responde con error, sin cuerpo o la red falla", async () => {
+    vi.stubEnv("LLM_API_KEY", "k");
+    expect(await collect(asFetch(async () => new Response("x", { status: 500 })))).toEqual([]);
+    expect(await collect(asFetch(async () => new Response(null, { status: 200 })))).toEqual([]);
+    expect(
+      await collect(
+        asFetch(async () => {
+          throw new Error("red");
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("une líneas partidas entre fragmentos y conserva lo emitido si el stream se corta", async () => {
+    vi.stubEnv("LLM_API_KEY", "k");
+    let step = 0;
+    const body = new ReadableStream({
+      pull(controller) {
+        step += 1;
+        if (step === 1) controller.enqueue(enc.encode('data: {"choices":[{"delta":{"con'));
+        else if (step === 2) controller.enqueue(enc.encode('tent":"Hola"}}]}\n'));
+        else controller.error(new Error("corte"));
+      },
+    });
+    expect(await collect(asFetch(async () => new Response(body, { status: 200 })))).toEqual([
+      "Hola",
+    ]);
+  });
+
+  it("combina la señal del cliente con el timeout", async () => {
+    vi.stubEnv("LLM_API_KEY", "k");
+    const controller = new AbortController();
+    let received: AbortSignal | undefined;
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      received = init.signal ?? undefined;
+      return new Response("x", { status: 500 });
+    }) as unknown as typeof fetch;
+    await collect(fetchImpl, controller.signal);
+    expect(received?.aborted).toBe(false);
+    controller.abort();
+    expect(received?.aborted).toBe(true);
+  });
+});

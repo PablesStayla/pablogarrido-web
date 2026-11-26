@@ -91,3 +91,56 @@ describe("embedTexts", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("embedTexts: ruta nativa de Google (fija el comportamiento)", () => {
+  const googleCompatFails = (native: (url: string, body: string) => Response) => {
+    vi.stubEnv("LLM_API_KEY", "gemini-key");
+    vi.stubEnv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai");
+    const calls: Array<{ url: string; body: string; headers: Record<string, string> }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        const body = String(init.body);
+        calls.push({ url, body, headers: init.headers as Record<string, string> });
+        if (url.endsWith("/embeddings")) return new Response("caído", { status: 500 });
+        return native(url, body);
+      }),
+    );
+    return calls;
+  };
+
+  it("embebe texto por texto, en orden, con taskType y la clave en ambas cabeceras", async () => {
+    const calls = googleCompatFails((_url, body) =>
+      okJson({ embedding: { values: [JSON.parse(body).content.parts[0].text.length, "2"] } }),
+    );
+    const vectors = await embedTexts(["a", "bbb"], "RETRIEVAL_QUERY");
+    expect(vectors).toEqual([
+      [1, 2],
+      [3, 2],
+    ]);
+    const native = calls.filter((c) => c.url.includes(":embedContent"));
+    expect(native).toHaveLength(2);
+    expect(native[0].url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+    );
+    expect(JSON.parse(native[0].body)).toMatchObject({
+      taskType: "RETRIEVAL_QUERY",
+      outputDimensionality: 768,
+    });
+    expect(native[0].headers["x-goog-api-key"]).toBe("gemini-key");
+    expect(native[0].headers.Authorization).toBe("Bearer gemini-key");
+  });
+
+  it("lanza si la respuesta nativa no trae vector o lo trae vacío", async () => {
+    googleCompatFails(() => okJson({ embedding: {} }));
+    await expect(embedTexts(["a"])).rejects.toThrow("respuesta nativa sin vector");
+    vi.unstubAllGlobals();
+    googleCompatFails(() => okJson({ embedding: { values: [] } }));
+    await expect(embedTexts(["a"])).rejects.toThrow("respuesta nativa sin vector");
+  });
+
+  it("propaga el error HTTP de la ruta nativa", async () => {
+    googleCompatFails(() => new Response("cuota", { status: 429 }));
+    await expect(embedTexts(["a"])).rejects.toThrow("embeddings HTTP 429");
+  });
+});

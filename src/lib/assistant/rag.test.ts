@@ -86,3 +86,42 @@ describe("formatRagContext y ragSources", () => {
     expect(ragSources(hits)).toEqual(["/a", "/c"]);
   });
 });
+
+describe("coerceEmbedding vía retrieveRagChunks (fija el comportamiento)", () => {
+  const row = (embedding: unknown) => ({
+    kind: "k",
+    locator: "/k",
+    title: "K",
+    body: "b",
+    embedding,
+  });
+  const hits = async (embedding: unknown) =>
+    (await retrieveRagChunks(fakePool([row(embedding)]), vec(1, 0), 3, -1)).length;
+
+  it("acepta arreglos numéricos, de texto numérico y texto con o sin llaves", async () => {
+    expect(await hits([1, 0])).toBe(1);
+    expect(await hits(["1", "0"])).toBe(1);
+    expect(await hits(" {1,0} ")).toBe(1);
+    expect(await hits("1,0")).toBe(1);
+  });
+
+  it("descarta texto vacío, valores no numéricos y tipos inesperados", async () => {
+    expect(await hits("{}")).toBe(0);
+    expect(await hits("")).toBe(0);
+    expect(await hits("{1,x}")).toBe(0);
+    expect(await hits([1, "x"])).toBe(0);
+    expect(await hits(null)).toBe(0);
+    expect(await hits({ 0: 1, 1: 0 })).toBe(0);
+    expect(await hits(42)).toBe(0);
+  });
+});
+
+describe("cosineSimilarity: casos límite (fija el comportamiento)", () => {
+  it("vacíos o con un solo vector nulo devuelven NaN; opuestos valen -1", () => {
+    expect(Number.isNaN(cosineSimilarity([], []))).toBe(true);
+    expect(Number.isNaN(cosineSimilarity(vec(1, 0), vec(0, 0)))).toBe(true);
+    expect(Number.isNaN(cosineSimilarity(vec(0, 0), vec(1, 0)))).toBe(true);
+    expect(cosineSimilarity(vec(1, 2), vec(-1, -2))).toBeCloseTo(-1, 6);
+    expect(cosineSimilarity(vec(3, 4), vec(4, 3))).toBeCloseTo(24 / 25, 6);
+  });
+});
