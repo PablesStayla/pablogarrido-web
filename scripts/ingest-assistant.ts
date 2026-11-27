@@ -37,22 +37,21 @@ function requireEnv(name: string): string {
   return value;
 }
 
-async function main() {
-  const databaseUrl = requireEnv("DATABASE_URL");
-  requireEnv("LLM_API_KEY");
-  const source = process.argv.includes("--static") ? "static" : "db";
-
+/** Pool de una sola conexión: sin TLS en local, con verificación de CA en remoto. */
+function createPool(databaseUrl: string): Pool {
   const local = ["localhost", "127.0.0.1", "[::1]"].some((host) => databaseUrl.includes(host));
-  const pool = new Pool({
+  return new Pool({
     connectionString: databaseUrl,
     ssl: local ? false : { rejectUnauthorized: true, ca: process.env.DATABASE_SSL_CA || undefined },
     max: 1,
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 5_000,
   });
+}
 
+/** Aviso temprano si la tabla no existe (código 42P01): cierra el pool y sale con 1. */
+async function assertAssistantChunks(pool: Pool): Promise<void> {
   try {
-    // Aviso temprano si la tabla no existe (código 42P01).
     await pool.query("select 1 from assistant_chunks limit 0");
   } catch (error) {
     console.error(`[ingest] no se puede leer assistant_chunks: ${String(error)}`);
@@ -62,7 +61,9 @@ async function main() {
     await pool.end();
     process.exit(1);
   }
+}
 
+async function runReindex(pool: Pool, source: "static" | "db"): Promise<void> {
   try {
     const db = drizzle(pool, { schema });
     const result = await reindexAssistant(db, { source, log });
@@ -76,6 +77,16 @@ async function main() {
   } finally {
     await pool.end();
   }
+}
+
+async function main() {
+  const databaseUrl = requireEnv("DATABASE_URL");
+  requireEnv("LLM_API_KEY");
+  const source = process.argv.includes("--static") ? "static" : "db";
+
+  const pool = createPool(databaseUrl);
+  await assertAssistantChunks(pool);
+  await runReindex(pool, source);
 }
 
 void main();

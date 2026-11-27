@@ -58,20 +58,25 @@ function readPackageManager(root, report) {
   }
 }
 
-function checkPackageManager(root, agents, report) {
-  const packageManager = readPackageManager(root, report);
-  if (packageManager.startsWith("pnpm@")) {
+function reportarGestor(esPnpm, packageManager, report) {
+  if (esPnpm) {
     report.ok(`packageManager = ${packageManager}.`);
   } else {
     report.error("package.json debe fijar packageManager con pnpm (p. ej. pnpm@11.7.0).");
   }
+}
 
-  if (!packageManager.startsWith("pnpm@") || !agents) return;
-  const contradicciones = [
+/** Comandos de otro gestor que AGENTS.md no debería recomendar, en orden fijo. */
+function contradiccionesDe(agents) {
+  return [
     /\bnpm run\b/.test(agents) ? "`npm run`" : null,
     /\bnpx\b/.test(agents) ? "`npx`" : null,
     /\bnunca pnpm\b/.test(agents) ? 'la frase "nunca pnpm"' : null,
   ].filter(Boolean);
+}
+
+function checkAgentsCoherente(agents, report) {
+  const contradicciones = contradiccionesDe(agents);
   if (contradicciones.length > 0) {
     report.error(
       `AGENTS.md contradice packageManager (pnpm): usa pnpm/pnpm exec en lugar de ${contradicciones.join(", ")}.`,
@@ -79,6 +84,14 @@ function checkPackageManager(root, agents, report) {
   } else {
     report.ok("AGENTS.md es coherente con el gestor pnpm.");
   }
+}
+
+function checkPackageManager(root, agents, report) {
+  const packageManager = readPackageManager(root, report);
+  const esPnpm = packageManager.startsWith("pnpm@");
+  reportarGestor(esPnpm, packageManager, report);
+  if (!esPnpm || !agents) return;
+  checkAgentsCoherente(agents, report);
 }
 
 const FRONTMATTER_RE = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;

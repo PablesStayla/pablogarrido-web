@@ -39,15 +39,20 @@ const DECIMALS = 4;
 
 const round = (value) => Number(value.toFixed(DECIMALS));
 
-function ringBbox(ring) {
-  const bbox = { lonMin: Infinity, lonMax: -Infinity, latMin: Infinity, latMax: -Infinity };
-  for (const [lon, lat] of ring) {
-    if (lon < bbox.lonMin) bbox.lonMin = lon;
-    if (lon > bbox.lonMax) bbox.lonMax = lon;
-    if (lat < bbox.latMin) bbox.latMin = lat;
-    if (lat > bbox.latMax) bbox.latMax = lat;
+/** Mínimo y máximo de una lista; los valores no comparables (NaN) se ignoran. */
+function rangeOf(values) {
+  const range = { min: Infinity, max: -Infinity };
+  for (const value of values) {
+    if (value < range.min) range.min = value;
+    if (value > range.max) range.max = value;
   }
-  return bbox;
+  return range;
+}
+
+function ringBbox(ring) {
+  const lon = rangeOf(ring.map(([lonValue]) => lonValue));
+  const lat = rangeOf(ring.map(([, latValue]) => latValue));
+  return { lonMin: lon.min, lonMax: lon.max, latMin: lat.min, latMax: lat.max };
 }
 
 function polygonInWindow(polygon) {

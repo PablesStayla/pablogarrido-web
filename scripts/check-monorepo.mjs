@@ -50,6 +50,13 @@ function assertAdminApiOnly(rel) {
 const adminApiDir = path.join(root, "apps/admin/src/app/api");
 if (existsSync(adminApiDir)) assertAdminApiOnly("apps/admin/src/app/api");
 
+function assertSameFile(source, target) {
+  mustExist(target);
+  const a = readFileSync(path.join(root, source));
+  const b = readFileSync(path.join(root, target));
+  if (!a.equals(b)) fail(`archivos desincronizados: ${source}, ${target}`);
+}
+
 function assertIdentical(directory, targetDirectory) {
   for (const entry of readdirSync(path.join(root, directory), { withFileTypes: true })) {
     const source = path.join(directory, entry.name);
@@ -58,10 +65,7 @@ function assertIdentical(directory, targetDirectory) {
       if (!existsSync(path.join(root, target))) fail(`no hay directorio ${target}`);
       assertIdentical(source, target);
     } else if (entry.isFile()) {
-      mustExist(target);
-      const a = readFileSync(path.join(root, source));
-      const b = readFileSync(path.join(root, target));
-      if (!a.equals(b)) fail(`archivos desincronizados: ${source}, ${target}`);
+      assertSameFile(source, target);
     }
   }
 }
