@@ -36,6 +36,11 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
     const aiSource = readFileSync(path.join(root, "0005_ai_suggestions.sql"), "utf8");
     const outcomeSource = readFileSync(path.join(root, "0006_project_outcome.sql"), "utf8");
     const trashSource = readFileSync(path.join(root, "0007_papelera_y_programacion.sql"), "utf8");
+    const cartSource = readFileSync(path.join(root, "0008_carrito_compras.sql"), "utf8");
+    const productSource = readFileSync(
+      path.join(root, "0009_project_product_mvp_fields.sql"),
+      "utf8",
+    );
     const PUBLIC_REF = '"public"."courses"';
     if (!fkSource.includes(PUBLIC_REF)) {
       throw new Error(`0004 no contiene ${PUBLIC_REF}; ajustar el fixture test-db.ts`);
@@ -46,15 +51,20 @@ export async function makeTestDb(): Promise<{ db: Db; cleanup: () => Promise<voi
       aiSource,
       outcomeSource,
       trashSource,
+      cartSource,
+      productSource,
     ];
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
       for (const source of sources) {
+        // Sin sentencias que nombren los roles pegm_* (GRANT, CREATE POLICY…): son
+        // de Supabase y no existen en un PostgreSQL local o de CI; el esquema
+        // aislado no los necesita (el dueño de las tablas no pasa por RLS).
         const pieces = source
           .split("--> statement-breakpoint")
           .map((s) => s.trim())
-          .filter(Boolean);
+          .filter((s) => s !== "" && !/\bpegm_(web|admin)\b/.test(s));
         for (const statement of pieces) await client.query(statement);
       }
       await client.query("COMMIT");
