@@ -13,7 +13,8 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <span className="font-sans text-sm text-muted">{settings.title}</span>
           </p>
           <p className="mt-1">
-            {settings.location} · © {chileYear(new Date())}
+            {settings.location}
+            <span className="block">© {chileYear(new Date())}</span>
           </p>
         </div>
 

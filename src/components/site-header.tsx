@@ -94,13 +94,13 @@ function HeaderActions({ english }: { english: boolean }) {
       <a
         href="/cv-pablo-garrido.pdf"
         download
-        className="header-cv-download hidden min-h-11 items-center gap-1.5 rounded-sm border border-line px-3.5 text-xs font-semibold tracking-wider text-ink uppercase transition-colors hover:border-accent hover:text-accent lg:inline-flex"
+        className="header-cv-download hidden min-h-11 items-center gap-1.5 rounded-sm border border-line px-3.5 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent lg:inline-flex"
       >
-        CV <span aria-hidden="true">↓</span>
+        CV
       </a>
       <Link
         href={contactHref}
-        className="header-contact-cta hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
+        className="header-contact-cta hidden min-h-11 items-center gap-1 rounded-sm border border-accent bg-accent/5 px-4 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-bg lg:inline-flex"
       >
         {dict.nav.contact}
       </Link>
@@ -137,11 +137,11 @@ function MobileNavPanel({
             aria-current={link.active ? "page" : undefined}
             className={link.active ? "mobile-nav-link mobile-nav-link-active" : "mobile-nav-link"}
           >
-            {link.label} <span aria-hidden="true">↗</span>
+            {link.label}
           </Link>
         ))}
         <a className="mobile-nav-link" href="/cv-pablo-garrido.pdf" download onClick={onClose}>
-          {downloadLabel} <span aria-hidden="true">↓</span>
+          {downloadLabel}
         </a>
         <AccessibilityOptions className="mt-3 border-t border-line pt-4 sm:hidden" showLegend />
       </div>

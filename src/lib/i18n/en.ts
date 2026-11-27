@@ -32,7 +32,7 @@ export const en: Dictionary = {
   },
   specialties: {
     eyebrow: "01 / Technical Specialties",
-    heading: { lines: ["Core domains and", "applied"], accent: "engineering." },
+    heading: { lines: ["Technical specialties"], accent: "" },
     intro:
       "Bridging metallurgical fundamentals, computational fluid dynamics and high-standard software engineering.",
     items: [
@@ -71,7 +71,7 @@ export const en: Dictionary = {
   about: {
     eyebrow: "03 / The approach",
     anchor: "about",
-    heading: { lines: ["Engineering starts", "with a good"], accent: "question." },
+    heading: { lines: ["The approach"], accent: "" },
     paragraphs: [
       "What happens inside a mineral, a flow or a dataset? Understanding comes first.",
       "I graduated in Metallurgical Engineering with highest distinction from Universidad de Concepción, with a focus on mineral processing.",
@@ -82,7 +82,7 @@ export const en: Dictionary = {
   projects: {
     eyebrow: "02 / Selected work",
     anchor: "projects",
-    heading: { lines: ["From questions"], accent: "to projects." },
+    heading: { lines: ["Selected work"], accent: "" },
     ctaAll: "See all projects",
     open: "View project",
     empty: "Featured projects will be published here soon.",
@@ -151,7 +151,7 @@ export const en: Dictionary = {
   contact: {
     eyebrow: "04 / What comes next",
     id: "contacto",
-    heading: { lines: ["A challenge", "we can tackle"], accent: "together?" },
+    heading: { lines: ["What comes next"], accent: "" },
     intro:
       "Open to roles in process engineering, projects, CFD and applied data analytics. Available for fieldwork and relocation within Chile.",
     cvLabel: "Full CV (Spanish)",

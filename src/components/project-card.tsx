@@ -36,18 +36,14 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-serif text-sm text-muted">{String(index + 1).padStart(2, "0")}</p>
         <div className="flex items-center gap-2">
-          <span
-            className={`border px-2 py-0.5 text-[10px] tracking-wider uppercase ${statusMeta.tone}`}
-          >
+          <span className={`border px-2 py-0.5 text-[10px] ${statusMeta.tone}`}>
             {statusMeta.label}
           </span>
-          <span className="text-xs tracking-[0.15em] text-muted uppercase">{project.year}</span>
+          <span className="text-xs text-muted">{project.year}</span>
         </div>
       </div>
 
-      <p className="mt-5 text-xs font-medium tracking-[0.15em] text-accent uppercase">
-        {project.category}
-      </p>
+      <p className="mt-5 text-xs font-medium text-accent">{project.category}</p>
 
       <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-balance">
         <Link
@@ -79,12 +75,10 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
           href={`/proyectos/${project.slug}`}
           className="font-medium text-accent transition-colors group-hover:underline"
         >
-          Ver ficha técnica y demo <span aria-hidden="true">→</span>
+          Ver ficha técnica y demo
         </Link>
         {project.featured ? (
-          <span className="text-[10px] font-semibold tracking-wider text-accent uppercase">
-            ★ Destacado
-          </span>
+          <span className="text-[10px] font-semibold text-accent">★ Destacado</span>
         ) : null}
       </div>
     </article>

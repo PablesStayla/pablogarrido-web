@@ -155,7 +155,7 @@ export const es: Dictionary = {
   },
   specialties: {
     eyebrow: "01 / Especialidades técnicas",
-    heading: { lines: ["Áreas de dominio e", "ingeniería"], accent: "aplicada." },
+    heading: { lines: ["Especialidades técnicas"], accent: "" },
     intro:
       "Integración de fundamentos metalúrgicos, modelamiento computacional y desarrollo de software técnico de alto nivel.",
     items: [
@@ -195,7 +195,7 @@ export const es: Dictionary = {
     eyebrow: "03 / Mi historia",
     anchor: "sobre-mi",
     cta: "Leer mi historia",
-    heading: { lines: ["La ingeniería empieza", "con una buena"], accent: "pregunta." },
+    heading: { lines: ["Mi historia"], accent: "" },
     paragraphs: [
       "Mi curiosidad por entender cómo funcionan las cosas se convirtió en una forma de aprender y trabajar. Todo tomó un nuevo rumbo cuando descubrí MATLAB en la universidad.",
       "Lo que comenzó ayudando a mis compañeros me llevó a mi primera ayudantía. Después vinieron la investigación experimental en CODELCO, la simulación CFD y el desarrollo de herramientas digitales para analizar problemas complejos.",
@@ -205,7 +205,7 @@ export const es: Dictionary = {
   projects: {
     eyebrow: "02 / Trabajo seleccionado",
     anchor: "proyectos",
-    heading: { lines: ["De la pregunta"], accent: "al proyecto." },
+    heading: { lines: ["Trabajo seleccionado"], accent: "" },
     ctaAll: "Ver todos los proyectos",
     open: "Ver proyecto",
     empty: "Pronto publicaré aquí los proyectos destacados.",
@@ -260,7 +260,7 @@ export const es: Dictionary = {
   contact: {
     eyebrow: "04 / Lo que viene",
     id: "contacto",
-    heading: { lines: ["¿Un desafío", "para abordar"], accent: "juntos?" },
+    heading: { lines: ["Lo que viene"], accent: "" },
     intro:
       "Abierto a oportunidades en procesos, proyectos, CFD y analítica aplicada. Disponible para movilidad nacional, terreno y colaboración interdisciplinaria.",
     cvLabel: "Ver CV",

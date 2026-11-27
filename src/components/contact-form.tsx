@@ -57,10 +57,7 @@ export function ContactForm() {
     <form action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label
-            htmlFor="nombre"
-            className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
-          >
+          <label htmlFor="nombre" className="mb-1.5 block text-xs font-medium text-muted">
             Nombre
           </label>
           <input
@@ -76,10 +73,7 @@ export function ContactForm() {
           />
         </div>
         <div>
-          <label
-            htmlFor="correo"
-            className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
-          >
+          <label htmlFor="correo" className="mb-1.5 block text-xs font-medium text-muted">
             Correo
           </label>
           <input
@@ -98,10 +92,7 @@ export function ContactForm() {
       </div>
 
       <div>
-        <label
-          htmlFor="mensaje"
-          className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase"
-        >
+        <label htmlFor="mensaje" className="mb-1.5 block text-xs font-medium text-muted">
           Mensaje
         </label>
         <textarea
