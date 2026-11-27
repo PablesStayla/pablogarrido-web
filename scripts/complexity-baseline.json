@@ -1,19 +1,4 @@
 {
-  "scripts/agents-check.mjs::checkPackageManager": [
-    8
-  ],
-  "scripts/check-monorepo.mjs::assertIdentical": [
-    6
-  ],
-  "scripts/check-scripts.mjs::main": [
-    6
-  ],
-  "scripts/check-scripts.mjs::recolectarMjs": [
-    6
-  ],
-  "scripts/check-scripts.mjs::verificar": [
-    10
-  ],
   "scripts/evals/run.mjs::<callback>": [
     8
   ],
@@ -28,12 +13,6 @@
   ],
   "scripts/evals/run.mjs::PASO_OK": [
     7
-  ],
-  "scripts/ingest-assistant.ts::main": [
-    7
-  ],
-  "scripts/prepare-cartografia-minera.mjs::ringBbox": [
-    6
   ],
   "src/components/analytics-tracker.tsx::<callback>": [
     7
@@ -83,16 +62,10 @@
   "src/components/smooth-hash-scroll.tsx::observeHeaderScrollOffset": [
     7
   ],
-  "src/db/seed.ts::<callback>": [
-    7
-  ],
   "src/lib/smooth-scroll.ts::measureStickyHeaderHeight": [
     6
   ],
   "src/lib/smooth-scroll.ts::scrollToElementId": [
-    6
-  ],
-  "src/lib/test-db.ts::makeTestDb": [
     6
   ]
 }

@@ -28,12 +28,14 @@ export const IMPORTABLES = [
 ];
 
 /** Recolecta recursivamente los `.mjs` de un directorio (vacío si no existe). */
+const esArchivoMjs = (entrada) => entrada.isFile() && entrada.name.endsWith(".mjs");
+
 function recolectarMjs(absoluto, encontrados) {
   if (!fs.existsSync(absoluto)) return;
   for (const entrada of fs.readdirSync(absoluto, { withFileTypes: true })) {
     const hijo = path.join(absoluto, entrada.name);
     if (entrada.isDirectory()) recolectarMjs(hijo, encontrados);
-    else if (entrada.isFile() && entrada.name.endsWith(".mjs")) encontrados.push(hijo);
+    else if (esArchivoMjs(entrada)) encontrados.push(hijo);
   }
 }
 
@@ -64,41 +66,49 @@ function detalleError(salida) {
  */
 export function verificar({ raiz, importables = IMPORTABLES }) {
   const revisados = recolectarModulos(raiz);
-  const problemas = [];
-  for (const relativo of revisados) {
-    const chequeo = spawnSync(process.execPath, ["--check", path.join(raiz, relativo)], {
-      encoding: "utf8",
-      windowsHide: true,
-    });
-    if (chequeo.status !== 0) {
-      problemas.push({
-        archivo: relativo,
-        tipo: "sintaxis",
-        detalle: detalleError(chequeo.stderr),
-      });
-    }
-  }
-  for (const relativo of importables) {
-    const absoluto = path.join(raiz, relativo);
-    if (!fs.existsSync(absoluto)) {
-      problemas.push({ archivo: relativo, tipo: "importacion", detalle: "no existe el módulo" });
-      continue;
-    }
-    const url = pathToFileURL(absoluto).href;
-    const smoke = spawnSync(
-      process.execPath,
-      ["--input-type=module", "-e", `await import(${JSON.stringify(url)});`],
-      { cwd: raiz, encoding: "utf8", windowsHide: true, timeout: 30000 },
-    );
-    if (smoke.status !== 0) {
-      problemas.push({
-        archivo: relativo,
-        tipo: "importacion",
-        detalle: detalleError(smoke.stderr) || smoke.error?.message || "sin detalle",
-      });
-    }
-  }
+  // Primero toda la sintaxis y después las importaciones, como siempre.
+  const problemas = [
+    ...revisados.map((relativo) => problemaDeSintaxis(raiz, relativo)),
+    ...importables.map((relativo) => problemaDeImportacion(raiz, relativo)),
+  ].filter((problema) => problema !== null);
   return { revisados: revisados.length, problemas };
+}
+
+/** `node --check` del módulo; null si la sintaxis es válida. */
+function problemaDeSintaxis(raiz, relativo) {
+  const chequeo = spawnSync(process.execPath, ["--check", path.join(raiz, relativo)], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (chequeo.status === 0) return null;
+  return { archivo: relativo, tipo: "sintaxis", detalle: detalleError(chequeo.stderr) };
+}
+
+function detalleDeImportacion(smoke) {
+  return detalleError(smoke.stderr) || smoke.error?.message || "sin detalle";
+}
+
+/** Importa el módulo en un proceso aparte; null si carga sin errores. */
+function problemaDeImportacion(raiz, relativo) {
+  const absoluto = path.join(raiz, relativo);
+  if (!fs.existsSync(absoluto)) {
+    return { archivo: relativo, tipo: "importacion", detalle: "no existe el módulo" };
+  }
+  const url = pathToFileURL(absoluto).href;
+  const smoke = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", `await import(${JSON.stringify(url)});`],
+    { cwd: raiz, encoding: "utf8", windowsHide: true, timeout: 30000 },
+  );
+  if (smoke.status === 0) return null;
+  return { archivo: relativo, tipo: "importacion", detalle: detalleDeImportacion(smoke) };
+}
+
+function imprimirProblemas(problemas, revisados) {
+  for (const problema of problemas) {
+    console.error(`[scripts] ${problema.archivo}: ${problema.tipo}: ${problema.detalle}`);
+  }
+  console.error(`[scripts] ${problemas.length} problema(s) en ${revisados} módulos`);
 }
 
 export function main(argv = process.argv.slice(2)) {
@@ -109,10 +119,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   const { revisados, problemas } = verificar({ raiz });
   if (problemas.length > 0) {
-    for (const problema of problemas) {
-      console.error(`[scripts] ${problema.archivo}: ${problema.tipo}: ${problema.detalle}`);
-    }
-    console.error(`[scripts] ${problemas.length} problema(s) en ${revisados} módulos`);
+    imprimirProblemas(problemas, revisados);
     return 1;
   }
   console.log(
