@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scanContent, scanWorkspace, shouldScanFile } from "./check-secrets.mjs";
 
 const tempDirs = [];
@@ -12,7 +12,16 @@ function createTempWorkspace() {
   return dir;
 }
 
+// Un hook de git exporta GIT_DIR (ruta absoluta en un worktree enlazado): heredado aquí,
+// `git ls-files` consultaría el repositorio real en lugar del espacio de trabajo temporal.
+beforeEach(() => {
+  for (const nombre of Object.keys(process.env)) {
+    if (nombre.startsWith("GIT_")) vi.stubEnv(nombre, undefined);
+  }
+});
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   while (tempDirs.length > 0) {
     rmSync(tempDirs.pop(), { recursive: true, force: true });
   }
