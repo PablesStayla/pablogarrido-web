@@ -23,6 +23,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { feature } from "topojson-client";
+import { ringBbox } from "./geo-bbox.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const write = process.argv.includes("--write");
@@ -38,22 +39,6 @@ const LAT_MAX = -17.0;
 const DECIMALS = 4;
 
 const round = (value) => Number(value.toFixed(DECIMALS));
-
-/** Mínimo y máximo de una lista; los valores no comparables (NaN) se ignoran. */
-function rangeOf(values) {
-  const range = { min: Infinity, max: -Infinity };
-  for (const value of values) {
-    if (value < range.min) range.min = value;
-    if (value > range.max) range.max = value;
-  }
-  return range;
-}
-
-function ringBbox(ring) {
-  const lon = rangeOf(ring.map(([lonValue]) => lonValue));
-  const lat = rangeOf(ring.map(([, latValue]) => latValue));
-  return { lonMin: lon.min, lonMax: lon.max, latMin: lat.min, latMax: lat.max };
-}
 
 function polygonInWindow(polygon) {
   const outer = ringBbox(polygon[0]);
