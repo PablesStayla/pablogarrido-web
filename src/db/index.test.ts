@@ -84,3 +84,44 @@ describe("getDb: PostgreSQL connection safety", () => {
     expect(endMock).toHaveBeenCalled();
   });
 });
+
+describe("getConnectionUrl: caracterización de la validación de DATABASE_URL", () => {
+  const conexionCon = async (url: string) => {
+    vi.stubEnv("DATABASE_URL", url);
+    await getDb();
+    return poolConstructor.mock.calls[0][0].connectionString as string;
+  };
+
+  it("rechaza esquemas que no son postgres:// ni postgresql://", async () => {
+    for (const url of ["mysql://u:p@localhost/db", "http://localhost/db", "postgres:/x", "x"]) {
+      vi.stubEnv("DATABASE_URL", url);
+      await expect(getDb(), url).rejects.toThrow("DATABASE_URL");
+    }
+  });
+
+  it("acepta postgres:// y quita todos los parámetros TLS de la cadena", async () => {
+    const cadena = await conexionCon(
+      "postgres://u:p@localhost:5432/db?sslmode=disable&ssl=true&sslrootcert=a&sslcert=b&sslkey=c&application_name=x",
+    );
+    expect(cadena).not.toMatch(/ssl/);
+    expect(cadena).toContain("application_name=x");
+  });
+
+  it("en local acepta cualquier sslmode; en remoto exige verify-full si se declara", async () => {
+    for (const host of ["127.0.0.1", "[::1]"]) {
+      vi.resetModules();
+      const db = await import("./index");
+      vi.stubEnv("DATABASE_URL", `postgresql://u:p@${host}:5432/db?sslmode=disable`);
+      await expect(db.getDb()).resolves.toBeDefined();
+    }
+    vi.resetModules();
+    const remoto = await import("./index");
+    vi.stubEnv("DATABASE_URL", "postgresql://u:p@db.example.com/db?sslmode=require");
+    await expect(remoto.getDb()).rejects.toThrow("sslmode=verify-full");
+  });
+
+  it("remoto sin sslmode declarado no lanza (TLS lo fija la configuración del pool)", async () => {
+    const cadena = await conexionCon("postgresql://u:p@db.example.com/db");
+    expect(cadena).toBe("postgresql://u:p@db.example.com/db");
+  });
+});

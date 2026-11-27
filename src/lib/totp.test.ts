@@ -85,3 +85,39 @@ describe("generateTotpSecret / otpauthUri", () => {
     expect(uri).toContain("period=30");
   });
 });
+
+describe("verifyTotp: caracterización de bordes", () => {
+  const secreto = RFC_SECRET_BASE32;
+  const t = 59_000;
+  const codigo = totpCode(secreto, t);
+
+  it("ventana 0 acepta solo el paso exacto", () => {
+    expect(verifyTotp(secreto, codigo, 0, t)).toBe(true);
+    expect(verifyTotp(secreto, codigo, 0, t + 30_000)).toBe(false);
+    expect(verifyTotp(secreto, codigo, 0, t - 30_000)).toBe(false);
+  });
+
+  it("ventana por defecto (1) acepta ±1 paso y rechaza ±2", () => {
+    expect(verifyTotp(secreto, codigo, undefined, t + 30_000)).toBe(true);
+    expect(verifyTotp(secreto, codigo, undefined, t - 30_000)).toBe(true);
+    expect(verifyTotp(secreto, codigo, undefined, t + 60_000)).toBe(false);
+    expect(verifyTotp(secreto, codigo, undefined, t - 60_000)).toBe(false);
+  });
+
+  it("cerca del epoch no evalúa pasos negativos y no lanza", () => {
+    const enCero = totpCode(secreto, 0);
+    expect(verifyTotp(secreto, enCero, 5, 0)).toBe(true);
+    expect(verifyTotp(secreto, "000000", 5, 0)).toBe(enCero === "000000");
+  });
+
+  it("formato: 6 dígitos tras quitar espacios; rechaza 5, 7, letras y vacío", () => {
+    expect(verifyTotp(secreto, ` ${codigo.slice(0, 3)}\t${codigo.slice(3)} `, 1, t)).toBe(true);
+    for (const malo of ["", "12345", "1234567", "12a456", "１２３４５６"]) {
+      expect(verifyTotp(secreto, malo, 1, t), malo).toBe(false);
+    }
+  });
+
+  it("un secreto vacío no lanza", () => {
+    expect(() => verifyTotp("", codigo, 1, t)).not.toThrow();
+  });
+});
