@@ -44,6 +44,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("seedIfEmpty con contenido reduc
     }
   });
 
+  it("siembra los mensajes de ejemplo cuando el contenido los trae", async () => {
+    const mensajes = [
+      { name: "Ana", email: "ana@example.com", body: "Hola", read: false },
+      { name: "Luis", email: "luis@example.com", body: "Consulta", read: true },
+    ];
+    const { db, cleanup, sembrar } = await prepararCon(() => ({ sampleMessages: mensajes }));
+    try {
+      await sembrar();
+      const filas = await db.select().from(t.messages);
+      expect(filas.map(({ name, email, body, read }) => ({ name, email, body, read }))).toEqual(
+        mensajes,
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
   it("sin párrafos, el primero también queda vacío", async () => {
     const { db, cleanup, sembrar } = await prepararCon((real) => ({
       about: { ...real.about, paragraphs: [] },
