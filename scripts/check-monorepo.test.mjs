@@ -10,6 +10,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * importarlo, así que se prueba como CLI: una copia del script dentro de un
  * repo mínimo en una carpeta temporal.
  */
+// Cada caso lanza un proceso de Node; bajo carga el límite por defecto de 5 s es justo.
+vi.setConfig({ testTimeout: 30_000 });
+
 const SCRIPT = fileURLToPath(new URL("./check-monorepo.mjs", import.meta.url));
 const temporales = [];
 
