@@ -58,3 +58,6 @@ next-env.d.ts
 /data/*.jsonl
 /data/*.sqlite
 /data/*.sqlite3
+
+# Auditorías de Hallmark (registros y capturas locales)
+.hallmark/
