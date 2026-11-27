@@ -16,19 +16,27 @@ export type { Db };
 let client: Pool | undefined;
 let dbPromise: Promise<Db> | undefined;
 
-function getConnectionUrl(): string {
-  const url = process.env.DATABASE_URL;
+function postgresUrlOrThrow(url: string | undefined): string {
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
     throw new Error(
       "DATABASE_URL (PostgreSQL/Supabase) es obligatoria. Configura el entorno antes de iniciar la aplicación.",
     );
   }
-  const parsed = new URL(url);
+  return url;
+}
+
+/** Una base remota con sslmode declarado debe exigir verificación completa. */
+function assertTlsRemoto(parsed: URL): void {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
   const mode = parsed.searchParams.get("sslmode");
   if (!local && mode && mode !== "verify-full") {
     throw new Error("La base remota requiere TLS con verificación completa (sslmode=verify-full).");
   }
+}
+
+function getConnectionUrl(): string {
+  const parsed = new URL(postgresUrlOrThrow(process.env.DATABASE_URL));
+  assertTlsRemoto(parsed);
   // pg interpreta estos parámetros después de las opciones TLS; el CA se configura aquí.
   for (const key of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey"])
     parsed.searchParams.delete(key);

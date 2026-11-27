@@ -9,10 +9,15 @@ import { adminSessionEpoch } from "@/lib/data";
  * la cuenta: el cambio de contraseña revoca así, de verdad, toda sesión previa
  * (el proxy Edge no puede consultar la BD; este guard sí).
  */
-export async function requireAdminSession(): Promise<SessionPayload> {
+/** Sesión firmada de la cookie, o null si falta o no verifica. */
+async function sesionDeCookie(): Promise<SessionPayload | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  const session = token ? await verifySessionToken(token) : null;
+  return token ? await verifySessionToken(token) : null;
+}
+
+export async function requireAdminSession(): Promise<SessionPayload> {
+  const session = await sesionDeCookie();
   if (!session) throw new Error("No autorizado");
 
   const epoch = await adminSessionEpoch(session.email);

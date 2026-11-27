@@ -27,24 +27,20 @@ export function isPurchaseStatus(value: string): value is PurchaseStatus {
 }
 
 /** Estado de Mercado Pago → estado interno. `null` = no reconocido (no tocar). */
+// Map (no objeto literal): un estado como "constructor" o "__proto__" no resuelve a nada.
+const ESTADO_DESDE_MERCADO_PAGO = new Map<string, PurchaseStatus>([
+  ["approved", "approved"],
+  ["rejected", "rejected"],
+  ["cancelled", "cancelled"],
+  ["refunded", "refunded"],
+  ["charged_back", "refunded"],
+  ["pending", "pending"],
+  ["in_process", "pending"],
+  ["authorized", "pending"],
+]);
+
 export function purchaseStatusFromPayment(status: string): PurchaseStatus | null {
-  switch (status) {
-    case "approved":
-      return "approved";
-    case "rejected":
-      return "rejected";
-    case "cancelled":
-      return "cancelled";
-    case "refunded":
-    case "charged_back":
-      return "refunded";
-    case "pending":
-    case "in_process":
-    case "authorized":
-      return "pending";
-    default:
-      return null;
-  }
+  return ESTADO_DESDE_MERCADO_PAGO.get(status) ?? null;
 }
 
 /**
@@ -54,14 +50,18 @@ export function purchaseStatusFromPayment(status: string): PurchaseStatus | null
  * - `rejected`/`cancelled` solo aplican mientras la compra sigue pendiente.
  * - `pending` no modifica nada.
  */
+/** Qué hace cada evento entrante con el estado actual (ver reglas arriba). */
+const TRANSICION: Record<PurchaseStatus, (current: PurchaseStatus) => PurchaseStatus> = {
+  approved: (current) => (current === "refunded" ? current : "approved"),
+  refunded: (current) => (current === "approved" ? "refunded" : current),
+  rejected: (current) => (current === "pending" ? "rejected" : current),
+  cancelled: (current) => (current === "pending" ? "cancelled" : current),
+  pending: (current) => current,
+};
+
 export function nextPurchaseStatus(
   current: PurchaseStatus,
   incoming: PurchaseStatus,
 ): PurchaseStatus {
-  if (incoming === "approved") return current === "refunded" ? current : "approved";
-  if (incoming === "refunded") return current === "approved" ? "refunded" : current;
-  if (incoming === "rejected" || incoming === "cancelled") {
-    return current === "pending" ? incoming : current;
-  }
-  return current;
+  return TRANSICION[incoming](current);
 }

@@ -90,27 +90,42 @@ function safeEqual(a: string, b: string): boolean {
  * pasos; 1 por defecto = ±30 s) por desfase de reloj. Devuelve true si coincide
  * en cualquier paso de la ventana. Entradas malformadas devuelven false.
  */
+/** Código sin espacios si son exactamente 6 dígitos; si no, null. */
+function codigoNormalizado(code: string): string | null {
+  const normalized = code.replace(/\s/g, "");
+  return /^\d{6}$/.test(normalized) ? normalized : null;
+}
+
+function decodificarSecreto(secretBase32: string): Buffer | null {
+  try {
+    return base32Decode(secretBase32);
+  } catch {
+    return null;
+  }
+}
+
+/** Compara contra cada paso de la ventana ±window alrededor de `counter`. */
+function coincideEnVentana(secret: Buffer, code: string, counter: bigint, window: number): boolean {
+  for (let offset = -window; offset <= window; offset++) {
+    const step = counter + BigInt(offset);
+    if (step < BigInt(0)) continue; // antes del epoch: no existe ventana TOTP
+    if (safeEqual(hotp(secret, step), code)) return true;
+  }
+  return false;
+}
+
 export function verifyTotp(
   secretBase32: string,
   code: string,
   window = 1,
   atMs: number = Date.now(),
 ): boolean {
-  const normalized = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(normalized)) return false;
-  let secret: Buffer;
-  try {
-    secret = base32Decode(secretBase32);
-  } catch {
-    return false;
-  }
+  const normalized = codigoNormalizado(code);
+  if (!normalized) return false;
+  const secret = decodificarSecreto(secretBase32);
+  if (!secret) return false;
   const counter = BigInt(Math.floor(atMs / 1000 / STEP_SECONDS));
-  for (let offset = -window; offset <= window; offset++) {
-    const step = counter + BigInt(offset);
-    if (step < BigInt(0)) continue; // antes del epoch: no existe ventana TOTP
-    if (safeEqual(hotp(secret, step), normalized)) return true;
-  }
-  return false;
+  return coincideEnVentana(secret, normalized, counter, window);
 }
 
 /** URI otpauth:// para dar de alta la cuenta en el autenticador. */

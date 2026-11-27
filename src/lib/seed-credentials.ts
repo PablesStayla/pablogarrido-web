@@ -20,29 +20,38 @@ export class SeedCredentialsError extends Error {
   }
 }
 
-export function resolveInitialAdminCredentials(
-  env: Record<string, string | undefined> = process.env,
-): {
-  email: string;
-  password: string;
-} {
-  const email = env.ADMIN_EMAIL?.trim().toLowerCase() || DEFAULT_ADMIN_EMAIL;
-  const password = env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+type Env = Record<string, string | undefined>;
+type AdminCredentials = { email: string; password: string };
 
-  if (env.NODE_ENV === "production") {
-    const hasEmail = Boolean(env.ADMIN_EMAIL?.trim());
-    const hasPassword = Boolean(env.ADMIN_PASSWORD?.trim());
-    if (!hasEmail || !hasPassword) {
-      throw new SeedCredentialsError(
-        "En producción, ADMIN_EMAIL y ADMIN_PASSWORD son obligatorias para sembrar la base de datos. Defínelas en el entorno (Vercel → Settings → Environment Variables).",
-      );
-    }
-    if (password === DEFAULT_ADMIN_PASSWORD) {
-      throw new SeedCredentialsError(
-        "En producción, ADMIN_PASSWORD no puede ser la contraseña por defecto. Define una contraseña única y larga.",
-      );
-    }
+/** Correo normalizado como en el login; sin variables, los valores por defecto. */
+function credencialesBase(env: Env): AdminCredentials {
+  return {
+    email: env.ADMIN_EMAIL?.trim().toLowerCase() || DEFAULT_ADMIN_EMAIL,
+    password: env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD,
+  };
+}
+
+/** Una variable de solo espacios cuenta como ausente. */
+function faltanCredenciales(env: Env): boolean {
+  return !env.ADMIN_EMAIL?.trim() || !env.ADMIN_PASSWORD?.trim();
+}
+
+/** En producción: ambas variables definidas y nunca la contraseña por defecto. */
+function assertCredencialesDeProduccion(env: Env, password: string): void {
+  if (faltanCredenciales(env)) {
+    throw new SeedCredentialsError(
+      "En producción, ADMIN_EMAIL y ADMIN_PASSWORD son obligatorias para sembrar la base de datos. Defínelas en el entorno (Vercel → Settings → Environment Variables).",
+    );
   }
+  if (password === DEFAULT_ADMIN_PASSWORD) {
+    throw new SeedCredentialsError(
+      "En producción, ADMIN_PASSWORD no puede ser la contraseña por defecto. Define una contraseña única y larga.",
+    );
+  }
+}
 
-  return { email, password };
+export function resolveInitialAdminCredentials(env: Env = process.env): AdminCredentials {
+  const credenciales = credencialesBase(env);
+  if (env.NODE_ENV === "production") assertCredencialesDeProduccion(env, credenciales.password);
+  return credenciales;
 }
