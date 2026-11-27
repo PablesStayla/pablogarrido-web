@@ -69,9 +69,7 @@ function DemoFrame({
     <div className="border border-line bg-surface p-6 md:p-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
-          <span className="text-[10px] font-semibold tracking-widest text-accent uppercase">
-            {eyebrow}
-          </span>
+          <span className="text-[10px] font-semibold text-accent">{eyebrow}</span>
           <h3 className="mt-1 font-serif text-lg text-ink">{title}</h3>
         </div>
         <span className="border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
@@ -149,7 +147,7 @@ function MetallurgySuiteDemo() {
   return (
     <div ref={suiteRef} className="border border-line bg-surface p-6 md:p-8">
       <div className="mb-6 border-b border-line pb-4">
-        <span className="text-[10px] font-semibold tracking-widest text-accent uppercase">
+        <span className="text-[10px] font-semibold text-accent">
           Suite de Simuladores Interactivos
         </span>
         <h3 className="mt-1 font-serif text-xl text-ink">

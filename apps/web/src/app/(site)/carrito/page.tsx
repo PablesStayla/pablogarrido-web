@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function CarritoPage() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-20 md:py-28">
-      <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">Compra</p>
+      <p className="text-xs font-medium text-accent">Compra</p>
       <h1 className="mt-4 mb-12 font-serif text-4xl tracking-tight md:text-6xl">
         Carrito<span className="text-accent">.</span>
       </h1>

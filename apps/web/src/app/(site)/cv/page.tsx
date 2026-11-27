@@ -44,9 +44,7 @@ function Block({
 }) {
   return (
     <section id={id} className={`print:break-inside-avoid ${className}`}>
-      <h3 className="text-xs font-semibold tracking-[0.2em] text-accent uppercase print:text-slate-900">
-        {title}
-      </h3>
+      <h3 className="text-xs font-semibold text-accent print:text-slate-900">{title}</h3>
       <div className="mt-5">{children}</div>
     </section>
   );
@@ -102,7 +100,7 @@ function ProfileContactMeta({ settings }: { settings: SiteSettings }) {
 function ProfileHeader({ settings }: { settings: SiteSettings }) {
   return (
     <header className="border-b border-line pb-12 print:border-slate-300 print:pb-8">
-      <p className="text-xs font-semibold tracking-[0.25em] text-accent uppercase print:text-slate-800">
+      <p className="text-xs font-semibold text-accent print:text-slate-800">
         Expediente Profesional Digital
       </p>
       <h1 className="mt-4 font-serif text-4xl font-normal tracking-tight md:text-6xl print:text-3xl text-ink print:text-black">
@@ -152,9 +150,7 @@ function EducationSection({ education }: { education: PublicEducation[] }) {
             key={item.id}
             className="border-t border-line/60 pt-4 first:border-t-0 first:pt-0 print:border-slate-300"
           >
-            <p className="font-mono text-xs text-muted uppercase print:text-slate-600">
-              {item.period}
-            </p>
+            <p className="font-mono text-xs text-muted print:text-slate-600">{item.period}</p>
             <h4 className="mt-1 font-serif text-lg font-medium leading-snug text-ink print:text-black">
               {item.degree}
             </h4>

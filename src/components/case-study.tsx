@@ -49,10 +49,10 @@ export function CaseStudyHeader({
             <p className="case-lead">{lead}</p>
             <div className="case-hero-actions">
               <a className="case-cta-primary" href={primaryHref}>
-                {primaryText} <span aria-hidden="true">↓</span>
+                {primaryText}
               </a>
               <Link className="case-cta-secondary" href="/cv">
-                Ver trayectoria <span aria-hidden="true">↗</span>
+                Ver trayectoria
               </Link>
             </div>
           </div>
@@ -160,7 +160,6 @@ export function CaseStudyNext({
         <small>{label}</small>
         <strong>{title}</strong>
       </span>
-      <span aria-hidden="true">↗</span>
     </Link>
   );
 }

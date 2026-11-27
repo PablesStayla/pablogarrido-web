@@ -55,7 +55,7 @@ function AnalyticsHeader() {
     <div className="border-b border-line bg-surface px-5 py-6 md:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-xl">
-          <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">
+          <p className="text-xs font-semibold text-accent">
             Caso reproducible · Python + SQL + React
           </p>
           <h3 className="mt-2 font-serif text-2xl tracking-tight md:text-3xl">
@@ -66,7 +66,7 @@ function AnalyticsHeader() {
             registros, calcula indicadores metalúrgicos y agrega series temporales mediante SQLite.
           </p>
         </div>
-        <span className="border border-accent px-3 py-1.5 text-xs font-semibold tracking-wide text-accent">
+        <span className="border border-accent px-3 py-1.5 text-xs font-semibold text-accent">
           DATOS 100 % SINTÉTICOS
         </span>
       </div>
@@ -77,9 +77,7 @@ function AnalyticsHeader() {
 function ShiftFilterBar({ shift, onSelect }: { shift: Shift; onSelect: (next: Shift) => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 md:px-8">
-      <span className="text-xs font-medium tracking-wider text-muted uppercase">
-        Filtrar por turno
-      </span>
+      <span className="text-xs font-medium text-muted">Filtrar por turno</span>
       <fieldset className="flex flex-wrap gap-1">
         <legend className="sr-only">Filtro de turno</legend>
         {SHIFTS.map((option) => (

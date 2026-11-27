@@ -4,7 +4,7 @@ function ExperienceResponsibilities({ items }: { items: string[] }) {
   if (!items.length) return null;
   return (
     <div>
-      <h4 className="mb-2 text-xs font-semibold tracking-[0.12em] text-ink uppercase print:text-black">
+      <h4 className="mb-2 text-xs font-semibold text-ink print:text-black">
         Funciones y responsabilidades
       </h4>
       <ul className="space-y-1.5">
@@ -28,7 +28,7 @@ function ExperienceAchievements({ items }: { items: string[] }) {
   if (!items.length) return null;
   return (
     <div>
-      <h4 className="mb-2 text-xs font-semibold tracking-[0.12em] text-accent uppercase print:text-slate-800">
+      <h4 className="mb-2 text-xs font-semibold text-accent print:text-slate-800">
         Resultados y contribuciones verificables
       </h4>
       <ul className="space-y-1.5">
@@ -100,9 +100,7 @@ function ExperienceItem({ item }: { item: PublicExperience }) {
         aria-hidden
         className="absolute top-1.5 -left-[5px] h-2.5 w-2.5 rounded-full bg-accent print:bg-slate-700"
       />
-      <p className="font-mono text-xs font-medium tracking-[0.15em] text-muted uppercase print:text-slate-600">
-        {item.period}
-      </p>
+      <p className="font-mono text-xs font-medium text-muted print:text-slate-600">{item.period}</p>
       <h3 className="mt-2 font-serif text-xl font-medium leading-snug text-ink print:text-black">
         {item.role}
       </h3>

@@ -206,9 +206,7 @@ function CommandDialogList({
 function CommandDialogGroup({ heading, children }: { heading: string; children: ReactNode }) {
   return (
     <li>
-      <p className="px-3 pt-3 pb-1 text-[10px] font-medium tracking-[0.18em] text-muted uppercase">
-        {heading}
-      </p>
+      <p className="px-3 pt-3 pb-1 text-[10px] font-medium text-muted">{heading}</p>
       <ul>{children}</ul>
     </li>
   );

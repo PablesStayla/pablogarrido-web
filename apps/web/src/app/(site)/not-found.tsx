@@ -26,9 +26,7 @@ export default function NotFound() {
         </Link>
       </div>
       <nav aria-label="Rutas sugeridas" className="mt-12 border-t border-line pt-6">
-        <p className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
-          Rutas sugeridas
-        </p>
+        <p className="text-xs font-medium text-muted">Rutas sugeridas</p>
         <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <li>
             <Link href="/proyectos" className="text-link">

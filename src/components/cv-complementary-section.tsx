@@ -104,7 +104,7 @@ export function CvComplementarySection() {
       className="mt-14 scroll-mt-24 border-t border-line pt-12 print:mt-10 print:border-slate-300 print:pt-8"
     >
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold tracking-[0.2em] text-accent uppercase print:text-slate-900">
+        <p className="text-xs font-semibold text-accent print:text-slate-900">
           Docencia y Liderazgo Universitario
         </p>
         <h2

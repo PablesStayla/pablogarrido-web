@@ -82,12 +82,11 @@ function ProjectHeader({ project, statusMeta }: { project: ProjectData; statusMe
   return (
     <header className="border-b border-line pb-10">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-xs font-semibold tracking-widest text-accent uppercase">
-          {project.category} · {project.year}
+        <p className="text-xs font-semibold text-accent">
+          <span className="block">{project.category}</span>
+          <span className="block">{project.year}</span>
         </p>
-        <span
-          className={`border px-2.5 py-0.5 text-[11px] uppercase tracking-wider ${statusMeta.tone}`}
-        >
+        <span className={`border px-2.5 py-0.5 text-[11px]   ${statusMeta.tone}`}>
           {statusMeta.label}
         </span>
       </div>
@@ -100,9 +99,7 @@ function ProjectHeader({ project, statusMeta }: { project: ProjectData; statusMe
       </p>
       {project.outcome ? (
         <div className="mt-6 max-w-3xl border-l-2 border-accent bg-surface px-5 py-3.5">
-          <p className="text-xs font-semibold tracking-wider text-accent uppercase">
-            Resultado verificable
-          </p>
+          <p className="text-xs font-semibold text-accent">Resultado verificable</p>
           <p className="mt-1 text-sm font-medium leading-relaxed text-ink">{project.outcome}</p>
         </div>
       ) : null}
@@ -114,10 +111,7 @@ function ProjectFeaturesSection({ features }: { features: string[] }) {
   if (features.length === 0) return null;
   return (
     <section aria-labelledby="features-titulo">
-      <h2
-        id="features-titulo"
-        className="text-xs font-semibold tracking-widest text-accent uppercase"
-      >
+      <h2 id="features-titulo" className="text-xs font-semibold text-accent">
         02 / Capacidades y funcionalidades
       </h2>
       <ul className="mt-4 space-y-3">
@@ -139,10 +133,7 @@ function ProjectDemoSection({ slug, active }: { slug: string; active: boolean })
   if (!active) return null;
   return (
     <section id="demo" aria-labelledby="demo-titulo" className="pt-4">
-      <h2
-        id="demo-titulo"
-        className="mb-4 text-xs font-semibold tracking-widest text-accent uppercase"
-      >
+      <h2 id="demo-titulo" className="mb-4 text-xs font-semibold text-accent">
         03 / Demostración técnica interactiva
       </h2>
       {slug === "mineria-datos-abiertos" ? (
@@ -170,7 +161,7 @@ function ProjectDemoAction({
         href={demoUrl}
         target="_blank"
         rel="noreferrer"
-        className="flex w-full items-center justify-center gap-2 border border-accent bg-accent py-2.5 text-xs font-semibold tracking-wider text-bg uppercase transition-colors hover:opacity-90"
+        className="flex w-full items-center justify-center gap-2 border border-accent bg-accent py-2.5 text-xs font-semibold text-bg transition-colors hover:opacity-90"
       >
         Abrir demo externa ↗
       </a>
@@ -180,7 +171,7 @@ function ProjectDemoAction({
   return (
     <a
       href="#demo"
-      className="flex w-full items-center justify-center gap-2 border border-accent bg-accent/10 py-2.5 text-xs font-semibold tracking-wider text-accent uppercase transition-colors hover:bg-accent hover:text-bg"
+      className="flex w-full items-center justify-center gap-2 border border-accent bg-accent/10 py-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-bg"
     >
       Explorar demo en esta página ↓
     </a>
@@ -199,9 +190,7 @@ function ProjectSidebar({
   return (
     <aside aria-label="Ficha técnica del producto" className="space-y-8">
       <div className="border border-line bg-surface p-6">
-        <h3 className="text-xs font-semibold tracking-widest text-accent uppercase">
-          Ficha Técnica
-        </h3>
+        <h3 className="text-xs font-semibold text-accent">Ficha Técnica</h3>
         <dl className="mt-5 space-y-4 text-xs">
           <div>
             <dt className="text-muted">Estado</dt>
@@ -235,7 +224,7 @@ function ProjectSidebar({
               href={project.repoUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center justify-center gap-2 border border-line bg-bg py-2.5 text-xs font-semibold tracking-wider text-ink uppercase transition-colors hover:border-accent hover:text-accent"
+              className="flex w-full items-center justify-center gap-2 border border-line bg-bg py-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
             >
               Ver código en GitHub ↗
             </a>
@@ -245,9 +234,7 @@ function ProjectSidebar({
       </div>
 
       <div className="border border-line p-6">
-        <h3 className="text-xs font-semibold tracking-widest text-muted uppercase">
-          Contacto y Consultoría
-        </h3>
+        <h3 className="text-xs font-semibold text-muted">Contacto y Consultoría</h3>
         <p className="mt-2 text-xs leading-relaxed text-muted">
           ¿Te interesa implementar un producto similar o evaluar un desarrollo para tu operación?
         </p>
@@ -266,10 +253,7 @@ function ProjectProblemSection({ problem }: { problem: string }) {
   if (!problem) return null;
   return (
     <section aria-labelledby="problema-titulo">
-      <h2
-        id="problema-titulo"
-        className="text-xs font-semibold tracking-widest text-accent uppercase"
-      >
+      <h2 id="problema-titulo" className="text-xs font-semibold text-accent">
         01 / Problema que resuelve
       </h2>
       <p className="mt-4 text-base leading-relaxed text-ink md:text-lg">{problem}</p>

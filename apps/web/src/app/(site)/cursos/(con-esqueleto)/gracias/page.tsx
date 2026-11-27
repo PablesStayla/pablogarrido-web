@@ -72,9 +72,7 @@ function PurchaseReceipt({ data }: { data: PurchaseData }) {
   return (
     <section className="mt-12 border border-line" aria-label="Detalle de la compra">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 text-xs">
-        <span className="font-medium tracking-[0.15em] text-muted uppercase">
-          Compra #{data.purchase.id}
-        </span>
+        <span className="font-medium text-muted">Compra #{data.purchase.id}</span>
         <span className="text-muted">{data.purchase.buyerEmail}</span>
       </div>
       <ul className="divide-y divide-line">
@@ -136,7 +134,7 @@ export default async function GraciasPage({
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-20 md:py-28">
-      <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">Compra</p>
+      <p className="text-xs font-medium text-accent">Compra</p>
       <h1 className="mt-4 font-serif text-4xl tracking-tight md:text-6xl">
         {copy.title.replace(/\.$/, "")}
         <span className="text-accent">.</span>

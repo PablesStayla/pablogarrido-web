@@ -34,7 +34,7 @@ export function CartView() {
           href="/cursos"
           className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline"
         >
-          Ver cursos y plantillas <span aria-hidden="true">→</span>
+          Ver cursos y plantillas
         </Link>
       </div>
     );
@@ -53,9 +53,7 @@ export function CartView() {
               className="flex items-start justify-between gap-4 py-5"
             >
               <div>
-                <p className="text-[10px] font-medium tracking-[0.15em] text-accent uppercase">
-                  {TYPE_LABELS[item.type]}
-                </p>
+                <p className="text-[10px] font-medium text-accent">{TYPE_LABELS[item.type]}</p>
                 <p className="mt-1 font-serif text-lg leading-snug">{item.title}</p>
                 <p className="mt-1 text-sm text-muted">{formatClp(item.priceClp)}</p>
               </div>
@@ -95,9 +93,7 @@ export function CartView() {
           </div>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-              Nombre completo
-            </span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">Nombre completo</span>
             <input
               name="buyerName"
               autoComplete="name"
@@ -108,9 +104,7 @@ export function CartView() {
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-              Correo electrónico
-            </span>
+            <span className="mb-1.5 block text-xs font-medium text-muted">Correo electrónico</span>
             <input
               name="buyerEmail"
               type="email"

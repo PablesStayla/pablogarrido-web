@@ -7,7 +7,7 @@ export function TemplateCard({ template }: { template: TemplateRow }) {
   return (
     <article className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="inline-block rounded border border-line px-2.5 py-0.5 text-[10px] font-medium tracking-[0.15em] text-muted uppercase">
+        <span className="inline-block rounded border border-line px-2.5 py-0.5 text-[10px] font-medium text-muted">
           Plantilla
         </span>
         <span className="text-xs font-medium text-muted">{formatClp(template.priceClp)}</span>
