@@ -74,12 +74,25 @@ function write(root, file, content) {
   fs.writeFileSync(target, content);
 }
 
+/**
+ * Entorno sin variables GIT_*. Un hook de git (p. ej. el pre-push de lefthook)
+ * exporta GIT_DIR con la ruta absoluta del repositorio cuando se ejecuta desde un
+ * worktree enlazado: heredado aquí, `git init`/`commit-tree`/`update-ref` de los
+ * repositorios de prueba escribían en el repositorio real (commits «fixture» en
+ * la rama y core.bare en la configuración compartida).
+ */
+function entornoSinGit() {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([nombre]) => !nombre.startsWith("GIT_")),
+  );
+}
+
 function git(root, args) {
   return execFileSync("git", args, {
     cwd: root,
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...entornoSinGit(),
       GIT_AUTHOR_NAME: "Cobertura",
       GIT_AUTHOR_EMAIL: "coverage@example.invalid",
       GIT_COMMITTER_NAME: "Cobertura",
@@ -108,6 +121,7 @@ function cli(root, args) {
   return spawnSync(process.execPath, [CLI, ...args], {
     cwd: root,
     encoding: "utf8",
+    env: entornoSinGit(),
     timeout: 30000,
   });
 }
