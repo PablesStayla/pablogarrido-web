@@ -122,3 +122,70 @@ describe("checkAgentsConfig", () => {
     expect(errores()).toEqual([]);
   });
 });
+
+describe("caracterización previa al refactor de complejidad", () => {
+  const mensajes = () => checkAgentsConfig(root).map((hallazgo) => hallazgo.mensaje);
+  const AGENTS_OK = "# Guía\n";
+  const SIN_PNPM = "package.json debe fijar packageManager con pnpm (p. ej. pnpm@11.7.0).";
+
+  it("package.json ausente o inválido informa que no se pudo leer y exige pnpm", () => {
+    escribir("AGENTS.md", AGENTS_OK);
+    expect(errores()).toEqual(expect.arrayContaining(["No se pudo leer package.json.", SIN_PNPM]));
+    escribir("package.json", "{no es json");
+    expect(errores()).toEqual(expect.arrayContaining(["No se pudo leer package.json.", SIN_PNPM]));
+  });
+
+  it("otro gestor, pnpm sin versión o sin campo no cuentan como pnpm", () => {
+    escribir("AGENTS.md", AGENTS_OK);
+    for (const packageManager of ["yarn@4.0.0", "pnpm", "npm@10"]) {
+      escribir("package.json", JSON.stringify({ packageManager }));
+      expect(errores(), packageManager).toContain(SIN_PNPM);
+    }
+    escribir("package.json", JSON.stringify({ name: "x" }));
+    expect(errores()).toContain(SIN_PNPM);
+  });
+
+  it("informa el gestor fijado cuando es pnpm", () => {
+    escribir("AGENTS.md", AGENTS_OK);
+    escribir("package.json", PKG_VALIDO);
+    expect(mensajes()).toContain("packageManager = pnpm@11.7.0.");
+    expect(errores()).not.toContain(SIN_PNPM);
+  });
+
+  it("detecta cada contradicción por separado", () => {
+    escribir("package.json", PKG_VALIDO);
+    const contradice = (texto) =>
+      `AGENTS.md contradice packageManager (pnpm): usa pnpm/pnpm exec en lugar de ${texto}.`;
+    escribir("AGENTS.md", "# Guía\n\nnpm run dev\n");
+    expect(errores()).toContain(contradice("`npm run`"));
+    escribir("AGENTS.md", "# Guía\n\nnpx tsx script.ts\n");
+    expect(errores()).toContain(contradice("`npx`"));
+    escribir("AGENTS.md", "# Guía\n\nnunca pnpm en este repo\n");
+    expect(errores()).toContain(contradice('la frase "nunca pnpm"'));
+  });
+
+  it("lista todas las contradicciones juntas y en orden fijo", () => {
+    escribir("package.json", PKG_VALIDO);
+    escribir("AGENTS.md", "# Guía\n\nnunca pnpm\nnpx x\nnpm run y\n");
+    expect(errores()).toContain(
+      'AGENTS.md contradice packageManager (pnpm): usa pnpm/pnpm exec en lugar de `npm run`, `npx`, la frase "nunca pnpm".',
+    );
+  });
+
+  it("con pnpm y un AGENTS.md coherente lo informa", () => {
+    escribir("AGENTS.md", "# Guía\n\nUsa pnpm exec.\n");
+    escribir("package.json", PKG_VALIDO);
+    expect(mensajes()).toContain("AGENTS.md es coherente con el gestor pnpm.");
+  });
+
+  it("sin AGENTS.md o sin pnpm no se evalúan contradicciones", () => {
+    escribir("package.json", PKG_VALIDO);
+    const sinAgents = mensajes().join("\n");
+    expect(sinAgents).not.toMatch(/contradice|coherente/);
+
+    escribir("AGENTS.md", "# Guía\n\nnpm run dev\n");
+    escribir("package.json", JSON.stringify({ packageManager: "yarn@4.0.0" }));
+    const sinPnpm = mensajes().join("\n");
+    expect(sinPnpm).not.toMatch(/contradice|coherente/);
+  });
+});

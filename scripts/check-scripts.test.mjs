@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
-import { main, verificar } from "./check-scripts.mjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { main, recolectarModulos, verificar } from "./check-scripts.mjs";
 
 const RUTA_CLI = fileURLToPath(new URL("./check-scripts.mjs", import.meta.url));
 const temporales = [];
@@ -99,4 +99,96 @@ describe("CLI", () => {
     const inexistente = path.join(os.tmpdir(), "pegm-check-no-existe-jamas");
     expect(main([inexistente])).toBe(2);
   });
+});
+
+describe("caracterización previa al refactor de complejidad", () => {
+  it("recolectarModulos: solo .mjs, recursivo en scripts/ y evals/, raíz plana y ordenado", () => {
+    const raiz = crearRaiz();
+    for (const relativo of [
+      "scripts/b.mjs",
+      "scripts/a.mjs",
+      "scripts/sub/hondo/c.mjs",
+      "scripts/x.ts",
+      "scripts/notas.md",
+      "evals/t/check.mjs",
+      "raiz.mjs",
+      "otra/ignorada.mjs",
+      "README.md",
+    ]) {
+      escribir(raiz, relativo, "");
+    }
+    expect(recolectarModulos(raiz)).toEqual([
+      "evals/t/check.mjs",
+      "raiz.mjs",
+      "scripts/a.mjs",
+      "scripts/b.mjs",
+      "scripts/sub/hondo/c.mjs",
+    ]);
+  });
+
+  it("recolectarModulos: sin scripts/ ni evals/ no falla; una carpeta .mjs no es un módulo", () => {
+    const raiz = crearRaiz();
+    escribir(raiz, "raiz.mjs", "");
+    expect(recolectarModulos(raiz)).toEqual(["raiz.mjs"]);
+    escribir(raiz, "scripts/carpeta.mjs/dentro.mjs", "");
+    expect(recolectarModulos(raiz)).toEqual(["raiz.mjs", "scripts/carpeta.mjs/dentro.mjs"]);
+  });
+
+  it("el detalle de sintaxis es la primera línea con «Error»", () => {
+    const raiz = crearRaiz();
+    escribir(raiz, "scripts/malo.mjs", "export type X = number;\n");
+    const { problemas } = verificar({ raiz, importables: [] });
+    expect(problemas).toHaveLength(1);
+    expect(problemas[0].detalle).toMatch(/SyntaxError/);
+  });
+
+  it("un importable que lanza al cargarse informa el error", () => {
+    const raiz = crearRaiz();
+    escribir(raiz, "scripts/explota.mjs", "throw new Error('explota al importar');\n");
+    const { problemas } = verificar({ raiz, importables: ["scripts/explota.mjs"] });
+    expect(problemas).toHaveLength(1);
+    expect(problemas[0]).toMatchObject({ archivo: "scripts/explota.mjs", tipo: "importacion" });
+    expect(problemas[0].detalle).toContain("explota al importar");
+  });
+
+  it("verificar suma problemas de sintaxis e importación y cuenta los módulos", () => {
+    const raiz = crearRaiz();
+    escribir(raiz, "scripts/malo.mjs", "export type X = number;\n");
+    const resultado = verificar({ raiz, importables: ["scripts/fantasma.mjs"] });
+    expect(resultado.revisados).toBe(1);
+    expect(resultado.problemas.map((p) => `${p.archivo}:${p.tipo}`)).toEqual([
+      "scripts/malo.mjs:sintaxis",
+      "scripts/fantasma.mjs:importacion",
+    ]);
+  });
+
+  it("main con problemas devuelve 1 e imprime cada problema y el total", () => {
+    const raiz = crearRaiz();
+    escribir(raiz, "scripts/malo.mjs", "export type X = number;\n");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect(main([raiz])).toBe(1);
+      const lineas = error.mock.calls.map(([linea]) => String(linea));
+      expect(lineas[0]).toMatch(/^\[scripts\] scripts\/malo\.mjs: sintaxis: /);
+      expect(lineas.at(-1)).toMatch(/^\[scripts\] \d+ problema\(s\) en 1 módulos$/);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("main sin argumentos usa el directorio actual y da verde sobre este repositorio", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect(main([])).toBe(0);
+      expect(String(log.mock.calls.at(-1)?.[0])).toMatch(
+        /^\[scripts\] OK: \d+ módulos con sintaxis válida · 3 importables sin errores$/,
+      );
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 120000);
 });
