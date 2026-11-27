@@ -335,7 +335,7 @@ El suelo de cobertura, el 80 % diferencial y los umbrales de duplicación y
 complejidad ciclomática son puertas duras, no metas: solo pueden subir (levantarlos
 en un PR es bienvenido; bajarlos requiere justificar por qué). Única excepción
 explícita: `scripts/complexity-baseline.json` registra la deuda ciclomática heredada
-(38 funciones al 2026-11-26). Esa lista solo puede achicarse: el candado falla ante
+(32 funciones al 2026-11-26). Esa lista solo puede achicarse: el candado falla ante
 cualquier función nueva por encima de 5 o ante una heredada que empeora, y
 `check:complexity:baseline` se usa solo para retirar deuda ya pagada. No hay
 exclusiones para ocultar violaciones nuevas. La auditoría de accesibilidad a11y cubre lo
