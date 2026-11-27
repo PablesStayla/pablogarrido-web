@@ -60,12 +60,10 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       />
       <div className="mb-10 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">
-            Ficha de venta
-          </p>
+          <p className="text-xs font-medium text-accent">Ficha de venta</p>
           <h1 className="mt-2 font-serif text-4xl tracking-tight md:text-5xl">{course.title}</h1>
         </div>
-        <span className="inline-flex items-center justify-center rounded border border-accent/50 px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-accent uppercase">
+        <span className="inline-flex items-center justify-center rounded border border-accent/50 px-2.5 py-0.5 text-[10px] font-medium text-accent">
           Publicado
         </span>
       </div>

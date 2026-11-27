@@ -14,7 +14,7 @@ export default async function PrivacidadPage() {
   const settings = await getSettings();
   return (
     <article className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-xs font-semibold uppercase tracking-widest text-accent">Privacidad</p>
+      <p className="text-xs font-semibold text-accent">Privacidad</p>
       <h1 className="mt-3 font-serif text-4xl">Privacidad.</h1>
       <p className="mt-4 text-sm leading-relaxed text-muted">
         Este sitio mide audiencia de forma anónima y sin cookies. No hay banner de consentimiento

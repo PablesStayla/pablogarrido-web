@@ -31,7 +31,6 @@ export type FeaturedProject = {
 };
 
 export type AboutSection = {
-  eyebrow: string;
   /** Ancla de la sección (`#sobre-mi` en ES, `#about` en EN). */
   anchor: string;
   /** Si está definido, se pinta el enlace de cierre de la sección. */
@@ -67,14 +66,12 @@ export type Dictionary = {
     portraitAlt: string;
   };
   specialties: {
-    eyebrow: string;
     heading: Headline;
     intro: string;
     items: Array<{ title: string; description: string }>;
   };
   about: AboutSection;
   projects: {
-    eyebrow: string;
     /** Ancla de la sección (`#proyectos` en ES, `#projects` en EN). */
     anchor: string;
     heading: Headline;
@@ -94,7 +91,6 @@ export type Dictionary = {
     cta: string;
   };
   lab: {
-    eyebrow: string;
     /** Lleva el punto carmesí final (`<span className="brand-dot">.`). */
     heading: string;
     intro: string;
@@ -105,7 +101,6 @@ export type Dictionary = {
     footnote: string;
   };
   contact: {
-    eyebrow: string;
     /** Ancla de la sección (`#contacto` en ambos idiomas). */
     id: string;
     heading: Headline;
@@ -154,7 +149,6 @@ export const es: Dictionary = {
     portraitAlt: "Pablo Garrido, Ingeniero Civil Metalúrgico",
   },
   specialties: {
-    eyebrow: "01 / Especialidades técnicas",
     heading: { lines: ["Especialidades técnicas"], accent: "" },
     intro:
       "Integración de fundamentos metalúrgicos, modelamiento computacional y desarrollo de software técnico de alto nivel.",
@@ -192,7 +186,6 @@ export const es: Dictionary = {
     ],
   },
   about: {
-    eyebrow: "03 / Mi historia",
     anchor: "sobre-mi",
     cta: "Leer mi historia",
     heading: { lines: ["Mi historia"], accent: "" },
@@ -203,7 +196,6 @@ export const es: Dictionary = {
     ],
   },
   projects: {
-    eyebrow: "02 / Trabajo seleccionado",
     anchor: "proyectos",
     heading: { lines: ["Trabajo seleccionado"], accent: "" },
     ctaAll: "Ver todos los proyectos",
@@ -226,7 +218,6 @@ export const es: Dictionary = {
     cta: "Ver CV completo",
   },
   lab: {
-    eyebrow: "05 / Ingeniería que puedes explorar",
     heading: "Laboratorio digital",
     intro:
       "Una forma de compartir conocimiento: modelos didácticos interactivos para explorar fundamentos metalúrgicos.",
@@ -258,7 +249,6 @@ export const es: Dictionary = {
       "Modelos simplificados para exploración y aprendizaje; requieren validación específica antes de cualquier uso operacional.",
   },
   contact: {
-    eyebrow: "04 / Lo que viene",
     id: "contacto",
     heading: { lines: ["Lo que viene"], accent: "" },
     intro:

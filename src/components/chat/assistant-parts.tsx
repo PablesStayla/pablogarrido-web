@@ -200,7 +200,7 @@ function AssistantReplySources({ message }: { message: AssistantMsg }) {
       aria-label={state.copy.sources}
       className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2"
     >
-      <span className="text-[11px] tracking-wide text-muted uppercase">{state.copy.sources}:</span>
+      <span className="text-[11px] text-muted">{state.copy.sources}:</span>
       {safeSources.map((source) => (
         <SourceChip key={source} source={source} english={state.english} />
       ))}
@@ -362,10 +362,10 @@ function AssistantQuickActions() {
     "inline-flex min-h-9 items-center gap-1.5 border border-accent px-2.5 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-accent hover:text-bg";
   return (
     <div className="mt-1 flex flex-col gap-1.5">
-      <p className="text-[11px] tracking-wide text-muted uppercase">{state.copy.quickActions}</p>
+      <p className="text-[11px] text-muted">{state.copy.quickActions}</p>
       <div className="flex flex-wrap gap-2">
         <a href="/cv-pablo-garrido.pdf" download className={actionClass}>
-          {state.copy.quickCv} <span aria-hidden="true">↓</span>
+          {state.copy.quickCv}
         </a>
         <button
           type="button"
@@ -379,7 +379,7 @@ function AssistantQuickActions() {
           onClick={actions.closePanel}
           className={actionClass}
         >
-          {state.copy.quickContact} <span aria-hidden="true">→</span>
+          {state.copy.quickContact}
         </Link>
       </div>
     </div>
@@ -399,7 +399,7 @@ function AssistantFollowUps() {
   if (items.length === 0) return null;
   return (
     <div className="mt-1 flex flex-col gap-1.5 pl-7">
-      <p className="text-[11px] tracking-wide text-muted uppercase">{state.copy.followUps}</p>
+      <p className="text-[11px] text-muted">{state.copy.followUps}</p>
       <div className="flex flex-wrap gap-1.5">
         {items.map((question) => (
           <button

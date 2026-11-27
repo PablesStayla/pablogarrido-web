@@ -26,7 +26,6 @@ function resolveAboutCopy(settings: Awaited<ReturnType<typeof getSettings>>) {
   const customParagraphs =
     settings.aboutParagraphs.length > 0 ? settings.aboutParagraphs : es.about.paragraphs;
   return {
-    eyebrow: es.about.eyebrow,
     anchor: es.about.anchor,
     cta: es.about.cta,
     heading: isSeedAbout ? es.about.heading : settings.aboutHeading || es.about.heading,

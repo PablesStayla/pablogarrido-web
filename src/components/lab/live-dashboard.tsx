@@ -125,7 +125,7 @@ export function LiveDashboard() {
 
           return (
             <div key={metric.key} className="bg-bg p-5">
-              <p className="text-xs tracking-wider text-muted uppercase">{metric.label}</p>
+              <p className="text-xs text-muted">{metric.label}</p>
               <p className="mt-2 font-serif text-3xl">
                 {current.toLocaleString("es-CL", {
                   minimumFractionDigits: metric.decimals,

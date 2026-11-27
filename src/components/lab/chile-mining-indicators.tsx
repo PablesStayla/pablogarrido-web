@@ -162,9 +162,7 @@ function BacktestSection({ observations }: { observations: MiningObservation[] }
 
   return (
     <section className="bg-surface p-6 md:p-8">
-      <p className="text-xs font-medium tracking-wider text-accent uppercase">
-        Estadística reproducible
-      </p>
+      <p className="text-xs font-medium text-accent">Estadística reproducible</p>
       <h3 className="mt-2 font-serif text-2xl">Modelo base de tres años</h3>
       {backtest ? (
         <>
@@ -215,7 +213,7 @@ function RecentObservationsTable({
   const recent = [...observations].reverse().slice(0, 8);
   return (
     <section className="bg-bg p-6 md:p-8">
-      <p className="text-xs font-medium tracking-wider text-accent uppercase">Trazabilidad</p>
+      <p className="text-xs font-medium text-accent">Trazabilidad</p>
       <h3 className="mt-2 font-serif text-2xl">Últimas observaciones</h3>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full text-sm">

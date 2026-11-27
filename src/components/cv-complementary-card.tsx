@@ -82,7 +82,13 @@ function ActivityMetaLine({ item }: { item: ComplementaryActivity }) {
     item.scopeMetric,
   ];
   return (
-    <p className="font-mono text-xs text-muted print:text-slate-600">{metaParts.join(" · ")}</p>
+    <p className="font-mono text-xs text-muted print:text-slate-600">
+      {metaParts.map((part) => (
+        <span key={part} className="block">
+          {part}
+        </span>
+      ))}
+    </p>
   );
 }
 

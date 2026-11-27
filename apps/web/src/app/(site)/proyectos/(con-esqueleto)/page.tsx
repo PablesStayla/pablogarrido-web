@@ -43,9 +43,7 @@ export default async function ProjectsPage() {
     <div className="mx-auto max-w-5xl px-6 py-16 md:py-24">
       <JsonLd data={jsonLd} nonce={nonce} />
       <header className="border-b border-line pb-10">
-        <p className="text-xs font-semibold tracking-widest text-accent uppercase">
-          Catálogo Técnico & Productos
-        </p>
+        <p className="text-xs font-semibold text-accent">Catálogo Técnico & Productos</p>
         <h1 className="mt-4 font-serif text-3xl font-semibold tracking-tight text-ink md:text-5xl">
           Proyectos / MVPs<span className="text-accent">.</span>
         </h1>

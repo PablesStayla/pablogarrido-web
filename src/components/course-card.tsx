@@ -21,7 +21,7 @@ export function CourseCard({ course }: CourseCardProps) {
       className="group flex h-full flex-col border border-line p-6 transition-colors hover:border-accent md:p-8"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="inline-block border border-line rounded px-2.5 py-0.5 text-[10px] font-medium tracking-[0.15em] text-muted uppercase">
+        <span className="inline-block border border-line rounded px-2.5 py-0.5 text-[10px] font-medium text-muted">
           {course.slug}
         </span>
         <span className="text-xs font-medium text-muted">{price}</span>
@@ -36,7 +36,7 @@ export function CourseCard({ course }: CourseCardProps) {
           href={`/cursos/${course.slug}`}
           className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
         >
-          Ver ficha &rarr;
+          Ver ficha
         </Link>
         <AddToCartCompactButton
           item={{

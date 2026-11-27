@@ -46,7 +46,7 @@ export default async function CursosPage() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-20 md:py-28">
       <JsonLd data={jsonLd} nonce={nonce} />
-      <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">Catálogo</p>
+      <p className="text-xs font-medium text-accent">Catálogo</p>
       <h1 className="mt-4 font-serif text-4xl tracking-tight md:text-6xl">
         Cursos<span className="text-accent">.</span>
       </h1>
@@ -67,9 +67,7 @@ export default async function CursosPage() {
 
       {templates.length > 0 ? (
         <section className="mt-20" aria-labelledby="plantillas-titulo">
-          <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">
-            Descargables
-          </p>
+          <p className="text-xs font-medium text-accent">Descargables</p>
           <h2
             id="plantillas-titulo"
             className="mt-4 font-serif text-3xl tracking-tight md:text-4xl"

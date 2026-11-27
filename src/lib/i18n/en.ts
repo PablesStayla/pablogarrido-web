@@ -31,7 +31,6 @@ export const en: Dictionary = {
     portraitAlt: "Pablo Garrido, Metallurgical Engineer",
   },
   specialties: {
-    eyebrow: "01 / Technical Specialties",
     heading: { lines: ["Technical specialties"], accent: "" },
     intro:
       "Bridging metallurgical fundamentals, computational fluid dynamics and high-standard software engineering.",
@@ -69,7 +68,6 @@ export const en: Dictionary = {
     ],
   },
   about: {
-    eyebrow: "03 / The approach",
     anchor: "about",
     heading: { lines: ["The approach"], accent: "" },
     paragraphs: [
@@ -80,7 +78,6 @@ export const en: Dictionary = {
     ],
   },
   projects: {
-    eyebrow: "02 / Selected work",
     anchor: "projects",
     heading: { lines: ["Selected work"], accent: "" },
     ctaAll: "See all projects",
@@ -138,7 +135,6 @@ export const en: Dictionary = {
     cta: "View full CV",
   },
   lab: {
-    eyebrow: "05 / Explore the fundamentals",
     heading: "Digital laboratory",
     intro:
       "Interactive educational models for flotation kinetics, two-product mass balances and the copper Eh-pH diagram.",
@@ -149,7 +145,6 @@ export const en: Dictionary = {
       "Simplified educational models; application to operations requires specific validation.",
   },
   contact: {
-    eyebrow: "04 / What comes next",
     id: "contacto",
     heading: { lines: ["What comes next"], accent: "" },
     intro:
