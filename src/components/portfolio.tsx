@@ -17,9 +17,18 @@ function HeadlineBlock({ headline }: { headline: Headline }) {
           <br />
         </Fragment>
       ))}
-      <em>{headline.accent}</em>
+      {headline.accent ? <em>{headline.accent}</em> : null}
     </>
   );
+}
+
+/** Separa «título · detalle» en dos líneas, sin punto medio visible. */
+function MetaParts({ text }: { text: string }) {
+  return text.split(" · ").map((part) => (
+    <span key={part} className="block">
+      {part}
+    </span>
+  ));
 }
 
 function HeroSection({
@@ -45,26 +54,30 @@ function HeroSection({
             <br />
             Garrido<span className="brand-dot">.</span>
           </h1>
-          <p className="hero-role-banner">{role}</p>
+          <p className="hero-role-banner">
+            <MetaParts text={role} />
+          </p>
           <p className="hero-manifesto">
             <HeadlineBlock headline={hero.manifesto} />
           </p>
           <p className="hero-description">{hero.description}</p>
           <ul className="hero-credentials" aria-label={hero.credentialsLabel}>
             {hero.credentials.map((credential) => (
-              <li key={credential}>{credential}</li>
+              <li key={credential}>
+                <MetaParts text={credential} />
+              </li>
             ))}
           </ul>
           <div className="hero-actions">
             <Link className="portfolio-button primary" href={`#${contactId}`}>
-              {hero.contactCta} <span aria-hidden="true">→</span>
+              {hero.contactCta}
             </Link>
             <a className="portfolio-button outline" href="/cv-pablo-garrido.pdf" download>
-              {hero.downloadCta} <span aria-hidden="true">↓</span>
+              {hero.downloadCta}
             </a>
           </div>
           <Link className="text-link hero-projects-link" href="/proyectos">
-            {projectsCta} <span aria-hidden="true">↗</span>
+            {projectsCta}
           </Link>
           <p className="hero-location">{hero.location}</p>
         </div>
@@ -101,7 +114,6 @@ function SpecialtiesBlock({
     <section id="especialidades" className="border-t border-line py-20">
       <div className="portfolio-container">
         <Reveal>
-          <p className="eyebrow">{specialties.eyebrow}</p>
           <div className="mt-4 mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <h2 className="font-serif text-3xl font-normal tracking-tight text-ink md:text-4xl">
               <HeadlineBlock headline={specialties.heading} />
@@ -148,7 +160,9 @@ function ProjectCard({
             <span className="art-footnote">{artLabels[variant]}</span>
           </div>
           <div className="project-details">
-            <p className="eyebrow">{project.meta}</p>
+            <p className="eyebrow">
+              <MetaParts text={project.meta} />
+            </p>
             <h3>
               <Link className="project-link" href={project.href}>
                 {project.title}
@@ -162,7 +176,7 @@ function ProjectCard({
               ))}
             </ul>
             <span className="project-open" aria-hidden="true">
-              {openLabel} ↗
+              {openLabel}
             </span>
           </div>
         </div>
@@ -184,13 +198,12 @@ function SelectedProjectsSection({
         <Reveal>
           <div className="section-topline">
             <div>
-              <p className="eyebrow">{projectsDict.eyebrow}</p>
               <h2>
                 <HeadlineBlock headline={projectsDict.heading} />
               </h2>
             </div>
             <Link className="text-link" href="/proyectos">
-              {projectsDict.ctaAll} ↗
+              {projectsDict.ctaAll}
             </Link>
           </div>
         </Reveal>
@@ -220,7 +233,6 @@ function AboutSectionBlock({ about }: { about: AboutSection }) {
     <section id={about.anchor} className="portfolio-about">
       <div className="portfolio-container">
         <Reveal>
-          <p className="eyebrow">{about.eyebrow}</p>
           <div className="about-grid">
             {typeof about.heading === "string" ? (
               <h2>{about.heading}</h2>
@@ -236,7 +248,7 @@ function AboutSectionBlock({ about }: { about: AboutSection }) {
               ))}
               {about.cta ? (
                 <Link className="text-link" href="/cv">
-                  {about.cta} <span aria-hidden="true">↗</span>
+                  {about.cta}
                 </Link>
               ) : null}
             </div>
@@ -259,9 +271,9 @@ function TrajectorySection({
     <section id="trayectoria" aria-label={career.eyebrow} className="border-t border-line">
       <div className="portfolio-container trajectory">
         <div className="trajectory-head">
-          <p className="eyebrow">{career.eyebrow}</p>
+          <h2>{career.eyebrow}</h2>
           <Link className="text-link" href="/cv">
-            {career.cta} <span aria-hidden="true">↗</span>
+            {career.cta}
           </Link>
         </div>
         <div className="trajectory-grid">
@@ -269,7 +281,9 @@ function TrajectorySection({
             <div key={job.id} className="trajectory-item">
               <p className="trajectory-period">{job.period}</p>
               <p className="trajectory-role">{job.role}</p>
-              <p className="trajectory-company">{job.company}</p>
+              <p className="trajectory-company">
+                <MetaParts text={job.company} />
+              </p>
             </div>
           ))}
         </div>
@@ -289,22 +303,21 @@ function ContactSection({
     <section id={contact.id} className="portfolio-contact">
       <div className="portfolio-container contact-grid">
         <div>
-          <p className="eyebrow">{contact.eyebrow}</p>
           <h2>
             <HeadlineBlock headline={contact.heading} />
           </h2>
           <p>{contact.intro}</p>
           <a className="contact-email" href={`mailto:${settings.email}`}>
-            {settings.email} <span aria-hidden="true">↗</span>
+            {settings.email}
           </a>
           <div className="contact-links">
             <Link href="/cv">{contact.cvLabel}</Link>
             <a href={settings.github} target="_blank" rel="noreferrer">
-              GitHub ↗
+              GitHub
             </a>
             {settings.linkedin ? (
               <a href={settings.linkedin} target="_blank" rel="noreferrer">
-                LinkedIn ↗
+                LinkedIn
               </a>
             ) : null}
           </div>
@@ -322,7 +335,7 @@ function ContactSection({
                   contact.ctaSubject ?? "",
                 )}`}
               >
-                {contact.ctaLabel} ↗
+                {contact.ctaLabel}
               </a>
             </>
           )}
