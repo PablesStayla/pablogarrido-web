@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
  * check-monorepo.mjs calcula su raíz desde su propia ubicación y se ejecuta al
@@ -133,5 +133,19 @@ describe("check-monorepo (CLI sobre un repo de prueba)", () => {
     const { codigo, error } = ejecutar(raiz);
     expect(codigo).not.toBe(0);
     expect(error).toContain("[split] acción pública incluye funciones privadas");
+  });
+});
+
+describe("check-monorepo (importado en proceso)", () => {
+  it("verifica el repositorio real y lo informa", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await import("./check-monorepo.mjs");
+      expect(log).toHaveBeenCalledWith(
+        "[split] web y admin aislados; activos públicos web sincronizados.",
+      );
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
