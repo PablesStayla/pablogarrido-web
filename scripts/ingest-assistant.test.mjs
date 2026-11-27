@@ -1,13 +1,17 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * ingest-assistant.ts se ejecuta al importarlo y termina con process.exit, así
  * que se prueba como CLI (tsx). Ningún caso toca datos: fallan antes de escribir
  * (variables ausentes, host inexistente, tabla ausente, proveedor inalcanzable).
  */
+// Arrancar tsx tarda varios segundos, más aún si otro proceso carga la máquina (p. ej. el
+// type-check del hook pre-push): el límite por defecto de 5 s daba falsos fallos.
+vi.setConfig({ testTimeout: 60_000 });
+
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(RAIZ, "scripts", "ingest-assistant.ts");
 const TEST_DB = process.env.TEST_DATABASE_URL;
