@@ -4,11 +4,27 @@ export const PUBLIC_PATHS = [
   "/en",
   "/cv",
   "/proyectos",
+  "/cursos",
+  "/carrito",
+  "/privacidad",
   "/laboratorio",
   "/casos/analitica-industrial",
   "/casos/cartografia-minera",
   "/indicadores-mineros",
 ];
+
+const PUBLIC_DETAIL_PATH = /^\/(?:proyectos|cursos)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Valida que una ruta sea pública y segura para analítica:
+ * - rutas fijas de `PUBLIC_PATHS`, o
+ * - fichas públicas `/proyectos/<slug>` y `/cursos/<slug>` (sin `/cursos/gracias`).
+ */
+export function isTrackablePublicPath(path: string): boolean {
+  if (path.length > 120) return false;
+  if (PUBLIC_PATHS.includes(path)) return true;
+  return path !== "/cursos/gracias" && PUBLIC_DETAIL_PATH.test(path);
+}
 export const EVENT_NAMES = [
   "pageview",
   "cv_download",

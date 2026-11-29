@@ -79,25 +79,25 @@ export function editorialChunks(): CorpusChunk[] {
   }
   add(
     "fundamentos",
-    "/laboratorio",
+    "/proyectos/simulacion-metalurgica-flotacion-pourbaix",
     "Flotación por espumas",
     "Flotación por espumas: separación por hidrofobicidad superficial diferencial. Los colectores vuelven hidrofóbica la superficie útil; los espumantes estabilizan la espuma; pH y modificadores regulan selectividad. Cinética clásica de primer orden: R = R∞(1 − e^(−k·t)). Un k alto indica partículas liberadas e hidrofóbicas; un k bajo sugiere problemas de liberación, granulometría o reactivos.",
   );
   add(
     "fundamentos",
-    "/laboratorio",
+    "/proyectos/simulacion-metalurgica-flotacion-pourbaix",
     "Balance de masa de dos productos",
     "Flotación / concentración, dos productos (concentrado y relave): f = c·R + t·(1 − R) con f alimentación, c concentrado, t relave, R recuperación en masa. Condición de validez: c > f > t. Recuperación de componente: R = c(c − t) / (f(c_c − t_t)) con c, c_c, t, t_t fracciones de mineral útil en cada corriente.",
   );
   add(
     "fundamentos",
-    "/laboratorio",
+    "/proyectos/simulacion-metalurgica-flotacion-pourbaix",
     "Diagrama Eh-pH del cobre",
     "El diagrama Eh-pH muestra las zonas de estabilidad: Cu²⁺ predomina en medios ácidos, Cu₂O (óxido cuproso) aparece en torno a pH 4–7 y CuO (óxido cúprico) a pH más alto. En lixiviación con ácido sulfúrico se estabilizan especies cargadas; la remolienda de minerales oxidados busca liberar y exponer esas fases para su disolución con oxidantes.",
   );
   add(
     "fundamentos",
-    "/laboratorio",
+    "/proyectos/minihidrociclones-en-serie",
     "Hidrociclones y separación",
     "El hidrociclón separa partículas por densidad y tamaño: la fracción gruesa/densa sale por apex (underflow) y la fina/liviana por vórtex finder (overflow). Variables clave: diámetro de ciclón, presión de operación, vortex finder y apex; mayor presión → corte más fino y mayor capacidad. Modelados en serie para escalamiento de segunda etapa asimétrica.",
   );

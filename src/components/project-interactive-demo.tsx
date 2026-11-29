@@ -187,6 +187,7 @@ function MetallurgySuiteDemo() {
         id={`sim-panel-${activeTab}`}
         role="tabpanel"
         aria-labelledby={`sim-tab-${activeTab}`}
+        data-lab-tool={activeTab}
         className="mt-4"
       >
         <ActiveSimulator tab={activeTab} />

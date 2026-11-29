@@ -140,7 +140,7 @@ export const en: Dictionary = {
       "Interactive educational models for flotation kinetics, two-product mass balances and the copper Eh-pH diagram.",
     mode: "cta",
     ctaLabel: "Explore the laboratory (Spanish)",
-    ctaHref: "/laboratorio",
+    ctaHref: "/proyectos/simulacion-metalurgica-flotacion-pourbaix",
     footnote:
       "Simplified educational models; application to operations requires specific validation.",
   },

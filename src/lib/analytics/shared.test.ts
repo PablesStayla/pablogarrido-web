@@ -1,12 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { channelOf, cleanCampaign, isLocalHostname, PUBLIC_PATHS, safeLabel } from "./shared";
+import {
+  channelOf,
+  cleanCampaign,
+  isLocalHostname,
+  isTrackablePublicPath,
+  PUBLIC_PATHS,
+  safeLabel,
+} from "./shared";
 
 describe("Analítica: allowlist estricta de rutas públicas", () => {
-  it("incluye los casos demostrativos y páginas profesionales", () => {
+  it("incluye los casos demostrativos, cursos y páginas profesionales", () => {
     expect(PUBLIC_PATHS).toContain("/casos/analitica-industrial");
     expect(PUBLIC_PATHS).toContain("/indicadores-mineros");
     expect(PUBLIC_PATHS).toContain("/cv");
+    expect(PUBLIC_PATHS).toContain("/cursos");
+    expect(PUBLIC_PATHS).toContain("/carrito");
+    expect(PUBLIC_PATHS).toContain("/privacidad");
     expect(PUBLIC_PATHS).toContain("/laboratorio");
+  });
+
+  it("permite fichas públicas por slug y rechaza rutas privadas o de retorno de compra", () => {
+    expect(isTrackablePublicPath("/")).toBe(true);
+    expect(isTrackablePublicPath("/cursos")).toBe(true);
+    expect(isTrackablePublicPath("/proyectos/simulacion-metalurgica-flotacion-pourbaix")).toBe(
+      true,
+    );
+    expect(isTrackablePublicPath("/cursos/cfd-openfoam-mineria")).toBe(true);
+    expect(isTrackablePublicPath("/cursos/gracias")).toBe(false);
+    expect(isTrackablePublicPath("/admin/ventas")).toBe(false);
+    expect(isTrackablePublicPath("/api/analytics")).toBe(false);
+    expect(isTrackablePublicPath("/proyectos/slug/con/subruta")).toBe(false);
+    expect(isTrackablePublicPath("/proyectos/correo@ejemplo.cl")).toBe(false);
+    expect(isTrackablePublicPath(`/proyectos/${"a".repeat(120)}`)).toBe(false);
   });
 
   it("no incluye rutas privadas ni duplicados", () => {

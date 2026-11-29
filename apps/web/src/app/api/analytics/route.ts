@@ -14,7 +14,7 @@ import {
   cleanCampaign,
   EVENT_NAMES,
   isLocalHostname,
-  PUBLIC_PATHS,
+  isTrackablePublicPath,
   safeLabel,
 } from "@/lib/analytics/shared";
 import { dailyVisitorId } from "@/lib/analytics/visitor";
@@ -27,7 +27,7 @@ const eventSchema = z
     id: z.uuid(),
     pageId: z.uuid(),
     name: z.enum(EVENT_NAMES),
-    path: z.string().refine((path) => PUBLIC_PATHS.includes(path)),
+    path: z.string().max(120).refine(isTrackablePublicPath),
     label: z.string().max(80).default("").refine(safeLabel),
     value: z.number().finite().min(0).max(60000).default(0),
     activeSeconds: z.number().int().min(0).max(3600).default(0),
