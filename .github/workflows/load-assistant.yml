@@ -1,4 +1,4 @@
-name: Carga del asistente (nocturna)
+name: Carga del asistente (semanal)
 
 # Carga sintética sobre el asistente en modo recuperación local (sin claves
 # externas) contra una app real con postgres efímero en el runner. Detecta
@@ -8,7 +8,7 @@ name: Carga del asistente (nocturna)
 
 on:
   schedule:
-    - cron: "17 6 * * *" # ~03:17 en Chile continental
+    - cron: "17 6 * * 0" # Domingos ~03:17 en Chile continental (ahorra cuota Actions)
   workflow_dispatch:
 
 permissions:
@@ -56,8 +56,8 @@ jobs:
       - name: Aplicar esquema base (drizzle/0000) a pegm_e2e
         run: node scripts/apply-base-schema.mjs
 
-      - name: Build
-        run: pnpm run build
+      - name: Build (solo web)
+        run: pnpm --filter @pegm/web build
 
       - name: Arrancar web en segundo plano
         run: |

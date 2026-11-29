@@ -1,13 +1,13 @@
 name: Uptime producción
 
-# Sondeo del sitio público cada 15 minutos. Si el job falla, GitHub notifica
-# por correo al autor del último commit. Para monitoreo con SLA y SMS/pager
-# usar además Better Stack/UptimeRobot sobre https://pablogarrido.vercel.app/api/health
-# (ver docs → DEPLOY.md → Monitoreo). Los workflows programados corren en la
-# rama por defecto (main); este archivo cobra vigencia al mergearse.
+# Sondeo de respaldo cada 6 horas (~120 min/mes; antes cada 15 min quemaba
+# >2.880 min/mes y agotaba la cuota Free de GitHub Actions en repo privado).
+# Para monitoreo cada 3–5 min con alertas/SMS usar Better Stack o UptimeRobot
+# sobre https://pablogarrido.vercel.app/api/health (ver DEPLOY.md → Monitoreo).
+# Los workflows programados corren en la rama por defecto (main).
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
