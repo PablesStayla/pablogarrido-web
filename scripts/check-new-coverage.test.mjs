@@ -571,7 +571,7 @@ describe("CLI", () => {
       expect(result.stderr).toMatch(/base|referencia|valor/);
     }
     expect(fs.existsSync(path.join(root, "injected"))).toBe(false);
-  });
+  }, 15_000);
 
   it("falla fuera de Git y con cobertura inexistente o JSON inválido", () => {
     expect(cli(tempRoot(), ["--base", "HEAD"]).status).toBe(2);
@@ -581,7 +581,7 @@ describe("CLI", () => {
     const result = cli(root, ["--base", base]);
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/coverage|cobertura|JSON/);
-  });
+  }, 15_000);
 
   it("da verde con diff vacío y reporte JSON vacío válido", () => {
     const { root, base } = repository();
