@@ -134,7 +134,18 @@ Builds y tests verdes, backup restaurado con evidencia, Mejora IA con ≥ 1 cicl
   - `/cursos`: Perf 99 (LCP 1,2 s, TBT 100 ms, CLS 0,032) · A11y 100 · BP 96 · SEO 100.
 - **Observabilidad:** `/monitoring` (túnel Sentry) responde 204 en producción.
 
+### 2026-11-30 (tarde) — candados reales, deuda cero y estado verificado (PR #117–#124)
+- **Candados de CI que antes solo estaban documentados:** cobertura diferencial ≥ 80 % bloquea cada PR; gitleaks sobre todo el historial (15 falsos positivos revisados a mano en `.gitleaksignore`); Lighthouse con umbrales (rendimiento ≥ 0,85; a11y/BP/SEO ≥ 0,95; mediana de 3 corridas).
+- **Deuda:** errores de complejidad 22 → 0 (`scripts/complexity-baseline.json` vacío); `scripts/evals/run.mjs` 1.117 → 364 líneas + 7 módulos con tests; `legacy/` al tag `archivo/sqlite-pre-supabase`; `bun.lock` fuera (Vercel instala con pnpm 11.7.0, verificado en el log del build).
+- **Lighthouse en producción** (run `46502147370`, mediana móvil): `/` 94 · `/proyectos` 92 · `/cursos` 96; a11y, buenas prácticas y SEO 100. La primera corrida de cada job (~67) es el arranque del runner, no el sitio.
+- **Web Vitals reales (p75, 30 días):** LCP 1,9 s escritorio / 0,9 s móvil; INP 8 ms / 176 ms (n = 5 en móvil); CLS ≈ 0. Rendimiento real: bueno.
+- **Embudo real (30 días):** ~22 visitantes (hash diario, sobrestima), 100 % tráfico «Directo», 1 descarga de CV, 0 clics de correo, **0 mensajes de contacto desde el 2026-11-07**. El cuello de botella es la adquisición, no la ingeniería.
+- **Resuelto respecto de la lista de abajo:** restore verificado automáticamente en cada backup (job «Verificar descifrado y restore en Postgres efímero» en verde, run `46466831530`); `LLM_API_KEY`/`AI_SUGGEST_*` y `ADMIN_TOTP_SECRET` presentes en admin Production; purga automática de `messages` (730 d) y `payment_events` (180 d) desde #113.
+- **Repo:** merge automático y borrado de ramas al mergear activados.
+
 ### Bloqueado por el dueño (no por ingeniería)
+> Actualizado 2026-11-30: quedan **Search Console** (no hay verificación en el sitio), **alertas de facturación**, revisar las **10 sugerencias pendientes de Mejora IA**, y los PR de Dependabot #115/#116. La lista histórica sigue abajo.
+
 - **Restore real** del artefacto de `backup.yml` en una base temporal + rotación de contraseña de Supabase si aún no se aplicó en Vercel (PRA-5).
 - `LLM_API_KEY` en admin Production (+ `LLM_MODEL=gemini-2.5-pro`) + redeploy → Mejora IA operativa (PRA-3).
 - Decisión reglas determinísticas; decisión purga de `messages` y `payment_events.payload`; Search Console; alertas de facturación.
