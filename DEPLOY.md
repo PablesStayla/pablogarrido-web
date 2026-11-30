@@ -272,9 +272,11 @@ accesibilidad, buenas prácticas y SEO ≥ 0,95, todos como `error`). Si una
 categoría cae, el workflow falla y GitHub notifica. No bloquea PRs ni
 despliegues porque audita producción, no la rama.
 
-> Estado conocido: el baseline del 2026-11-30 dio rendimiento 76 en `/` (móvil),
-> así que la guardia queda en rojo hasta optimizar LCP/TBT de la portada. Es
-> deuda real a propósito: no bajar el umbral para ponerla en verde.
+> Estado medido (run 46465266357, 2026-11-30, móvil, mediana de 3): `/` 93,
+> `/proyectos` 93, `/cursos` 98 de rendimiento; a11y 100, BP 96 y SEO 100 en
+> todas, así que la guardia queda en verde. El 76 del baseline anterior venía de
+> una sola corrida: la primera corrida en frío de `/` todavía marca 67 (TBT
+> 2,1 s). Por eso se usa la mediana; no volver a una sola corrida.
 
 
 ## Backups de la base de datos
