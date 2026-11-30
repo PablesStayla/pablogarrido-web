@@ -293,11 +293,17 @@ function parseProgram(source) {
   }
 }
 
+// Una reexportación (`export { a } from "./x"`, `export * from "./x"`) no genera
+// sentencias en V8/Istanbul: un barril solo de reexportaciones no es ejecutable.
+function isExecutableNamedExport(node) {
+  if (node.declaration) return isExecutableNode(node.declaration);
+  if (node.source) return false;
+  return node.exportKind !== "type";
+}
+
 const EXECUTABLE_HANDLERS = new Map([
-  [
-    "ExportNamedDeclaration",
-    (node) => (node.declaration ? isExecutableNode(node.declaration) : node.exportKind !== "type"),
-  ],
+  ["ExportNamedDeclaration", isExecutableNamedExport],
+  ["ExportAllDeclaration", () => false],
   ["ExportDefaultDeclaration", () => true],
   ["ImportDeclaration", (node) => node.importKind !== "type"],
   ["VariableDeclaration", () => true],
