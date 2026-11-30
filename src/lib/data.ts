@@ -1,5 +1,5 @@
 /**
- * Capa de acceso a datos (PostgreSQL/Supabase; SQLite solo en legacy/).
+ * Capa de acceso a datos (PostgreSQL/Supabase; el SQLite previo quedó en el tag archivo/sqlite-pre-supabase).
  *
  * Punto de entrada estable re-exportado desde módulos por dominio en
  * `src/lib/data/*` para mantener archivos acotados y contratos compatibles.
