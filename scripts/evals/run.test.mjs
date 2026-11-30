@@ -3,14 +3,20 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  ACEPTACION_OMITIDA,
+  assertCliEncontrado,
   assertInside,
   buildAgentCommand,
   cargarTarea,
+  completionDe,
   computeEstado,
   computeLevel,
   construirLanzamiento,
   debeOmitirVerificacion,
   inyectarAceptacion,
+  lineaAgenteTerminado,
+  lineaResumenRun,
+  main,
   notasDe,
   parseAgentOutput,
   parseClaudeOutput,
@@ -23,6 +29,7 @@ import {
   resumenEntorno,
   sanitizeEnv,
   validarToken,
+  verificarCorrida,
 } from "./run.mjs";
 
 const temporales = [];
@@ -979,5 +986,81 @@ describe("caracterización: ramas restantes", () => {
     const raiz = crearTemporal("pegm-tarea-");
     escribirTarea(raiz, "t7", { id: "otra" });
     expect(() => cargarTarea(raiz, "t7")).toThrow(/declara id "otra" pero se solicitó "t7"/);
+  });
+});
+
+describe("piezas puras de modoRun", () => {
+  it("assertCliEncontrado solo lanza ante ENOENT", () => {
+    expect(() => assertCliEncontrado("claude", { error: "spawn claude ENOENT" })).toThrow(
+      /no se encontró el CLI "claude"/,
+    );
+    expect(() => assertCliEncontrado("claude", { error: "EACCES" })).not.toThrow();
+    expect(() => assertCliEncontrado("claude", {})).not.toThrow();
+  });
+
+  it("lineaAgenteTerminado usa guion para valores ausentes", () => {
+    expect(lineaAgenteTerminado({ exitCode: 0 }, "fin", { costoUsd: 1.5 })).toBe(
+      "agente terminado: exit=0 · detenido_por=fin · costo=1.5 USD",
+    );
+    expect(lineaAgenteTerminado({}, null, { costoUsd: null })).toBe(
+      "agente terminado: exit=— · detenido_por=— · costo=— USD",
+    );
+  });
+
+  it("completionDe exige completion sin timeout ni error", () => {
+    expect(completionDe({}, { completion: true })).toBe(true);
+    expect(completionDe({ timedOut: true }, { completion: true })).toBe(false);
+    expect(completionDe({ error: "x" }, { completion: true })).toBe(false);
+    expect(completionDe({}, { completion: false })).toBe(false);
+    expect(completionDe({}, {})).toBe(false);
+  });
+
+  it("verificarCorrida omitida no lanza procesos", async () => {
+    const resultado = await verificarCorrida({ omitir: true });
+    expect(resultado).toEqual({ gates: [], aceptacion: ACEPTACION_OMITIDA });
+  });
+
+  it("lineaResumenRun cuenta gates verdes y color de aceptación", () => {
+    const gates = [{ resultado: "pass" }, { resultado: "fail" }];
+    expect(
+      lineaResumenRun({ run: 2, estado: "ok", nivel: "A", aceptacion: { pass: true }, gates }),
+    ).toBe("run-2 listo: estado ok · nivel A · aceptación verde · gates 1/2");
+    expect(
+      lineaResumenRun({ run: 1, estado: "x", nivel: "C", aceptacion: { pass: false }, gates: [] }),
+    ).toBe("run-1 listo: estado x · nivel C · aceptación roja · gates 0/0");
+  });
+});
+
+describe("main (despacho de modos)", () => {
+  const silenciar = () => {
+    const log = console.log;
+    const error = console.error;
+    console.log = () => {};
+    console.error = () => {};
+    return () => {
+      console.log = log;
+      console.error = error;
+    };
+  };
+
+  it("sin modo muestra uso y devuelve 2; --help devuelve 0", async () => {
+    const restaurar = silenciar();
+    try {
+      expect(await main([])).toBe(2);
+      expect(await main(["--help"])).toBe(0);
+      expect(await main(["-h"])).toBe(0);
+    } finally {
+      restaurar();
+    }
+  });
+
+  it("modo desconocido devuelve 2 sin ejecutar nada", async () => {
+    const restaurar = silenciar();
+    try {
+      expect(await main(["borrar-todo"])).toBe(2);
+      expect(await main(["toString"])).toBe(2);
+    } finally {
+      restaurar();
+    }
   });
 });
