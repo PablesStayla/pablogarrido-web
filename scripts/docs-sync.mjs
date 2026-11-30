@@ -98,6 +98,9 @@ export const SCRIPT_DOCS = {
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",
+  "db:test:up":
+    "Levantar PostgreSQL desechable local pegm_e2e en Docker (compose.test.yml, mismo servicio que el CI)",
+  "db:test:down": "Bajar el PostgreSQL de pruebas local y descartar sus datos",
   "test:e2e": "Suite E2E (web :3100, admin :3101 y BD aislada)",
   "evals:run": "Motor de evals de agentes (run/validate/baseline)",
   "evals:report": "Generar informes de evals (evals/reports/)",
@@ -135,6 +138,8 @@ export const ENV_DOCS = {
   MP_SANDBOX:
     "Redirige el checkout de Mercado Pago a sandbox_init_point con 1 o true (opcional; solo credenciales de prueba, vacío en producción)",
   NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
+  GOOGLE_SITE_VERIFICATION:
+    "Token de verificación de Google Search Console (opcional; solo web; emite la meta google-site-verification)",
   NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
   ADMIN_TOTP_SECRET:
     "Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera)",

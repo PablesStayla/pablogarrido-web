@@ -4,8 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { ProjectCard } from "@/components/project-card";
 import { Reveal } from "@/components/reveal";
 import type { PublicProject } from "@/lib/data";
-
-type FilterTab = "todos" | "mvp" | "simuladores" | "investigacion";
+import { type FilterTab, matchesQuery, matchesTab } from "@/lib/project-filters";
 
 const TABS: Array<{ id: FilterTab; label: string }> = [
   { id: "todos", label: "Todos los desarrollos" },
@@ -13,39 +12,6 @@ const TABS: Array<{ id: FilterTab; label: string }> = [
   { id: "simuladores", label: "Simuladores de Procesos" },
   { id: "investigacion", label: "Investigación y CFD" },
 ];
-
-function matchesTab(project: PublicProject, tab: FilterTab): boolean {
-  if (tab === "mvp") return project.developmentStatus === "mvp";
-  if (tab === "simuladores") {
-    return (
-      project.slug.includes("simulacion") ||
-      project.slug.includes("analitica") ||
-      project.category.toLowerCase().includes("analítica") ||
-      project.category.toLowerCase().includes("modelamiento")
-    );
-  }
-  if (tab === "investigacion") {
-    const cat = project.category.toLowerCase();
-    return (
-      cat.includes("tesis") ||
-      cat.includes("codelco") ||
-      cat.includes("fondecyt") ||
-      project.tags.some((t) => t.toLowerCase().includes("cfd"))
-    );
-  }
-  return true;
-}
-
-function matchesQuery(project: PublicProject, query: string): boolean {
-  if (!query) return true;
-  const q = query.toLowerCase();
-  return (
-    project.title.toLowerCase().includes(q) ||
-    project.summary.toLowerCase().includes(q) ||
-    project.category.toLowerCase().includes(q) ||
-    project.tags.some((t) => t.toLowerCase().includes(q))
-  );
-}
 
 export function ProjectsSearchList({ projects }: { projects: PublicProject[] }) {
   const [activeTab, setActiveTab] = useState<FilterTab>("todos");

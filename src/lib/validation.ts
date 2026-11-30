@@ -1,10 +1,16 @@
 import { z } from "zod";
-import { CART_LIMIT, checkoutItemSchema } from "@/lib/cart";
+import { CART_LIMIT, PRODUCT_TYPES } from "@/lib/cart";
 
 /**
  * Esquemas de validación de entrada (Zod 4).
  * Se usan en las server actions expuestas al público.
  */
+
+/** Ítem que el navegador envía al checkout: solo tipo e id, nunca precios. */
+export const checkoutItemSchema = z.object({
+  type: z.enum(PRODUCT_TYPES),
+  id: z.number().int().positive(),
+});
 
 export const loginSchema = z.object({
   email: z.email("Ingresa un correo válido.").transform((value) => value.trim().toLowerCase()),

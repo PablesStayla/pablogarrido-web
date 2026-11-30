@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "@fontsource-variable/fraunces";
-import "@fontsource-variable/fraunces/wght-italic.css";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { JsonLd } from "@/components/json-ld";
 import { buildAccessibilityInitScript } from "@/lib/accessibility";
 import { getSettings } from "@/lib/data";
 import { buildRootStructuredData } from "@/lib/seo/structured-data";
-import { SITE_URL, trimMetaDescription } from "@/lib/site";
+import { SITE_URL, siteVerification, trimMetaDescription } from "@/lib/site";
 import { buildThemeInitScript } from "@/lib/theme";
 
 export const viewport: Viewport = {
@@ -26,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE_URL),
     alternates: { canonical: "/" },
+    verification: siteVerification(),
     title: {
       default: defaultTitle,
       template: `%s — ${settings.name}`,

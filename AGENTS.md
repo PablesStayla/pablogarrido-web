@@ -67,6 +67,8 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |
+| `pnpm db:test:up` | Levantar PostgreSQL desechable local pegm_e2e en Docker (compose.test.yml, mismo servicio que el CI) |
+| `pnpm db:test:down` | Bajar el PostgreSQL de pruebas local y descartar sus datos |
 | `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |
@@ -108,6 +110,7 @@ Las variables configurables viven en `.env.example` (fuente de verdad); las inte
 | `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
 | `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
 | `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `GOOGLE_SITE_VERIFICATION` | Token de verificación de Google Search Console (opcional; solo web; emite la meta google-site-verification) |
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |

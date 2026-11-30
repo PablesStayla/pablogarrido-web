@@ -14,17 +14,23 @@ import {
   syncDocumentScrollOffset,
 } from "@/lib/smooth-scroll";
 
+const MODIFIER_KEYS = ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const;
+
 function isPlainLeftClick(event: MouseEvent): boolean {
   if (event.defaultPrevented || event.button !== 0) return false;
-  return !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+  return !MODIFIER_KEYS.some((key) => event[key]);
+}
+
+// Solo enlaces que navegan en la misma pestaña y no descargan.
+function navigatesInPlace(anchor: HTMLAnchorElement): boolean {
+  if (anchor.hasAttribute("download")) return false;
+  return !anchor.target || anchor.target === "_self";
 }
 
 function findInternalAnchor(target: EventTarget | null): HTMLAnchorElement | null {
   if (!(target instanceof Element)) return null;
   const anchor = target.closest<HTMLAnchorElement>("a[href]");
-  if (!anchor || anchor.hasAttribute("download")) return null;
-  if (anchor.target && anchor.target !== "_self") return null;
-  return anchor;
+  return anchor && navigatesInPlace(anchor) ? anchor : null;
 }
 
 function currentUrlHashId(): string | null {
@@ -61,12 +67,20 @@ function handleSamePageClick(event: MouseEvent, nav: ParsedInternalNavigation): 
   }
 }
 
-function handleDocumentAnchorClick(event: MouseEvent, pathname: string): void {
-  if (!isPlainLeftClick(event)) return;
-  const anchor = findInternalAnchor(event.target);
-  if (!anchor) return;
+/** Navegación interna del clic, o null si es un clic que no debemos tocar. */
+function internalNavigationOf(
+  event: MouseEvent,
+  pathname: string,
+): ParsedInternalNavigation | null {
+  const anchor = isPlainLeftClick(event) ? findInternalAnchor(event.target) : null;
+  if (!anchor) return null;
   const nav = parseInternalNavigation(anchor.getAttribute("href") ?? "", pathname);
-  if (nav.isExternal) return;
+  return nav.isExternal ? null : nav;
+}
+
+function handleDocumentAnchorClick(event: MouseEvent, pathname: string): void {
+  const nav = internalNavigationOf(event, pathname);
+  if (!nav) return;
   if (!nav.isSamePage) {
     queuePendingHashNavigation(nav.targetPathname, nav.hashId);
     return;
@@ -81,18 +95,21 @@ function handleLocationHashSync(): void {
   }
 }
 
-function observeHeaderScrollOffset(): () => void {
-  syncDocumentScrollOffset();
+/** Observa cambios de tamaño de la barra fija; devuelve null si no hay qué observar. */
+function observeHeaderResize(): ResizeObserver | null {
   const header = findStickyHeader();
   const target = (header?.firstElementChild as HTMLElement | null) ?? header;
-  const observer =
-    typeof ResizeObserver !== "undefined" && target
-      ? new ResizeObserver(() => {
-          syncDocumentScrollOffset();
-        })
-      : null;
+  if (!target || typeof ResizeObserver === "undefined") return null;
+  const observer = new ResizeObserver(() => {
+    syncDocumentScrollOffset();
+  });
+  observer.observe(target);
+  return observer;
+}
 
-  if (observer && target) observer.observe(target);
+function observeHeaderScrollOffset(): () => void {
+  syncDocumentScrollOffset();
+  const observer = observeHeaderResize();
   window.addEventListener("resize", syncDocumentScrollOffset, { passive: true });
   window.addEventListener("orientationchange", syncDocumentScrollOffset, { passive: true });
 

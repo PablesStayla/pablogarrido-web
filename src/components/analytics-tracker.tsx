@@ -3,16 +3,20 @@
 import { usePathname } from "next/navigation";
 import { type MutableRefObject, useEffect, useRef } from "react";
 import {
+  buildAnalyticsEvent,
+  type AnalyticsContext as Context,
+  type AnalyticsPage as Page,
+  resolveClickRecord,
+  reusableSession,
+  shouldTrack,
+} from "@/lib/analytics/client";
+import {
   type AnalyticsEvent,
   attribution,
   type EventName,
-  isLocalHostname,
-  isTrackablePublicPath,
   safeLabel,
 } from "@/lib/analytics/shared";
 
-type Context = { sessionId: string; source: string; campaign: string };
-type Page = { id: string; path: string };
 type DeferredFetch = (
   url: string,
   init: RequestInit & { activateAfter: number },
@@ -31,17 +35,21 @@ function blockedByNavigator(disabled: boolean): boolean {
 function loadAnalyticsContext(): Context | null {
   try {
     const now = Date.now();
-    const raw = sessionStorage.getItem("pegm-analytics-session");
-    const session = raw ? (JSON.parse(raw) as (Context & { last?: number }) | null) : null;
-    const context: Context =
-      session?.last && now - session.last < 1800000
-        ? { sessionId: session.sessionId, source: session.source, campaign: session.campaign }
-        : { sessionId: crypto.randomUUID(), ...attribution(document.referrer, location.href) };
+    const context =
+      reusableSession(sessionStorage.getItem("pegm-analytics-session"), now) ?? newContext();
     sessionStorage.setItem("pegm-analytics-session", JSON.stringify({ ...context, last: now }));
     return context;
   } catch {
     return null;
   }
+}
+
+function newContext(): Context {
+  return { sessionId: crypto.randomUUID(), ...attribution(document.referrer, location.href) };
+}
+
+function initialVisibleSince(): number | null {
+  return document.visibilityState === "visible" ? performance.now() : null;
 }
 
 /** Segundos en primer plano: API nativa si está disponible; fallback por visibilidad. */
@@ -67,18 +75,6 @@ function computeForegroundSeconds(
     3600,
     Math.floor(seconds + (visibleSince === null ? 0 : (performance.now() - visibleSince) / 1000)),
   );
-}
-
-type ClickAction = { name: EventName; label: string };
-
-/** Mapea un enlace pulsado al evento de analítica correspondiente (o null). */
-function resolveClickRecord(url: URL, origin: string): ClickAction | null {
-  if (url.pathname === "/cv-pablo-garrido.pdf" && url.origin === origin)
-    return { name: "cv_download", label: "cv" };
-  if (url.protocol === "mailto:") return { name: "email_click", label: "email" };
-  if (url.hostname === "github.com") return { name: "outbound_click", label: "github" };
-  if (url.hostname.endsWith("linkedin.com")) return { name: "outbound_click", label: "linkedin" };
-  return null;
 }
 
 const LAB_PATHS = new Set(["/laboratorio", "/proyectos/simulacion-metalurgica-flotacion-pourbaix"]);
@@ -168,12 +164,7 @@ export function AnalyticsTracker({
   }, []);
 
   useEffect(() => {
-    if (
-      blocked ||
-      !isTrackablePublicPath(path) ||
-      (!allowLocal && isLocalHostname(location.hostname))
-    )
-      return;
+    if (!shouldTrack({ blocked, path, allowLocal, hostname: location.hostname })) return;
     const context = loadAnalyticsContext();
     if (!context) return;
 
@@ -185,7 +176,7 @@ export function AnalyticsTracker({
     let pending: { readonly activated: boolean } | null = null;
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
     let seconds = 0;
-    let visibleSince = document.visibilityState === "visible" ? performance.now() : null;
+    let visibleSince = initialVisibleSince();
     const start = performance.now();
     let depth = 0;
     const seen = new Set<string>();
@@ -234,20 +225,24 @@ export function AnalyticsTracker({
       }
       fallbackTimer = setTimeout(flush, 2000);
     };
+    // Si el envío diferido ya salió, su contenido no debe repetirse.
+    const dropActivated = () => {
+      if (!pending?.activated) return;
+      queue.clear();
+      pending = null;
+    };
     const record = (
       name: EventName,
-      label = "",
-      value = 0,
-      id = crypto.randomUUID(),
-      target = page,
+      label?: string,
+      value?: number,
+      id?: string,
+      target?: Page,
     ) => {
       if (!active) return;
-      if (pending?.activated) {
-        queue.clear();
-        pending = null;
-      }
+      dropActivated();
       if (queue.size >= 18) flush();
-      queue.set(id, { id, pageId: target.id, path: target.path, name, label, value });
+      const event = buildAnalyticsEvent(name, target ?? page, { label, value, id });
+      queue.set(event.id, event);
       schedule();
     };
     emit.current = record;

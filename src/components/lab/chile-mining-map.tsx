@@ -8,7 +8,11 @@ import {
   formatCoordinates,
   OPERATOR_FILTERS,
   type OperatorFilter,
+  operatorCounts,
+  resolveSelectedId,
+  scaleBarFor,
   YACIMIENTOS,
+  type Yacimiento,
 } from "@/lib/cartografia-minera";
 
 const VIEW_WIDTH = 340;
@@ -21,42 +25,13 @@ export function ChileMiningMap() {
   const visible = useMemo(() => filterYacimientos(YACIMIENTOS, filter), [filter]);
 
   useEffect(() => {
-    if (!visible.some((item) => item.id === selectedId)) {
-      setSelectedId(visible[0]?.id ?? "");
-    }
-  }, [visible, selectedId]);
+    setSelectedId((current) => resolveSelectedId(visible, current));
+  }, [visible]);
 
   const selected = YACIMIENTOS.find((item) => item.id === selectedId) ?? null;
-  const codelcoCount = YACIMIENTOS.filter((item) => item.operator === "Codelco").length;
+  const { codelco: codelcoCount, privadas: privateCount } = operatorCounts(YACIMIENTOS);
 
-  const projection = useMemo(
-    () =>
-      geoMercator().fitExtent(
-        [
-          [10, 10],
-          [VIEW_WIDTH - 10, VIEW_HEIGHT - 10],
-        ],
-        CHILE_FEATURE,
-      ),
-    [],
-  );
-  const path = useMemo(() => geoPath(projection), [projection]);
-  const land = path(CHILE_FEATURE) ?? "";
-  const graticule = path(geoGraticule10()) ?? "";
-
-  const privateCount = YACIMIENTOS.length - codelcoCount;
-  const selectedPoint = selected ? projection([selected.lon, selected.lat]) : null;
-
-  // Escala gráfica honesta: válida cerca de los 34° S.
-  const scaleBar = useMemo(() => {
-    const a = projection([-70, -34]);
-    const b = projection([-69, -34]);
-    if (!a || !b) return null;
-    const pxPerDegree = Math.abs(b[0] - a[0]);
-    const kmPerDegree = 111.32 * Math.cos((34 * Math.PI) / 180);
-    const targetKm = 200;
-    return { px: (targetKm / kmPerDegree) * pxPerDegree, targetKm };
-  }, [projection]);
+  const { projection, land, graticule, scaleBar } = useMapGeometry();
 
   return (
     <div className="mining-map">
@@ -91,55 +66,16 @@ export function ChileMiningMap() {
             <title>Chile continental y faenas de cobre destacadas</title>
             <path className="chile-graticule" d={graticule} />
             <path className="chile-land" d={land} />
-            {visible.map((item) => {
-              const point = projection([item.lon, item.lat]);
-              if (!point) return null;
-              const [cx, cy] = point;
-              const isSelected = item.id === selectedId;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: dentro de <svg> no existe <button>; círculo con role="button" y manejo de Enter/Espacio
-                <circle
-                  key={item.id}
-                  className="mine-dot"
-                  data-operator={item.operator === "Codelco" ? "codelco" : "privada"}
-                  cx={cx}
-                  cy={cy}
-                  r={isSelected ? 7 : 5.2}
-                  tabIndex={0}
-                  role="button"
-                  aria-pressed={isSelected}
-                  aria-label={`${item.name}, región ${item.region}`}
-                  onClick={() => setSelectedId(item.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setSelectedId(item.id);
-                    }
-                  }}
-                >
-                  <title>{item.name}</title>
-                </circle>
-              );
-            })}
-            {selectedPoint ? (
-              // biome-ignore lint/a11y/noAriaHiddenOnFocusable: anillo y etiqueta decorativos; no contienen nada enfocable
-              <g aria-hidden="true">
-                <circle
-                  className="mine-selected-ring"
-                  cx={selectedPoint[0]}
-                  cy={selectedPoint[1]}
-                  r={11}
-                />
-                <text
-                  className="mine-label"
-                  x={selectedPoint[0]}
-                  y={selectedPoint[1] - 16}
-                  textAnchor="middle"
-                >
-                  {selected?.name}
-                </text>
-              </g>
-            ) : null}
+            {visible.map((item) => (
+              <MineMarker
+                key={item.id}
+                item={item}
+                point={projection([item.lon, item.lat])}
+                selected={item.id === selectedId}
+                onSelect={setSelectedId}
+              />
+            ))}
+            <SelectedMarker item={selected} projection={projection} />
             {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: norte decorativo; nada enfocable dentro */}
             <g
               className="north-arrow"
@@ -151,21 +87,7 @@ export function ChileMiningMap() {
                 N
               </text>
             </g>
-            {scaleBar ? (
-              // biome-ignore lint/a11y/noAriaHiddenOnFocusable: escala gráfica decorativa; nada enfocable dentro
-              <g
-                className="scale-bar"
-                transform={`translate(14, ${VIEW_HEIGHT - 16})`}
-                aria-hidden="true"
-              >
-                <line x1="0" y1="0" x2={scaleBar.px} y2="0" />
-                <line x1="0" y1="0" x2="0" y2="-5" />
-                <line x1={scaleBar.px} y1="0" x2={scaleBar.px} y2="-5" />
-                <text x={scaleBar.px / 2} y="-9" textAnchor="middle">
-                  ≈{scaleBar.targetKm} km (34° S)
-                </text>
-              </g>
-            ) : null}
+            <ScaleBar bar={scaleBar} />
           </svg>
           <p className="mining-map-caption">
             Proyección Mercator · EPSG:4326 · Natural Earth 50m · faenas aproximadas (±10 km)
@@ -174,33 +96,7 @@ export function ChileMiningMap() {
 
         <div className="mining-map-side">
           <div className="mining-map-details" aria-live="polite">
-            {selected ? (
-              <>
-                <p className="mining-map-eyebrow">
-                  {selected.operator === "Codelco" ? "Codelco" : "Operador privado"} ·{" "}
-                  {selected.region}
-                </p>
-                <h3>{selected.name}</h3>
-                <div className="mining-chip-row">
-                  <span className="mining-chip">{selected.commodity}</span>
-                  <span className="mining-chip">{selected.method}</span>
-                </div>
-                <dl>
-                  <div>
-                    <dt>Coordenadas</dt>
-                    <dd>
-                      <span className="mining-mono">
-                        {formatCoordinates(selected.lat, selected.lon)}
-                      </span>
-                    </dd>
-                  </div>
-                </dl>
-                <p className="mining-map-note">
-                  Coordenadas aproximadas del distrito (±10 km). Con fines ilustrativos; no usar
-                  como cartografía oficial.
-                </p>
-              </>
-            ) : null}
+            <MineDetails item={selected} />
           </div>
 
           <ul className="mining-map-list" aria-label="Faenas destacadas">
@@ -219,10 +115,130 @@ export function ChileMiningMap() {
           </ul>
           <p className="mining-map-count">
             {visible.length} de {YACIMIENTOS.length} faenas · {codelcoCount} Codelco /{" "}
-            {YACIMIENTOS.length - codelcoCount} privadas
+            {privateCount} privadas
           </p>
         </div>
       </div>
     </div>
+  );
+}
+
+type Point = [number, number] | null;
+
+function MineMarker({
+  item,
+  point,
+  selected,
+  onSelect,
+}: {
+  item: Yacimiento;
+  point: Point;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  if (!point) return null;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: dentro de <svg> no existe <button>; círculo con role="button" y manejo de Enter/Espacio
+    <circle
+      className="mine-dot"
+      data-operator={item.operator === "Codelco" ? "codelco" : "privada"}
+      cx={point[0]}
+      cy={point[1]}
+      r={selected ? 7 : 5.2}
+      tabIndex={0}
+      role="button"
+      aria-pressed={selected}
+      aria-label={`${item.name}, región ${item.region}`}
+      onClick={() => onSelect(item.id)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onSelect(item.id);
+      }}
+    >
+      <title>{item.name}</title>
+    </circle>
+  );
+}
+
+type Projection = (point: [number, number]) => Point;
+
+/** Proyección ajustada al lienzo y trazados derivados; se calcula una vez. */
+function useMapGeometry() {
+  return useMemo(() => {
+    const projection = geoMercator().fitExtent(
+      [
+        [10, 10],
+        [VIEW_WIDTH - 10, VIEW_HEIGHT - 10],
+      ],
+      CHILE_FEATURE,
+    );
+    const path = geoPath(projection);
+    return {
+      projection,
+      land: path(CHILE_FEATURE) ?? "",
+      graticule: path(geoGraticule10()) ?? "",
+      scaleBar: scaleBarFor(projection),
+    };
+  }, []);
+}
+
+function SelectedMarker({ item, projection }: { item: Yacimiento | null; projection: Projection }) {
+  const point = item ? projection([item.lon, item.lat]) : null;
+  if (!item || !point) return null;
+  const [x, y] = point;
+  const name = item.name;
+  return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: anillo y etiqueta decorativos; no contienen nada enfocable
+    <g aria-hidden="true">
+      <circle className="mine-selected-ring" cx={x} cy={y} r={11} />
+      <text className="mine-label" x={x} y={y - 16} textAnchor="middle">
+        {name}
+      </text>
+    </g>
+  );
+}
+
+function ScaleBar({ bar }: { bar: ReturnType<typeof scaleBarFor> }) {
+  if (!bar) return null;
+  const { px, targetKm } = bar;
+  return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: escala gráfica decorativa; nada enfocable dentro
+    <g className="scale-bar" transform={`translate(14, ${VIEW_HEIGHT - 16})`} aria-hidden="true">
+      <line x1="0" y1="0" x2={px} y2="0" />
+      <line x1="0" y1="0" x2="0" y2="-5" />
+      <line x1={px} y1="0" x2={px} y2="-5" />
+      <text x={px / 2} y="-9" textAnchor="middle">
+        ≈{targetKm} km (34° S)
+      </text>
+    </g>
+  );
+}
+
+function MineDetails({ item }: { item: Yacimiento | null }) {
+  if (!item) return null;
+  return (
+    <>
+      <p className="mining-map-eyebrow">
+        {item.operator === "Codelco" ? "Codelco" : "Operador privado"} · {item.region}
+      </p>
+      <h3>{item.name}</h3>
+      <div className="mining-chip-row">
+        <span className="mining-chip">{item.commodity}</span>
+        <span className="mining-chip">{item.method}</span>
+      </div>
+      <dl>
+        <div>
+          <dt>Coordenadas</dt>
+          <dd>
+            <span className="mining-mono">{formatCoordinates(item.lat, item.lon)}</span>
+          </dd>
+        </div>
+      </dl>
+      <p className="mining-map-note">
+        Coordenadas aproximadas del distrito (±10 km). Con fines ilustrativos; no usar como
+        cartografía oficial.
+      </p>
+    </>
   );
 }
