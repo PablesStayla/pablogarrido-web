@@ -3,8 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { evaluateCoverage, parseArgs, parseDiff } from "./check-new-coverage.mjs";
+
+// Lanza git + node en cada caso CLI; en pre-push compite con type-check y 100+ workers.
+vi.setConfig({ testTimeout: 30_000 });
 
 const CLI = fileURLToPath(new URL("./check-new-coverage.mjs", import.meta.url));
 const ROOT = path.resolve("/coverage-fixture");
