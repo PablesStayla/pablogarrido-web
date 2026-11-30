@@ -283,7 +283,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       />
       <ProjectHeader project={project} statusMeta={statusMeta} />
       <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-12">
+        <div className="min-w-0 space-y-12">
           <ProjectProblemSection problem={project.problem} />
           <ProjectFeaturesSection features={project.features} />
           <ProjectDemoSection slug={slug} active={hasInteractiveDemo} />

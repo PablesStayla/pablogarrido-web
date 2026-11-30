@@ -66,7 +66,7 @@ function DemoFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="border border-line bg-surface p-6 md:p-8">
+    <div className="min-w-0 overflow-hidden border border-line bg-surface p-4 sm:p-6 md:p-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
           <span className="text-[10px] font-semibold text-accent">{eyebrow}</span>
@@ -187,6 +187,7 @@ function MetallurgySuiteDemo() {
         id={`sim-panel-${activeTab}`}
         role="tabpanel"
         aria-labelledby={`sim-tab-${activeTab}`}
+        data-lab-tool={activeTab}
         className="mt-4"
       >
         <ActiveSimulator tab={activeTab} />

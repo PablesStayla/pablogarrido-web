@@ -5,9 +5,9 @@ import { buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
   path: "/privacidad",
-  title: "Privacidad y Medición Anónima",
+  title: "Privacidad y Tratamiento de Datos",
   description:
-    "Qué se mide en el sitio de Pablo Garrido, qué no se guarda y por qué no hay banner de cookies: analítica anónima y respetuosa con DNT/GPC.",
+    "Qué datos se recopilan en el sitio de Pablo Garrido (analítica anónima, contacto, compras y asistente IA), quién los aloja y cómo ejercer tus derechos.",
 });
 
 export default async function PrivacidadPage() {
@@ -17,69 +17,109 @@ export default async function PrivacidadPage() {
       <p className="text-xs font-semibold text-accent">Privacidad</p>
       <h1 className="mt-3 font-serif text-4xl">Privacidad.</h1>
       <p className="mt-4 text-sm leading-relaxed text-muted">
-        Este sitio mide audiencia de forma anónima y sin cookies. No hay banner de consentimiento
-        porque no hay nada que consentir: no identificamos personas. Esta página resume qué se mide,
-        cómo y por qué.
+        Este sitio distingue con claridad entre la{" "}
+        <strong className="font-medium text-ink">medición de audiencia</strong> (anónima y sin
+        cookies de seguimiento) y los{" "}
+        <strong className="font-medium text-ink">datos que entregas voluntariamente</strong> al
+        escribir por el formulario de contacto, comprar un curso o usar el asistente. Esta página
+        explica qué se guarda en cada caso, quién lo procesa y cómo pedir su eliminación.
       </p>
 
-      <h2 className="mt-10 font-serif text-2xl">Qué se mide</h2>
+      <h2 className="mt-10 font-serif text-2xl">1. Analítica anónima (sin cookies)</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Para entender qué contenido resulta útil se registran páginas visitadas, scroll, tiempo en
+        primer plano, clics en acciones clave (correo, CV, perfiles, envío de formulario), métricas
+        agregadas de rendimiento (LCP, INP, CLS, TTFB, FCP) y errores técnicos de JavaScript.
+      </p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
         <li>
-          Páginas visitadas y navegación entre ellas (vista, scroll, segundos en primer plano).
+          <strong className="font-medium text-ink">Qué no se guarda en analítica:</strong> ni tu
+          dirección IP ni tu navegador (User-Agent), ni nombres, correos o texto de formularios.
         </li>
-        <li>Secciones del sitio que alcanzas (por ejemplo, contacto o proyectos).</li>
-        <li>Acciones: clic en correo, descarga del CV, perfiles externos, envío del formulario.</li>
         <li>
-          Métricas de rendimiento agregadas (LCP, INP, CLS, TTFB, FCP) y errores de JavaScript.
+          <strong className="font-medium text-ink">Anonimización diaria:</strong> el servidor
+          calcula en memoria un hash rotatorio diario (cambia a medianoche, hora de Chile) que no
+          puede vincularse con el día siguiente ni con una persona.
+        </li>
+        <li>
+          <strong className="font-medium text-ink">Retención y señales:</strong> los eventos se
+          borran automáticamente a los {ANALYTICS_RETENTION_DAYS} días. Si tu navegador envía Do Not
+          Track o Global Privacy Control, no se registra nada. Tampoco se mide a administradores ni
+          a bots conocidos.
         </li>
       </ul>
 
-      <h2 className="mt-10 font-serif text-2xl">Qué no se guarda</h2>
+      <h2 className="mt-10 font-serif text-2xl">2. Formulario de contacto</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Cuando envías un mensaje, guardamos tu nombre, correo electrónico y el contenido del mensaje
+        únicamente para leerlo y responderte. Para prevenir abuso, el límite de envíos usa un hash
+        HMAC efímero de la IP (nunca se almacena tu IP en texto plano).
+      </p>
+
+      <h2 className="mt-10 font-serif text-2xl">3. Compras de cursos y plantillas</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Si adquieres un curso o plantilla, registramos tu nombre, correo electrónico, los productos
+        seleccionados, el monto en CLP, el estado del pago y el identificador de operación devuelto
+        por Mercado Pago para confirmar tu acceso. Los datos de tarjeta o medio de pago son
+        procesados íntegramente por Mercado Pago (Checkout Pro); este sitio nunca recibe ni almacena
+        datos financieros de tu tarjeta.
+      </p>
+
+      <h2 className="mt-10 font-serif text-2xl">4. Asistente interactivo</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        El historial del chat se guarda solo en la pestaña actual de tu navegador (
+        <code>sessionStorage</code>) y desaparece al cerrarla. La telemetría interna no almacena el
+        texto de tus preguntas ni datos personales. Cuando el proveedor de modelo de lenguaje está
+        activo, tu consulta se envía a ese servicio exclusivamente para redactar la respuesta; evita
+        ingresar información confidencial o sensible en el chat.
+      </p>
+
+      <h2 className="mt-10 font-serif text-2xl">5. Almacenamiento local del navegador</h2>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        No usamos cookies de rastreo ni publicidad. El navegador guarda únicamente preferencias
+        funcionales en <code>localStorage</code> (tema claro/oscuro, tamaño de texto, preferencia de
+        movimiento reducido y productos en tu carrito) y estado temporal de pestaña en{" "}
+        <code>sessionStorage</code> (sesión efímera de analítica de 30 minutos e hilo del
+        asistente).
+      </p>
+
+      <h2 className="mt-10 font-serif text-2xl">6. Proveedores que alojan o procesan datos</h2>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
         <li>
-          Ni tu dirección IP ni tu navegador (User-Agent): solo alimentan el hash anónimo en
-          memoria.
+          <strong className="font-medium text-ink">Vercel:</strong> alojamiento y ejecución del
+          sitio web.
         </li>
-        <li>Nombres, correos ni contenido de formularios o mensajes.</li>
-        <li>Identificadores persistentes: nada te sigue entre días ni entre sesiones.</li>
         <li>
-          Cookies de medición de ningún tipo; el almacenamiento del navegador no se usa para
-          identificarte.
+          <strong className="font-medium text-ink">Supabase (PostgreSQL):</strong> base de datos de
+          contenido, analítica anónima, mensajes de contacto y registros de compra.
+        </li>
+        <li>
+          <strong className="font-medium text-ink">Mercado Pago:</strong> pasarela de pago cuando
+          inicias una compra.
+        </li>
+        <li>
+          <strong className="font-medium text-ink">Proveedor de IA (LLM):</strong> solo cuando
+          envías una pregunta al asistente interactivo.
         </li>
       </ul>
-
-      <h2 className="mt-10 font-serif text-2xl">Cómo es anónima la medición</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        El servidor calcula, en memoria y solo durante cada petición, un hash diario: una clave
-        rotatoria (que cambia a medianoche, hora de Chile) derivada de la IP y el navegador. El hash
-        permite contar las visitas del día y nada más — no puede relacionarse con el día siguiente
-        ni con ninguna persona. El identificador de sesión es efímero, vive 30 minutos y se separa
-        por pestaña. Los eventos se borran automáticamente a los {ANALYTICS_RETENTION_DAYS} días.
+        Los datos no se venden ni se ceden a terceros con fines comerciales o publicitarios.
       </p>
 
-      <h2 className="mt-10 font-serif text-2xl">Señales que respeto</h2>
+      <h2 className="mt-10 font-serif text-2xl">7. Tus derechos y limitaciones honestas</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        Si tu navegador envía Do Not Track o Global Privacy Control, no se registra nada. Los
-        bloqueadores de analítica también funcionan: reducen la cobertura y no pasa nada. Tampoco se
-        mide a administradores autenticados ni a los bots conocidos.
-      </p>
-
-      <h2 className="mt-10 font-serif text-2xl">Quién aloja los datos</h2>
-      <p className="mt-3 text-sm leading-relaxed text-muted">
-        El sitio corre en Vercel y los eventos agregados viven en una base de datos PostgreSQL
-        alojada en Supabase. No se comparten ni se venden; solo yo los leo para entender qué
-        contenido resulta útil.
-      </p>
-
-      <h2 className="mt-10 font-serif text-2xl">Limitaciones honestas</h2>
-      <p className="mt-3 text-sm leading-relaxed text-muted">
-        Como los datos son anónimos, no puedo responder solicitudes sobre "tus" datos: no existe
-        forma de saber qué pertenecía a quién. Si tienes dudas sobre esta página o el sitio,
-        escríbeme a{" "}
+        Para datos que te identifican (mensajes de contacto o registros de compra), puedes solicitar
+        acceso, corrección o eliminación escribiendo a{" "}
         <a className="text-accent underline underline-offset-4" href={`mailto:${settings.email}`}>
           {settings.email}
         </a>
-        .
+        . En el caso de compras ya concretadas, podemos conservar los datos mínimos exigidos para
+        respaldo contable o tributario.
+      </p>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Respecto a la analítica anónima, al no identificar personas no existe forma técnica de
+        localizar ni borrar eventos individuales; se eliminan automáticamente al cumplirse los{" "}
+        {ANALYTICS_RETENTION_DAYS} días.
       </p>
     </article>
   );

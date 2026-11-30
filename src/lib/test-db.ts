@@ -55,15 +55,15 @@ function leerMigracion(tag: string): string {
 }
 
 /**
- * Sentencias de una migración, sin las que nombran los roles pegm_* (GRANT,
- * CREATE POLICY…): son de Supabase y no existen en un PostgreSQL local o de CI;
- * el esquema aislado no los necesita (el dueño de las tablas no pasa por RLS).
+ * Sentencias de una migración, sin las que nombran roles exclusivos de Supabase
+ * (`pegm_web`, `pegm_admin`, `anon`, `authenticated`): no existen en un
+ * PostgreSQL local o de CI y el esquema aislado no los necesita.
  */
 export function sentenciasDe(source: string): string[] {
   return source
     .split("--> statement-breakpoint")
     .map((s) => s.trim())
-    .filter((s) => s !== "" && !/\bpegm_(web|admin)\b/.test(s));
+    .filter((s) => s !== "" && !/\b(pegm_(web|admin)|anon|authenticated)\b/.test(s));
 }
 
 /** Aplica todas las migraciones en una transacción; ante un error, la revierte. */

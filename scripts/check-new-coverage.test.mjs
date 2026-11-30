@@ -3,8 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { evaluateCoverage, parseArgs, parseDiff } from "./check-new-coverage.mjs";
+
+// Lanza git + node en cada caso CLI; en pre-push compite con type-check y 100+ workers.
+vi.setConfig({ testTimeout: 30_000 });
 
 const CLI = fileURLToPath(new URL("./check-new-coverage.mjs", import.meta.url));
 const ROOT = path.resolve("/coverage-fixture");
@@ -571,7 +574,7 @@ describe("CLI", () => {
       expect(result.stderr).toMatch(/base|referencia|valor/);
     }
     expect(fs.existsSync(path.join(root, "injected"))).toBe(false);
-  });
+  }, 15_000);
 
   it("falla fuera de Git y con cobertura inexistente o JSON inválido", () => {
     expect(cli(tempRoot(), ["--base", "HEAD"]).status).toBe(2);
@@ -581,7 +584,7 @@ describe("CLI", () => {
     const result = cli(root, ["--base", base]);
     expect(result.status).toBe(2);
     expect(result.stderr).toMatch(/coverage|cobertura|JSON/);
-  });
+  }, 15_000);
 
   it("da verde con diff vacío y reporte JSON vacío válido", () => {
     const { root, base } = repository();

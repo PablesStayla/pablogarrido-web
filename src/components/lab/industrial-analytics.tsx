@@ -270,7 +270,7 @@ function AnalyticsQualityNotes({ alertCount }: { alertCount: number }) {
           comprobar el efecto de datos incompletos sobre indicadores de proceso. No permite inferir
           causalidad ni afirmar mejoras operacionales.
         </p>
-        <p className="mt-4 font-mono text-[11px] leading-6 text-muted">
+        <p className="mt-4 break-words font-mono text-[11px] leading-6 text-muted">
           ETL: analytics/industrial/pipeline.py
           <br />
           Base de datos: SQLite en memoria

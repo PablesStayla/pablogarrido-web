@@ -7,7 +7,7 @@ import {
   attribution,
   type EventName,
   isLocalHostname,
-  PUBLIC_PATHS,
+  isTrackablePublicPath,
   safeLabel,
 } from "@/lib/analytics/shared";
 
@@ -81,12 +81,19 @@ function resolveClickRecord(url: URL, origin: string): ClickAction | null {
   return null;
 }
 
+const LAB_PATHS = new Set(["/laboratorio", "/proyectos/simulacion-metalurgica-flotacion-pourbaix"]);
+
+function readLabToolId(element: Element): string {
+  const container = element.closest("[data-lab-tool], section[id]");
+  if (!container) return "";
+  return container.getAttribute("data-lab-tool") ?? container.id;
+}
+
 /** Herramienta del laboratorio interactuada (o null). */
 function labToolOf(path: string, target: EventTarget | null): string | null {
-  if (path !== "/laboratorio") return null;
-  const element = target instanceof Element ? target : null;
-  const tool = element?.closest("section[id]")?.id ?? null;
-  return tool && LAB_TOOLS.has(tool) ? tool : null;
+  if (!LAB_PATHS.has(path) || !(target instanceof Element)) return null;
+  const tool = readLabToolId(target);
+  return LAB_TOOLS.has(tool) ? tool : null;
 }
 
 /** Etiqueta `data-analytics-project`/id de una sección visible (o null). */
@@ -163,7 +170,7 @@ export function AnalyticsTracker({
   useEffect(() => {
     if (
       blocked ||
-      !PUBLIC_PATHS.includes(path) ||
+      !isTrackablePublicPath(path) ||
       (!allowLocal && isLocalHostname(location.hostname))
     )
       return;
