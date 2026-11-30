@@ -67,6 +67,8 @@ Versiones vigentes (generadas desde `package.json`):
 | `pnpm db:generate` | Generar migración Drizzle |
 | `pnpm db:studio` | Drizzle Studio (explorar la BD) |
 | `pnpm db:reset` | Deshabilitado para PostgreSQL (no borrar datos remotos) |
+| `pnpm db:test:up` | Levantar PostgreSQL desechable local pegm_e2e en Docker (compose.test.yml, mismo servicio que el CI) |
+| `pnpm db:test:down` | Bajar el PostgreSQL de pruebas local y descartar sus datos |
 | `pnpm test:e2e` | Suite E2E (web :3100, admin :3101 y BD aislada) |
 | `pnpm evals:run` | Motor de evals de agentes (run/validate/baseline) |
 | `pnpm evals:report` | Generar informes de evals (evals/reports/) |

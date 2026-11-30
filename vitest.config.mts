@@ -26,9 +26,11 @@ export default defineConfig({
       // falla. Solo puede subir.
       // 2026-11-22: ratchet 40/48/40/40 → 58/60/58/58 tras cubrir las acciones
       // del panel, cron-auth, reindexado del asistente y rutas API restantes.
+      // 2026-11-30: ratchet 58/60/58/58 → 73/68/72/74 tras los refactors de
+      // complejidad (real local sin BD: 75/70/74/76; 2 puntos de margen).
       // El umbral se aplica al glob de src: scripts y apps no lo arrastran.
       thresholds: {
-        "src/**": { statements: 58, branches: 60, functions: 58, lines: 58 },
+        "src/**": { statements: 73, branches: 68, functions: 72, lines: 74 },
       },
     },
   },

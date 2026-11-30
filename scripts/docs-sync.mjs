@@ -98,6 +98,9 @@ export const SCRIPT_DOCS = {
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",
+  "db:test:up":
+    "Levantar PostgreSQL desechable local pegm_e2e en Docker (compose.test.yml, mismo servicio que el CI)",
+  "db:test:down": "Bajar el PostgreSQL de pruebas local y descartar sus datos",
   "test:e2e": "Suite E2E (web :3100, admin :3101 y BD aislada)",
   "evals:run": "Motor de evals de agentes (run/validate/baseline)",
   "evals:report": "Generar informes de evals (evals/reports/)",
