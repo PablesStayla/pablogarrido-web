@@ -84,3 +84,33 @@ export function formatCoordinates(lat: number, lon: number): string {
   const we = lon < 0 ? "O" : "E";
   return `${format(lat)}° ${ns} · ${format(lon)}° ${we}`;
 }
+
+/** Conteo por operador para leyenda y pie del mapa. */
+export function operatorCounts(list: readonly Yacimiento[]): { codelco: number; privadas: number } {
+  const codelco = list.filter((item) => item.operator === "Codelco").length;
+  return { codelco, privadas: list.length - codelco };
+}
+
+/** Mantiene la selección si sigue visible; si no, toma la primera visible ("" si no hay). */
+export function resolveSelectedId(visible: readonly Yacimiento[], selectedId: string): string {
+  if (visible.some((item) => item.id === selectedId)) return selectedId;
+  return visible[0]?.id ?? "";
+}
+
+type Projector = (point: [number, number]) => [number, number] | null;
+
+/**
+ * Escala gráfica honesta: largo en px de `targetKm` medido a 34° S, donde la
+ * deformación de Mercator para Chile central es representativa.
+ */
+export function scaleBarFor(
+  project: Projector,
+  targetKm = 200,
+): { px: number; targetKm: number } | null {
+  const a = project([-70, -34]);
+  const b = project([-69, -34]);
+  if (!a || !b) return null;
+  const pxPerDegree = Math.abs(b[0] - a[0]);
+  const kmPerDegree = 111.32 * Math.cos((34 * Math.PI) / 180);
+  return { px: (targetKm / kmPerDegree) * pxPerDegree, targetKm };
+}
