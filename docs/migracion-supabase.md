@@ -15,7 +15,8 @@ La SQLite original se conserva intacta y no se reutilizó ninguna base de PranaK
 - Solo el admin realiza semilla inicial. El frontend consume datos y acepta
   mensajes públicos bajo rate limiting. **No** se crea un usuario Supabase
   Auth: el login sigue siendo administrado por la aplicación Next.js.
-- Los SQL originales SQLite se archivaron en `legacy/sqlite/drizzle/`.
+- Los SQL originales SQLite se archivaron en el tag git `archivo/sqlite-pre-supabase`
+  (ruta `legacy/sqlite/`; recuperar con `git checkout archivo/sqlite-pre-supabase -- legacy`).
   El contenido de una BD SQLite en funcionamiento **no** fue exportado.
 
 ## 2. Preparar dos proyectos Supabase

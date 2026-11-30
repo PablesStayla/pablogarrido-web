@@ -442,6 +442,7 @@ describe("instrumentación y datos inválidos", () => {
     "export interface User { name: string }\nexport type Value = User;",
     'import type { User } from "./user";\nexport type { User };',
     "declare const value: number;\ndeclare function run(): void;",
+    '// Barril\nexport { a, b } from "./a";\nexport * from "./b";\nexport type { T } from "./t";',
   ])("acepta una fuente sin ejecución y sin entrada Istanbul: %s", (source) => {
     expect(evaluate(changes(FILE, [1, 2]), {}, [[FILE, source]])).toMatchObject({
       ok: true,
