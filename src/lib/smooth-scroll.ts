@@ -116,15 +116,24 @@ export function findStickyHeader(): HTMLElement | null {
   return document.querySelector<HTMLElement>("body > header, header.sticky");
 }
 
+/** Alto del encabezado a partir de lo medido; sin medida válida usa el alto por defecto. */
+export function headerHeightFrom(barHeight: number, borderBottom: number): number {
+  if (!(barHeight > 0)) return DEFAULT_HEADER_HEIGHT;
+  return Math.ceil(barHeight + (Number.isFinite(borderBottom) ? borderBottom : 0));
+}
+
+// Barra superior (primer hijo) y no el cajón móvil desplegado; si no hay, el encabezado entero.
+function topBarHeight(header: HTMLElement): number {
+  const topBar = header.firstElementChild as HTMLElement | null;
+  return topBar?.getBoundingClientRect().height || header.getBoundingClientRect().height;
+}
+
 /** Mide la barra superior fija (con borde inferior) sin incluir el cajón móvil desplegado. */
 export function measureStickyHeaderHeight(): number {
   const header = findStickyHeader();
   if (!header) return DEFAULT_HEADER_HEIGHT;
-  const topBar = header.firstElementChild as HTMLElement | null;
-  const barHeight = topBar?.getBoundingClientRect().height || header.getBoundingClientRect().height;
-  if (barHeight <= 0) return DEFAULT_HEADER_HEIGHT;
-  const borderBottom = Number.parseFloat(window.getComputedStyle(header).borderBottomWidth) || 0;
-  return Math.ceil(barHeight + borderBottom);
+  const borderBottom = Number.parseFloat(window.getComputedStyle(header).borderBottomWidth);
+  return headerHeightFrom(topBarHeight(header), borderBottom);
 }
 
 /** Sincroniza `--scroll-offset` en `<html>` para que CSS y JS compartan el mismo margen. */
@@ -147,8 +156,12 @@ function syncUrlHash(hashId: string): void {
 }
 
 /** Desplaza suavemente hasta el elemento `id` respetando el alto real del encabezado fijo. */
+function isBrowser(): boolean {
+  return typeof window !== "undefined" && typeof document !== "undefined";
+}
+
 export function scrollToElementId(hashId: string, options: { updateHash?: boolean } = {}): boolean {
-  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (!isBrowser()) return false;
   const target = document.getElementById(hashId);
   if (!target) return false;
   const headerHeight = measureStickyHeaderHeight();
