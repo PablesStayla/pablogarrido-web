@@ -1,0 +1,24 @@
+# Falsos positivos de gitleaks revisados a mano (2026-11-30, PR #117).
+# Una huella por hallazgo (commit:archivo:regla:línea): nunca reglas ni rutas
+# completas, para que un secreto nuevo en el mismo archivo siga fallando.
+# Todos son valores de prueba: contraseñas de tests/E2E, el vector público
+# TOTP del RFC 6238, placeholders sk_test_/pk_test_/whsec_test_ y ejemplos en
+# docs. f7bb6d9 es el commit inicial copiado de otra plantilla; esos archivos
+# ya no existen en el árbol.
+# Si gitleaks marca algo nuevo: rotar la clave si es real; solo añadir aquí la
+# huella exacta tras verificar que es un valor de prueba.
+2c05eea011ec10edb3e8a99b62340b22dd69fe80:src/lib/seed-credentials.test.ts:generic-api-key:17
+2c05eea011ec10edb3e8a99b62340b22dd69fe80:src/lib/seed-credentials.test.ts:generic-api-key:19
+55e607544fcccf4a1c444c7bde8a3915d5db6984:src/lib/totp.test.ts:generic-api-key:13
+af32e20ad6be08c8c69f561404e9ec14102f0bc4:docs/superpowers/plans/2026-10-16-harness-multiagente.md:generic-api-key:129
+af32e20ad6be08c8c69f561404e9ec14102f0bc4:docs/superpowers/plans/2026-10-16-harness-multiagente.md:generic-api-key:131
+c5d55b9add2c68181ffafa64387795d8f997eefc:tests/e2e/revocacion.spec.ts:generic-api-key:18
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:.agents/skills/playwright-best-practices/advanced/authentication-flows.md:generic-api-key:54
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:CODE_OF_CONDUCT.md:generic-api-key:538
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:apps/web/vitest.setup.ts:stripe-access-token:26
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tests/integration/webhooks.spec.ts:generic-api-key:251
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tests/integration/webhooks.spec.ts:generic-api-key:3
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tools/tests/env-validator-logic.test.ts:stripe-access-token:165
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tools/tests/validate-env-logic.test.ts:generic-api-key:103
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tools/tests/validate-env-logic.test.ts:generic-api-key:104
+f7bb6d99722dc50cfffb7111477fd115f8b3fc30:tools/tests/validate-env-logic.test.ts:stripe-access-token:142
