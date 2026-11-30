@@ -132,3 +132,19 @@ export function buildPageMetadata(options: PageMetadataOptions): Metadata {
   if (options.robots) meta.robots = options.robots;
   return meta;
 }
+
+// Los tokens de Google Search Console son base64url (~43 caracteres). Se valida
+// el formato para no emitir en el <head> un valor pegado con comillas o espacios.
+const VERIFICATION_TOKEN = /^[A-Za-z0-9_-]{10,128}$/;
+
+/**
+ * `<meta name="google-site-verification">` desde GOOGLE_SITE_VERIFICATION.
+ * Sin variable (o con un valor inválido) no se emite nada: el token vive en
+ * Vercel, no en git, y rotarlo no requiere desplegar código.
+ */
+export function siteVerification(
+  token: string | undefined = process.env.GOOGLE_SITE_VERIFICATION,
+): Metadata["verification"] {
+  const value = token?.trim() ?? "";
+  return VERIFICATION_TOKEN.test(value) ? { google: value } : undefined;
+}
