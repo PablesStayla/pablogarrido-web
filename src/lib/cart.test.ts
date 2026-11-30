@@ -64,4 +64,38 @@ describe("carrito", () => {
     expect(parseStoredCart(JSON.stringify([{ type: "course" }]))).toEqual([]);
     expect(parseStoredCart(JSON.stringify([course, course]))).toEqual([course]);
   });
+
+  it("valida cada campo como el esquema anterior: un ítem inválido vacía el carrito", () => {
+    const invalid: unknown[] = [
+      null,
+      "texto",
+      { ...course, type: "libro" },
+      { ...course, id: 0 },
+      { ...course, id: 1.5 },
+      { ...course, id: "1" },
+      { ...course, slug: "   " },
+      { ...course, slug: "x".repeat(121) },
+      { ...course, title: 42 },
+      { ...course, title: "x".repeat(201) },
+      { ...course, priceClp: -1 },
+      { ...course, priceClp: 10.5 },
+    ];
+    for (const item of invalid) {
+      expect(parseStoredCart(JSON.stringify([template, item]))).toEqual([]);
+    }
+    expect(parseStoredCart(JSON.stringify({ items: [course] }))).toEqual([]);
+  });
+
+  it("recorta textos, descarta campos ajenos y respeta el límite", () => {
+    const stored = [{ ...course, slug: "  flotacion ", title: " Flotación ", extra: "fuera" }];
+    expect(parseStoredCart(JSON.stringify(stored))).toEqual([course]);
+    expect(parseStoredCart(JSON.stringify([{ ...template, priceClp: 0 }]))).toEqual([
+      { ...template, priceClp: 0 },
+    ]);
+    const tooMany = Array.from({ length: CART_LIMIT + 1 }, (_, index) => ({
+      ...course,
+      id: index + 1,
+    }));
+    expect(parseStoredCart(JSON.stringify(tooMany))).toEqual([]);
+  });
 });

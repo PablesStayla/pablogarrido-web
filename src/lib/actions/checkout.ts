@@ -5,12 +5,12 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
-import { type CheckoutItem, checkoutItemSchema, checkoutPayload } from "@/lib/cart";
+import { type CheckoutItem, checkoutPayload } from "@/lib/cart";
 import { getPurchasableCourses, getPurchasableTemplates } from "@/lib/data";
 import { createMpPreference, mpConfigured } from "@/lib/mercadopago";
 import { createPurchaseToken, hashPurchaseToken } from "@/lib/purchase-token";
 import { clientIp, consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
-import { checkoutSchema } from "@/lib/validation";
+import { checkoutItemSchema, checkoutSchema } from "@/lib/validation";
 
 /**
  * Checkout público: valida el carrito, tarifa desde la base de datos, crea la
