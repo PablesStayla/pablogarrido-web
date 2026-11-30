@@ -266,9 +266,15 @@ Sin ninguna clave: la página avisa, el cron responde 503 y no se toca nada.
 `.github/workflows/lighthouse.yml` corre cada lunes 07:23 UTC (y bajo demanda):
 autoría de producción `pablogarrido.vercel.app` (`/`, `/proyectos`, `/cursos`)
 con Lighthouse CI y publicación del informe como artefacto del run + enlace
-temporal público. Es **informativa** (sin asserts): visibilidad continua de
-rendimiento/accesibilidad/SEO/buenas prácticas sin bloquear despliegues ni PRs.
-Para convertirla en guardia, añade umbrales en la acción (`treosh/lighthouse-ci-action`).
+temporal público. Es una **guardia post-despliegue**: los umbrales viven en
+`.github/lighthouserc.json` (mediana de 3 corridas; rendimiento ≥ 0,85 y
+accesibilidad, buenas prácticas y SEO ≥ 0,95, todos como `error`). Si una
+categoría cae, el workflow falla y GitHub notifica. No bloquea PRs ni
+despliegues porque audita producción, no la rama.
+
+> Estado conocido: el baseline del 2026-11-30 dio rendimiento 76 en `/` (móvil),
+> así que la guardia queda en rojo hasta optimizar LCP/TBT de la portada. Es
+> deuda real a propósito: no bajar el umbral para ponerla en verde.
 
 
 ## Backups de la base de datos

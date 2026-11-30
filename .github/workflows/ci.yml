@@ -37,6 +37,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Historial completo: la cobertura diferencial calcula el merge-base con la rama base del PR.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -74,6 +77,15 @@ jobs:
         run: pnpm exec vitest run --coverage
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
+
+      # Puerta dura: líneas y ramas nuevas del PR con cobertura ≥ 80 % frente al
+      # merge-base con su rama base (los PR apilados comparan contra su base real).
+      # La rama va por env, nunca interpolada en el script (evita inyección).
+      - name: Cobertura diferencial (≥ 80 % en código nuevo)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node scripts/check-new-coverage.mjs --base "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
 
       - name: Type check (TypeScript 7)
         run: pnpm run type-check
@@ -140,6 +152,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Historial completo: gitleaks escanea todos los commits, no solo el último.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -166,6 +181,21 @@ jobs:
       # (no reemplaza) gitleaks. Falla si aparece una clave real en el diff.
       - name: Escaneo de secretos (check-secrets)
         run: pnpm run check:secrets
+
+      # Gitleaks sobre todo el historial git. Binario de versión fija verificado
+      # por SHA256 (sin Actions de terceros). Para actualizar: cambiar versión y
+      # suma con gitleaks_<versión>_checksums.txt de la release oficial.
+      - name: Escaneo de secretos en historial (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
 
       - name: Verificar pipeline de analítica (Python y SQLite)
         run: |

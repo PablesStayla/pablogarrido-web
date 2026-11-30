@@ -88,13 +88,13 @@ export const SCRIPT_DOCS = {
     "Verificar scripts (sintaxis de todos los .mjs + importación de los módulos curados)",
   "check:split": "Comprobar aislamiento de rutas y archivos comunes de ambas aplicaciones",
   "check:secrets":
-    "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks)",
+    "Escaneo de secretos de alta precisión sobre archivos versionados (complementa gitleaks en CI)",
   "check:complexity":
     "Complejidad ciclomática por función (1–5): falla ante errores nuevos o peores que la línea base heredada + avisos de tamaño, anidamiento y parámetros",
   "check:complexity:baseline":
     "Regenerar scripts/complexity-baseline.json (solo tras pagar deuda; nunca para aceptar errores nuevos)",
   "check:new-coverage":
-    "Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json)",
+    "Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json; en CI bloquea cada PR contra su rama base)",
   "db:generate": "Generar migración Drizzle",
   "db:studio": "Drizzle Studio (explorar la BD)",
   "db:reset": "Deshabilitado para PostgreSQL (no borrar datos remotos)",

@@ -1,9 +1,10 @@
 name: Lighthouse (rendimiento y calidad)
 
 # Auditoría semanal de rendimiento/accesibilidad/SEO/buenas prácticas sobre la
-# producción real (pablogarrido.vercel.app). Informativa: publica el informe
-# como artefacto y en tmp.public-storage del run; NO bloquea PRs ni despliegues.
-# Para convertirla en guardia, añadir asserts en la config de LHCI (umbrales).
+# producción real (pablogarrido.vercel.app). Guardia post-despliegue: si alguna
+# categoría cae bajo su umbral (.github/lighthouserc.json, mediana de 3 corridas)
+# el workflow falla y GitHub notifica. NO bloquea PRs: audita producción, no la
+# rama. El informe se publica como artefacto y en tmp.public-storage del run.
 on:
   # Lunes 07:23 UTC (después del backup 05:17 y de los crons diarios 06:xx).
   schedule:
@@ -16,10 +17,14 @@ permissions:
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Lighthouse CI (informe, no bloqueante)
-        uses: treosh/lighthouse-ci-action@v12
+      # El checkout solo aporta la config de umbrales.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lighthouse CI (umbrales por categoría)
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12.6.2
         env:
           LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
         with:
@@ -27,5 +32,6 @@ jobs:
             https://pablogarrido.vercel.app/
             https://pablogarrido.vercel.app/proyectos
             https://pablogarrido.vercel.app/cursos
+          configPath: ./.github/lighthouserc.json
           uploadArtifacts: true
           temporaryPublicStorage: true
