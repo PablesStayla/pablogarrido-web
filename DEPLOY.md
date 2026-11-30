@@ -272,11 +272,16 @@ accesibilidad, buenas prácticas y SEO ≥ 0,95, todos como `error`). Si una
 categoría cae, el workflow falla y GitHub notifica. No bloquea PRs ni
 despliegues porque audita producción, no la rama.
 
-> Estado medido (run 46465266357, 2026-11-30, móvil, mediana de 3): `/` 93,
-> `/proyectos` 93, `/cursos` 98 de rendimiento; a11y 100, BP 96 y SEO 100 en
-> todas, así que la guardia queda en verde. El 76 del baseline anterior venía de
-> una sola corrida: la primera corrida en frío de `/` todavía marca 67 (TBT
-> 2,1 s). Por eso se usa la mediana; no volver a una sola corrida.
+> Estado medido (run 46502147370, 2026-11-30, móvil, mediana de 3): `/` 94,
+> `/proyectos` 92, `/cursos` 96 de rendimiento; a11y, buenas prácticas y SEO en
+> 100 en todas, así que la guardia queda en verde.
+>
+> La **primera corrida de cada job** sale peor (~67, TBT ~2 s) por el arranque del
+> Chrome del runner, no por el sitio: el servidor responde en 0 ms, el runner
+> registra su menor índice de CPU en esa corrida y todo el hilo principal se
+> enlentece por igual, incluidos el parseo de HTML y los estilos. Le toca a `/`
+> solo por ser la primera URL. Por eso se usa la mediana: no volver a una sola
+> corrida ni optimizar la portada por ese número.
 
 
 ## Backups de la base de datos

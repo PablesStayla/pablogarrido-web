@@ -103,37 +103,47 @@ function startItem(state: ProseState, text: string, ordered: boolean): void {
   state.items.push(text);
 }
 
-function proseBlocks(segment: string): Block[] {
-  const state: ProseState = { paragraph: [], items: [], ordered: false, blocks: [] };
-  for (const raw of segment.split("\n")) {
-    const trimmed = raw.trim();
-    const unordered = /^[-•]\s+/.exec(trimmed);
-    const numbered = /^(\d+)[.)]\s+/.exec(trimmed);
-    const heading = /^#{1,6}\s+/.exec(trimmed);
-    if (unordered) {
-      startItem(state, trimmed.slice(unordered[0].length), false);
-      continue;
-    }
-    if (numbered) {
-      startItem(state, trimmed.slice(numbered[0].length), true);
-      continue;
-    }
-    if (heading) {
-      flushParagraph(state);
-      flushList(state);
-      state.blocks.push({ kind: "heading", text: trimmed.slice(heading[0].length) });
-      continue;
-    }
-    if (trimmed === "") {
-      flushParagraph(state);
-      flushList(state);
-      continue;
-    }
-    flushList(state);
-    state.paragraph.push(raw);
-  }
+function closeBlocks(state: ProseState): void {
   flushParagraph(state);
   flushList(state);
+}
+
+// Marcadores de línea en orden de prioridad: viñeta, número, título.
+const PROSE_RULES: ReadonlyArray<{
+  pattern: RegExp;
+  apply: (state: ProseState, text: string) => void;
+}> = [
+  { pattern: /^[-•]\s+/, apply: (state, text) => startItem(state, text, false) },
+  { pattern: /^(\d+)[.)]\s+/, apply: (state, text) => startItem(state, text, true) },
+  {
+    pattern: /^#{1,6}\s+/,
+    apply: (state, text) => {
+      closeBlocks(state);
+      state.blocks.push({ kind: "heading", text });
+    },
+  },
+];
+
+function applyProseLine(state: ProseState, raw: string): void {
+  const trimmed = raw.trim();
+  for (const rule of PROSE_RULES) {
+    const marker = rule.pattern.exec(trimmed);
+    if (!marker) continue;
+    rule.apply(state, trimmed.slice(marker[0].length));
+    return;
+  }
+  if (trimmed === "") {
+    closeBlocks(state);
+    return;
+  }
+  flushList(state);
+  state.paragraph.push(raw);
+}
+
+function proseBlocks(segment: string): Block[] {
+  const state: ProseState = { paragraph: [], items: [], ordered: false, blocks: [] };
+  for (const raw of segment.split("\n")) applyProseLine(state, raw);
+  closeBlocks(state);
   return state.blocks;
 }
 
@@ -248,41 +258,57 @@ function renderLines(lines: string[]): ReactNode[] {
 }
 
 /** Monta un bloque; ensamblado determinista sin claves por índice. */
+type BlockOf<K extends Block["kind"]> = Extract<Block, { kind: K }>;
+
+function renderCode(block: BlockOf<"code">): ReactNode {
+  return (
+    <pre
+      key={blockKey("code", block)}
+      className="max-w-full overflow-x-auto border border-line bg-bg px-3 py-2 font-mono text-[11px] leading-relaxed text-ink"
+    >
+      <code>{block.code}</code>
+    </pre>
+  );
+}
+
+function renderList(block: BlockOf<"list">): ReactNode {
+  const listKey = blockKey("list", block);
+  const ListTag = block.ordered ? "ol" : "ul";
+  return (
+    <ListTag
+      key={listKey}
+      className={`flex flex-col gap-1 pl-4 ${block.ordered ? "list-decimal" : "list-disc"}`}
+    >
+      {block.items.map((item) => {
+        const itemKey = `${listKey}${lineKey(item)}`;
+        return <li key={itemKey}>{inline(item)}</li>;
+      })}
+    </ListTag>
+  );
+}
+
+function renderHeading(block: BlockOf<"heading">): ReactNode {
+  return (
+    <p key={blockKey("heading", block)} className="font-serif font-semibold text-ink">
+      {inline(block.text)}
+    </p>
+  );
+}
+
+function renderParagraph(block: BlockOf<"paragraph">): ReactNode {
+  return <p key={blockKey("paragraph", block)}>{renderLines(block.lines)}</p>;
+}
+
+const BLOCK_RENDERERS: { [K in Block["kind"]]: (block: BlockOf<K>) => ReactNode } = {
+  code: renderCode,
+  list: renderList,
+  heading: renderHeading,
+  paragraph: renderParagraph,
+};
+
 function renderBlock(block: Block): ReactNode {
-  switch (block.kind) {
-    case "code":
-      return (
-        <pre
-          key={blockKey("code", block)}
-          className="max-w-full overflow-x-auto border border-line bg-bg px-3 py-2 font-mono text-[11px] leading-relaxed text-ink"
-        >
-          <code>{block.code}</code>
-        </pre>
-      );
-    case "list": {
-      const listKey = blockKey("list", block);
-      const ListTag = block.ordered ? "ol" : "ul";
-      return (
-        <ListTag
-          key={listKey}
-          className={`flex flex-col gap-1 pl-4 ${block.ordered ? "list-decimal" : "list-disc"}`}
-        >
-          {block.items.map((item) => {
-            const itemKey = `${listKey}${lineKey(item)}`;
-            return <li key={itemKey}>{inline(item)}</li>;
-          })}
-        </ListTag>
-      );
-    }
-    case "heading":
-      return (
-        <p key={blockKey("heading", block)} className="font-serif font-semibold text-ink">
-          {inline(block.text)}
-        </p>
-      );
-    case "paragraph":
-      return <p key={blockKey("paragraph", block)}>{renderLines(block.lines)}</p>;
-  }
+  const render = BLOCK_RENDERERS[block.kind] as (block: Block) => ReactNode;
+  return render(block);
 }
 
 export function Markdown({ children }: { children: string }) {
