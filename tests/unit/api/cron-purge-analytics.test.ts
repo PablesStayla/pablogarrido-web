@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const purgeOldAnalyticsEventsMock = vi.fn();
+const purgeOldMessagesMock = vi.fn();
+const purgeOldPaymentEventsMock = vi.fn();
 
 vi.mock("@/lib/purge-analytics", () => ({
   purgeOldAnalyticsEvents: () => purgeOldAnalyticsEventsMock(),
+  purgeOldMessages: () => purgeOldMessagesMock(),
+  purgeOldPaymentEvents: () => purgeOldPaymentEventsMock(),
 }));
 
 import { GET } from "../../../apps/admin/src/app/api/cron/purge-analytics/route";
@@ -35,6 +39,8 @@ describe("GET /api/cron/purge-analytics", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.stubEnv("CRON_SECRET", "super-secret-cron");
     purgeOldAnalyticsEventsMock.mockResolvedValue(42);
+    purgeOldMessagesMock.mockResolvedValue(3);
+    purgeOldPaymentEventsMock.mockResolvedValue(7);
 
     const res = await GET(
       new Request("https://admin.pegm.cl/api/cron/purge-analytics", {
@@ -42,7 +48,12 @@ describe("GET /api/cron/purge-analytics", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, deleted: 42 });
+    expect(await res.json()).toEqual({
+      ok: true,
+      deleted: 42,
+      messagesDeleted: 3,
+      paymentEventsDeleted: 7,
+    });
     logSpy.mockRestore();
   });
 

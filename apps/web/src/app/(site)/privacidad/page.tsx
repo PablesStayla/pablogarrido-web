@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/lib/data";
-import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
+import {
+  ANALYTICS_RETENTION_DAYS,
+  MESSAGES_RETENTION_DAYS,
+  PAYMENT_EVENTS_RETENTION_DAYS,
+} from "@/lib/purge-analytics";
 import { buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -52,17 +56,20 @@ export default async function PrivacidadPage() {
       <h2 className="mt-10 font-serif text-2xl">2. Formulario de contacto</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Cuando envías un mensaje, guardamos tu nombre, correo electrónico y el contenido del mensaje
-        únicamente para leerlo y responderte. Para prevenir abuso, el límite de envíos usa un hash
-        HMAC efímero de la IP (nunca se almacena tu IP en texto plano).
+        únicamente para leerlo y responderte. Los mensajes se purgan automáticamente a los{" "}
+        {MESSAGES_RETENTION_DAYS} días (24 meses), o antes si pides su eliminación. Para prevenir
+        abuso, el límite de envíos usa un hash HMAC efímero de la IP (nunca se almacena tu IP en
+        texto plano).
       </p>
 
       <h2 className="mt-10 font-serif text-2xl">3. Compras de cursos y plantillas</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Si adquieres un curso o plantilla, registramos tu nombre, correo electrónico, los productos
         seleccionados, el monto en CLP, el estado del pago y el identificador de operación devuelto
-        por Mercado Pago para confirmar tu acceso. Los datos de tarjeta o medio de pago son
-        procesados íntegramente por Mercado Pago (Checkout Pro); este sitio nunca recibe ni almacena
-        datos financieros de tu tarjeta.
+        por Mercado Pago para confirmar tu acceso. Los registros técnicos de webhooks de la pasarela
+        se purgan automáticamente a los {PAYMENT_EVENTS_RETENTION_DAYS} días. Los datos de tarjeta o
+        medio de pago son procesados íntegramente por Mercado Pago (Checkout Pro); este sitio nunca
+        recibe ni almacena datos financieros de tu tarjeta.
       </p>
 
       <h2 className="mt-10 font-serif text-2xl">4. Asistente interactivo</h2>
