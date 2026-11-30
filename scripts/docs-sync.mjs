@@ -138,6 +138,8 @@ export const ENV_DOCS = {
   MP_SANDBOX:
     "Redirige el checkout de Mercado Pago a sandbox_init_point con 1 o true (opcional; solo credenciales de prueba, vacío en producción)",
   NEXT_PUBLIC_SITE_URL: "URL del frontend público (sitemap, SEO, canonical)",
+  GOOGLE_SITE_VERIFICATION:
+    "Token de verificación de Google Search Console (opcional; solo web; emite la meta google-site-verification)",
   NEXT_PUBLIC_PUBLIC_SITE_URL: "URL pública para enlace desde el panel",
   ADMIN_TOTP_SECRET:
     "Secreto TOTP del segundo factor del panel (opcional; `pnpm totp:generate` lo genera)",

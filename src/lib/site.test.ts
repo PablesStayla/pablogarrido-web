@@ -4,6 +4,7 @@ import {
   pageOpenGraph,
   pageTwitter,
   ROBOTS_DISALLOW_PATHS,
+  siteVerification,
   trimMetaDescription,
 } from "./site";
 
@@ -81,5 +82,25 @@ describe("trimMetaDescription, buildPageMetadata y ROBOTS_DISALLOW_PATHS", () =>
     expect(ROBOTS_DISALLOW_PATHS).toEqual(
       expect.arrayContaining(["/admin", "/api/", "/monitoring", "/carrito", "/cursos/gracias"]),
     );
+  });
+});
+
+describe("siteVerification", () => {
+  const token = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde";
+
+  it("emite el token de Google si tiene formato válido", () => {
+    expect(siteVerification(token)).toEqual({ google: token });
+    expect(
+      siteVerification(`  ${token}
+`),
+    ).toEqual({ google: token });
+  });
+
+  it("no emite nada sin variable o con valores inválidos", () => {
+    expect(siteVerification(undefined)).toBeUndefined();
+    expect(siteVerification("")).toBeUndefined();
+    expect(siteVerification("corto")).toBeUndefined();
+    expect(siteVerification('"><script>alert(1)</script>')).toBeUndefined();
+    expect(siteVerification(`content="${token}"`)).toBeUndefined();
   });
 });
