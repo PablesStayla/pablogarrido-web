@@ -484,7 +484,7 @@ const FOLLOWUPS_ES: Record<string, string[]> = {
   ],
   fondecyt: [
     "Cuéntame sobre su memoria en CODELCO",
-    "¿Qué estudios de posgrado cursa?",
+    "¿Qué formación académica y certificaciones tiene?",
     "¿Qué proyectos destacados tiene?",
   ],
   education: [
