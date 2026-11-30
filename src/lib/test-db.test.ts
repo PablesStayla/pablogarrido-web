@@ -51,7 +51,7 @@ describe("sentenciasDe", () => {
     for (const tag of MIGRACIONES_APLICADAS) {
       const source = readFileSync(path.join(process.cwd(), "drizzle", `${tag}.sql`), "utf8");
       for (const sentencia of sentenciasDe(source)) {
-        expect(sentencia, tag).not.toMatch(/\bpegm_(web|admin)\b/);
+        expect(sentencia, tag).not.toMatch(/\b(pegm_(web|admin)|anon|authenticated)\b/);
       }
     }
   });

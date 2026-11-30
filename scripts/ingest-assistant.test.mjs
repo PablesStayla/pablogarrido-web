@@ -72,19 +72,26 @@ describe("ingest-assistant (CLI)", () => {
       expect(error).toContain("pnpm exec drizzle-kit migrate");
     });
 
-    it("con el proveedor de embeddings inalcanzable falla sin tocar la tabla", () => {
-      for (const args of [[], ["--static"]]) {
-        const { codigo, salida, error } = ejecutar(
-          {
-            DATABASE_URL: TEST_DB,
-            LLM_API_KEY: "k",
-            LLM_BASE_URL: "http://127.0.0.1:9",
-          },
-          args,
-        );
-        expect(codigo, args.join(" ")).toBe(1);
-        expect(error).toContain("[ingest] falló:");
-        expect(salida).not.toContain("[ingest] listo");
+    it("con el proveedor de embeddings inalcanzable falla sin tocar la tabla", async () => {
+      const { Pool } = await import("pg");
+      const pool = new Pool({ connectionString: TEST_DB, max: 1 });
+      await pool.query("CREATE TABLE IF NOT EXISTS assistant_chunks (id serial primary key)");
+      try {
+        for (const args of [[], ["--static"]]) {
+          const { codigo, salida, error } = ejecutar(
+            {
+              DATABASE_URL: TEST_DB,
+              LLM_API_KEY: "k",
+              LLM_BASE_URL: "http://127.0.0.1:9",
+            },
+            args,
+          );
+          expect(codigo, args.join(" ")).toBe(1);
+          expect(error).toContain("[ingest] falló:");
+          expect(salida).not.toContain("[ingest] listo");
+        }
+      } finally {
+        await pool.end();
       }
     });
   });
