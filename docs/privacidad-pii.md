@@ -7,10 +7,10 @@
 | Tabla | Datos | Clasificación | Retención / purga | Acceso |
 |---|---|---|---|---|
 | `users` | `email`, `name`, `password_hash` (scrypt), `session_epoch` | PII directa (solo Pablo, admin) | Mientras el panel exista; sin auto-purga | Rol admin (RLS) |
-| `messages` | `name`, `email`, `body`, `read`, `created_at` | **PII directa** (remitente de contacto) | Sin auto-purga — decisión pendiente: purga a 24 meses o a solicitud | Rol admin |
+| `messages` | `name`, `email`, `body`, `read`, `created_at` | **PII directa** (remitente de contacto) | **730 días (24 meses)**, cron diario `purge-analytics` 06:17 UTC (o antes a solicitud) | Rol admin |
 | `purchases` | `buyer_name`, `buyer_email`, `amount_clp`, `status`, `source`, `mp_preference_id`, `mp_payment_id`, `public_token_hash`, `created_at` | **PII directa + transaccional** (comprador) | Sin auto-purga (soporte de acceso y respaldo contable; anonimización/borrado a solicitud sujeto a obligación tributaria) | Rol web (creación/consulta por token) / admin |
 | `purchase_items` | `purchase_id`, `product_type`, `product_id`, `slug`, `title`, `unit_price_clp` | Transaccional (vinculada a `purchases`) | Borrado en cascada al eliminar `purchases` (`ON DELETE CASCADE`) | Rol web / admin |
-| `payment_events` | `mp_payment_id`, `topic`, `payload` (jsonb webhook MP), `signature_valid`, `processed`, `error`, `received_at` | Operativa / PII potencial en `payload` externo | Sin auto-purga — decisión pendiente: purga de payloads antiguos (> 90/180 días) | Rol web (webhook) / admin |
+| `payment_events` | `mp_payment_id`, `topic`, `payload` (jsonb webhook MP), `signature_valid`, `processed`, `error`, `received_at` | Operativa / PII potencial en `payload` externo | **180 días**, cron diario `purge-analytics` 06:17 UTC | Rol web (webhook) / admin |
 | `audit_log` | `user_email`, `action`, `entity`, `detail`, `event`, `ip_hash` (HMAC, nunca IP en claro), `user_agent`, `created_at` | PII indirecta (admin) | Sin auto-purga (registro operativo) | Rol admin |
 | `analytics_events` | `visitor_id`, `session_id` (id aleatorios, sin IP), `page_id`, `path`, `label`, `source`, `campaign`, `device`, `ts` | Pseudónima; sin identificadores directos | **90 días**, cron `purge-analytics` diario 06:17 UTC | Rol web (escritura) / admin (lectura) |
 | `rate_limits` | `key` (HMAC de IP), ventanas | Pseudónima | Ventanas efímeras; índice por `window_start` | Roles web/admin |
@@ -32,7 +32,5 @@
 5. Registrar la solicitud y la acción en `audit_log` (evento `privacy.delete_request`).
 
 ## Pendientes honestos
-- La purga de `messages` a 24 meses **no está implementada**; requiere decisión del dueño (¿auto-purga o retención indefinida con borrado a solicitud?).
-- La purga de `payment_events.payload` antiguos **no está implementada**; conviene decidir ventana (p. ej. 90 o 180 días) para no acumular payloads crudos de Mercado Pago indefinidamente.
 - `audit_log.user_agent` puede incluir pistas de dispositivo; aceptado como operativo, no se usa para perfilado.
 - Verificación en BD de la última purga (`SELECT max(created_at) FROM analytics_events`) → parte del cierre de PRA-11.

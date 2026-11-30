@@ -61,3 +61,69 @@ jobs:
           name: pegm-backup-${{ github.run_id }}
           path: pegm-*.dump.enc*
           retention-days: 30
+
+  verify-restore:
+    name: Verificar descifrado y restore en Postgres efímero
+    needs: dump
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pegm_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pegm_restore_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Descargar artefacto cifrado
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pegm-backup-${{ github.run_id }}
+          path: restore-check
+
+      - name: Instalar cliente PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Verificar HMAC, descifrar, restaurar y validar conteos
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_MAC_KEY: ${{ secrets.BACKUP_MAC_KEY }}
+          RESTORE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pegm_restore_test
+        run: |
+          set -euo pipefail
+          enc=$(ls restore-check/pegm-*.dump.enc)
+          sig="${enc}.sha256"
+          mac_key="${BACKUP_MAC_KEY:-$BACKUP_ENCRYPTION_KEY}"
+          expected=$(cat "$sig")
+          actual=$(openssl dgst -sha256 -hmac "$mac_key" < "$enc" | sed 's/.*= //')
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::HMAC-SHA256 inválido: el respaldo cifrado está corrupto o la clave MAC no coincide."
+            exit 1
+          fi
+          echo "HMAC-SHA256 verificado."
+
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 \
+            -pass env:BACKUP_ENCRYPTION_KEY \
+            -in "$enc" -out restore-check/plain.dump
+
+          # Restaurar esquema public en Postgres 16 efímero (sin roles exclusivos de Supabase).
+          pg_restore --schema=public --no-owner --no-privileges --dbname="$RESTORE_URL" restore-check/plain.dump || true
+
+          counts=$(psql "$RESTORE_URL" -Atc "SELECT (SELECT count(*) FROM public.settings), (SELECT count(*) FROM public.projects), (SELECT count(*) FROM public.courses), (SELECT count(*) FROM public.lessons);")
+          echo "Conteos restaurados (settings|projects|courses|lessons): $counts"
+          IFS='|' read -r settings_n projects_n courses_n lessons_n <<< "$counts"
+          if [ "${settings_n:-0}" -lt 1 ] || [ "${projects_n:-0}" -lt 1 ]; then
+            echo "::error::Restore incompleto: settings=${settings_n:-0}, projects=${projects_n:-0}."
+            exit 1
+          fi
+
+      - name: Limpiar volcado descifrado
+        if: always()
+        run: rm -rf restore-check
