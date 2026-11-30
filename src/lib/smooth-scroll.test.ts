@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeScrollOffset,
   computeScrollTop,
   consumePendingHashNavigation,
+  headerHeightFrom,
+  measureStickyHeaderHeight,
   normalizePathname,
   parseInternalNavigation,
   preferredScrollBehavior,
   queuePendingHashNavigation,
+  scrollToElementId,
 } from "@/lib/smooth-scroll";
 
 describe("smooth-scroll", () => {
@@ -86,5 +89,73 @@ describe("smooth-scroll", () => {
   it("respeta prefers-reduced-motion al elegir el comportamiento de scroll", () => {
     expect(preferredScrollBehavior(false)).toBe("smooth");
     expect(preferredScrollBehavior(true)).toBe("auto");
+  });
+});
+
+describe("headerHeightFrom", () => {
+  it("suma barra y borde inferior redondeando hacia arriba", () => {
+    expect(headerHeightFrom(64.2, 1)).toBe(66);
+  });
+
+  it("ignora un borde no numérico", () => {
+    expect(headerHeightFrom(64, Number.NaN)).toBe(64);
+  });
+
+  it("usa el alto por defecto sin medida válida", () => {
+    expect(headerHeightFrom(0, 1)).toBe(73);
+    expect(headerHeightFrom(Number.NaN, 1)).toBe(73);
+  });
+});
+
+describe("medición y desplazamiento con DOM simulado", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const rect = (height: number, top = 0) => ({ getBoundingClientRect: () => ({ height, top }) });
+
+  function stubDom({ topBar = 60, header = 90, border = "1px", target = rect(0, 500) } = {}) {
+    const headerEl = { ...rect(header), firstElementChild: topBar ? rect(topBar) : null };
+    const scrollTo = vi.fn();
+    const pushState = vi.fn();
+    vi.stubGlobal("document", {
+      querySelector: () => headerEl,
+      getElementById: (id: string) => (id === "contacto" ? target : null),
+      documentElement: { style: { setProperty: vi.fn() } },
+    });
+    vi.stubGlobal("window", {
+      getComputedStyle: () => ({ borderBottomWidth: border }),
+      matchMedia: () => ({ matches: false }),
+      location: { hash: "", pathname: "/", search: "" },
+      history: { pushState },
+      scrollY: 100,
+      scrollTo,
+    });
+    return { scrollTo, pushState };
+  }
+
+  it("mide la barra superior más su borde", () => {
+    stubDom({ topBar: 60, border: "1px" });
+    expect(measureStickyHeaderHeight()).toBe(61);
+  });
+
+  it("usa el encabezado entero si no hay barra superior", () => {
+    stubDom({ topBar: 0, header: 90, border: "" });
+    expect(measureStickyHeaderHeight()).toBe(90);
+  });
+
+  it("desplaza al elemento descontando encabezado y respiro, y actualiza el hash", () => {
+    const { scrollTo, pushState } = stubDom();
+    expect(scrollToElementId("contacto", { updateHash: true })).toBe(true);
+    // 100 (scrollY) + 500 (top) − (61 encabezado + 20 respiro) = 519
+    expect(scrollTo).toHaveBeenCalledWith({ top: 519, behavior: "smooth" });
+    expect(pushState).toHaveBeenCalledWith(null, "", "/#contacto");
+  });
+
+  it("devuelve false si el destino no existe o no hay navegador", () => {
+    stubDom();
+    expect(scrollToElementId("no-existe")).toBe(false);
+    vi.unstubAllGlobals();
+    expect(scrollToElementId("contacto")).toBe(false);
   });
 });
