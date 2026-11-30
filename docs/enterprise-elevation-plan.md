@@ -123,11 +123,21 @@ Builds y tests verdes, backup restaurado con evidencia, Mejora IA con ≥ 1 cicl
 - Inventario PII: `docs/privacidad-pii.md` (mensajes = PII directa; analítica se purga a 90 días; `messages` sin auto-purga → decisión del dueño pendiente).
 - FinOps: `docs/runbooks/finops-mensual.md` (revisión mensual 10 min, alertas USD 1 pendientes del dueño).
 
+### 2026-11-30 — endurecimiento operativo, privacidad, analítica y 1.er baseline (PR #111)
+- **Privacidad/PII:** `/privacidad` alineada con el almacenamiento real (contacto, Mercado Pago, asistente IA, `localStorage`/`sessionStorage`); `docs/privacidad-pii.md` actualizado con `purchases`, `purchase_items` y `payment_events`.
+- **Analítica y rutas:** `isTrackablePublicPath` habilita medición en `/proyectos/[slug]`, `/cursos`, `/cursos/[slug]`, `/carrito` y `/privacidad` (excluye `/cursos/gracias`); `lab_interaction` reactivado en `/proyectos/simulacion-metalurgica-flotacion-pourbaix`.
+- **Gobernanza y CI:** branch protection activada en `main` (`build`, `e2e`, `guards`, `strict: true`, `enforce_admins: true`, sin force-push ni borrado); crons `uptime.yml` (cada 6 h) y `load-assistant.yml` (semanal, solo `@pegm/web`) ajustados; 4 fallos reales de CI/E2E corregidos (roles `anon`/`authenticated` en `test-db`, tabla `assistant_chunks`, overflow 320 px y hash LHCI).
+- **Backup semanal en verde:** run `46326851623` (48 s, `pg_dump` cifrado AES-256-CBC + HMAC-SHA256 subido como artefacto 30 días). *Restore real en base temporal sigue pendiente para cerrar P0.*
+- **1.er baseline real de Lighthouse** (run `46329100497`, 2026-11-30, móvil):
+  - `/`: Perf 76 (LCP 3,0 s, TBT 550 ms, CLS 0,006) · A11y 100 · BP 96 · SEO 100.
+  - `/proyectos`: Perf 95 (LCP 2,7 s, TBT 110 ms, CLS 0,003) · A11y 98 (`heading-order`) · BP 96 · SEO 100.
+  - `/cursos`: Perf 99 (LCP 1,2 s, TBT 100 ms, CLS 0,032) · A11y 100 · BP 96 · SEO 100.
+- **Observabilidad:** `/monitoring` (túnel Sentry) responde 204 en producción.
+
 ### Bloqueado por el dueño (no por ingeniería)
-- `PRODUCTION_DATABASE_URL` + `BACKUP_ENCRYPTION_KEY` → restore real (PRA-5).
+- **Restore real** del artefacto de `backup.yml` en una base temporal + rotación de contraseña de Supabase si aún no se aplicó en Vercel (PRA-5).
 - `LLM_API_KEY` en admin Production (+ `LLM_MODEL=gemini-2.5-pro`) + redeploy → Mejora IA operativa (PRA-3).
-- Branch protection de `main`: el token de este entorno recibió **HTTP 403** al consultarla; requiere admin del repo (PRA-4).
-- Decisión reglas determinísticas; decisión purga de `messages`; DSN de Sentry/GlitchTip; Search Console; alertas de facturación.
+- Decisión reglas determinísticas; decisión purga de `messages` y `payment_events.payload`; Search Console; alertas de facturación.
 
 ### Sin afirmar
-Restore real, Lighthouse, WCAG manual, cobertura nueva, evals del asistente, uptime post-cambio — nada se declara verde sin ejecutarlo. Backlog Linear: PRA-5…PRA-17 (proyecto «PEGM-web — Elevación enterprise (Sprint 1)»).
+Restore real, WCAG manual con lector de pantalla, evals nightly del asistente — nada se declara verde sin ejecutarlo. Backlog Linear: PRA-5…PRA-17 (proyecto «PEGM-web — Elevación enterprise (Sprint 1)»).
