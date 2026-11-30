@@ -5,20 +5,11 @@
   "scripts/evals/run.mjs::construirLanzamiento": [
     6
   ],
-  "scripts/evals/run.mjs::main": [
-    10
-  ],
-  "scripts/evals/run.mjs::modoRun": [
-    14
-  ],
   "scripts/evals/run.mjs::PASO_OK": [
     7
   ],
   "src/components/analytics-tracker.tsx::<callback>": [
     7
-  ],
-  "src/components/analytics-tracker.tsx::labToolOf": [
-    8
   ],
   "src/components/analytics-tracker.tsx::loadAnalyticsContext": [
     6
@@ -37,18 +28,6 @@
   ],
   "src/components/chat/markdown-lite.tsx::renderBlock": [
     7
-  ],
-  "src/components/contact-form.tsx::<callback>": [
-    6
-  ],
-  "src/components/contact-form.tsx::ContactForm": [
-    10
-  ],
-  "src/components/lab/chile-mining-map.tsx::ChileMiningMap": [
-    10
-  ],
-  "src/components/projects-search-list.tsx::matchesTab": [
-    10
   ],
   "src/components/smooth-hash-scroll.tsx::findInternalAnchor": [
     6

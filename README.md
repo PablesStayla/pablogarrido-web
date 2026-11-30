@@ -32,7 +32,7 @@ administración completo** para editar todo el contenido sin tocar código.
 ## Supabase PostgreSQL y lanzamiento dual
 
 La capa de datos utiliza PostgreSQL con proyectos separados de preview y producción.
-Las tablas antiguas de SQLite se conservan en `legacy/sqlite/drizzle/`.
+Las migraciones antiguas de SQLite se archivaron en el tag git `archivo/sqlite-pre-supabase` (`git show archivo/sqlite-pre-supabase:legacy/sqlite/`).
 Para respaldar e importar datos con validaciones, ver
 [docs/migracion-supabase.md](docs/migracion-supabase.md).
 El lockfile y los snapshots PostgreSQL están generados. Cada aplicación tiene

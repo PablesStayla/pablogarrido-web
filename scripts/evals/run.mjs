@@ -1021,6 +1021,53 @@ export function notasDe(corrida, salida) {
   return "";
 }
 
+// ————— Piezas puras de la corrida (modoRun queda como orquestador) —————
+
+export const ACEPTACION_OMITIDA = Object.freeze({
+  pass: false,
+  detalle: "omitida por error de CLI/API o infraestructura del agente",
+  comandos: [],
+});
+
+/** Un ENOENT al lanzar significa que el CLI no está instalado: error claro, no corrida fallida. */
+export function assertCliEncontrado(tool, corrida) {
+  if (!corrida.error || !/ENOENT/.test(corrida.error)) return;
+  throw new Error(`no se encontró el CLI "${tool}" en PATH (${corrida.error})`);
+}
+
+const guion = (valor) => valor ?? "—";
+
+export function lineaAgenteTerminado(corrida, detenidoPor, salida) {
+  return `agente terminado: exit=${guion(corrida.exitCode)} · detenido_por=${guion(detenidoPor)} · costo=${guion(salida.costoUsd)} USD`;
+}
+
+/** Terminó de verdad solo si el CLI lo dice y no hubo timeout ni error de proceso. */
+export function completionDe(corrida, salida) {
+  return Boolean(salida.completion) && !corrida.timedOut && !corrida.error;
+}
+
+/** Gates y aceptación; si la verificación se omite no se lanza ningún proceso. */
+export async function verificarCorrida({ omitir, tarea, tareaDir, clon, entorno }) {
+  if (omitir) {
+    log("error de CLI/infraestructura detectado: se omiten gates y aceptación");
+    return { gates: [], aceptacion: ACEPTACION_OMITIDA };
+  }
+  const gates = await correrComandos({
+    comandos: tarea.gates,
+    cwd: clon,
+    env: entorno,
+    timeoutMs: TIMEOUT_GATE_MS,
+  });
+  const aceptacion = await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
+  return { gates, aceptacion };
+}
+
+export function lineaResumenRun({ run, estado, nivel, aceptacion, gates }) {
+  const verdes = gates.filter((gate) => gate.resultado === "pass").length;
+  const color = aceptacion.pass ? "verde" : "roja";
+  return `run-${run} listo: estado ${estado} · nivel ${nivel} · aceptación ${color} · gates ${verdes}/${gates.length}`;
+}
+
 async function modoRun(flags) {
   const raiz = resolverRaiz(flags.repo);
   const { tarea, tareaDir } = cargarTarea(raiz, flags.task);
@@ -1063,37 +1110,21 @@ async function modoRun(flags) {
     timeoutMs: tareaEfectiva.presupuesto.minutos * 60 * 1000,
     entrada: prompt,
   });
-  if (corrida.error && /ENOENT/.test(corrida.error)) {
-    throw new Error(`no se encontró el CLI "${tool}" en PATH (${corrida.error})`);
-  }
+  assertCliEncontrado(tool, corrida);
   const duracionMin = (Date.now() - t0) / 60000;
   const salida = parseAgentOutput(tool, corrida.stdout);
   const detenidoPor = detenidoPorDe(corrida, salida);
-  log(
-    `agente terminado: exit=${corrida.exitCode ?? "—"} · detenido_por=${detenidoPor ?? "—"} · costo=${salida.costoUsd ?? "—"} USD`,
-  );
+  log(lineaAgenteTerminado(corrida, detenidoPor, salida));
 
   const diff = await capturarDiff(clon, entorno);
   log(`diff: ${diff.archivos} archivos, +${diff.inserciones}/−${diff.eliminaciones}`);
-  const omitirVerificacion = debeOmitirVerificacion({ corrida, detenidoPor });
-  if (omitirVerificacion) {
-    log("error de CLI/infraestructura detectado: se omiten gates y aceptación");
-  }
-  const gates = omitirVerificacion
-    ? []
-    : await correrComandos({
-        comandos: tarea.gates,
-        cwd: clon,
-        env: entorno,
-        timeoutMs: TIMEOUT_GATE_MS,
-      });
-  const aceptacion = omitirVerificacion
-    ? {
-        pass: false,
-        detalle: "omitida por error de CLI/API o infraestructura del agente",
-        comandos: [],
-      }
-    : await ejecutarAceptacion({ tarea, tareaDir, clon, entorno });
+  const { gates, aceptacion } = await verificarCorrida({
+    omitir: debeOmitirVerificacion({ corrida, detenidoPor }),
+    tarea,
+    tareaDir,
+    clon,
+    entorno,
+  });
   const reanudaciones = reanudacionesDe(flags);
   const nivel = computeLevel({
     aceptacionPass: aceptacion.pass,
@@ -1122,7 +1153,7 @@ async function modoRun(flags) {
       tokens_salida: salida.tokensSalida,
       costo_usd: salida.costoUsd,
       detenido_por: detenidoPor,
-      completion: salida.completion && !corrida.timedOut && !corrida.error,
+      completion: completionDe(corrida, salida),
       session_json: salida.json,
     },
     gates,
@@ -1144,9 +1175,7 @@ async function modoRun(flags) {
   );
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   fs.writeFileSync(destino, `${JSON.stringify(resultado, null, 2)}\n`, "utf8");
-  log(
-    `run-${flags.run} listo: estado ${estado} · nivel ${nivel} · aceptación ${aceptacion.pass ? "verde" : "roja"} · gates ${gates.filter((g) => g.resultado === "pass").length}/${gates.length}`,
-  );
+  log(lineaResumenRun({ run: flags.run, estado, nivel, aceptacion, gates }));
   log(`resultado: ${destino}`);
   log(`clon (evidencia): ${clon}`);
   return 0;
@@ -1241,28 +1270,36 @@ opciones:
   --repo <ruta>               raíz del repositorio (por defecto: cwd)
 `;
 
+function mostrarUso(codigo) {
+  console.log(USO);
+  return codigo;
+}
+
+// Los modos reales parsean flags y preparan el directorio de clones; la ayuda no.
+const conClones = (modo) => (resto) => {
+  fs.mkdirSync(TEMP_ROOT, { recursive: true });
+  return modo(parseFlags(resto));
+};
+
+const MODOS = {
+  run: conClones(modoRun),
+  validate: conClones(modoValidar),
+  baseline: conClones(modoBaseline),
+  report: conClones(modoReport),
+  "--help": () => mostrarUso(0),
+  "-h": () => mostrarUso(0),
+};
+
 export async function main(argv = process.argv.slice(2)) {
   const [modo, ...resto] = argv;
-  if (!modo || modo === "--help" || modo === "-h") {
-    console.log(USO);
-    return modo ? 0 : 2;
+  if (!modo) return mostrarUso(2);
+  if (!Object.hasOwn(MODOS, modo)) {
+    console.error(`[evals] modo desconocido: ${modo}
+`);
+    console.error(USO);
+    return 2;
   }
-  fs.mkdirSync(TEMP_ROOT, { recursive: true });
-  const flags = parseFlags(resto);
-  switch (modo) {
-    case "run":
-      return modoRun(flags);
-    case "validate":
-      return modoValidar(flags);
-    case "baseline":
-      return modoBaseline(flags);
-    case "report":
-      return modoReport(flags);
-    default:
-      console.error(`[evals] modo desconocido: ${modo}\n`);
-      console.error(USO);
-      return 2;
-  }
+  return MODOS[modo](resto);
 }
 
 const esPrincipal =

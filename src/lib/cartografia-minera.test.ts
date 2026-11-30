@@ -3,6 +3,9 @@ import {
   CHILE_FEATURE,
   filterYacimientos,
   formatCoordinates,
+  operatorCounts,
+  resolveSelectedId,
+  scaleBarFor,
   YACIMIENTOS,
 } from "./cartografia-minera";
 
@@ -72,5 +75,44 @@ describe("filterYacimientos", () => {
 describe("formatCoordinates", () => {
   it("formatea hemisferio sur y oeste con decimales chilenos", () => {
     expect(formatCoordinates(-22.32, -68.9)).toBe("22,32° S · 68,90° O");
+  });
+});
+
+describe("operatorCounts", () => {
+  it("separa Codelco de privadas", () => {
+    const { codelco, privadas } = operatorCounts(YACIMIENTOS);
+    expect(codelco + privadas).toBe(YACIMIENTOS.length);
+    expect(codelco).toBe(YACIMIENTOS.filter((item) => item.operator === "Codelco").length);
+    expect(operatorCounts([])).toEqual({ codelco: 0, privadas: 0 });
+  });
+});
+
+describe("resolveSelectedId", () => {
+  const visible = YACIMIENTOS.slice(0, 3);
+
+  it("conserva la selección si sigue visible", () => {
+    expect(resolveSelectedId(visible, visible[1].id)).toBe(visible[1].id);
+  });
+
+  it("cae a la primera visible si la selección quedó filtrada", () => {
+    expect(resolveSelectedId(visible, "no-existe")).toBe(visible[0].id);
+  });
+
+  it("devuelve cadena vacía si no hay faenas visibles", () => {
+    expect(resolveSelectedId([], "escondida")).toBe("");
+  });
+});
+
+describe("scaleBarFor", () => {
+  it("convierte 200 km a px con la escala local a 34° S", () => {
+    // Proyección lineal ficticia: 10 px por grado de longitud.
+    const bar = scaleBarFor(([lon, lat]) => [lon * 10, lat * 10]);
+    const kmPerDegree = 111.32 * Math.cos((34 * Math.PI) / 180);
+    expect(bar?.targetKm).toBe(200);
+    expect(bar?.px).toBeCloseTo((200 / kmPerDegree) * 10, 6);
+  });
+
+  it("devuelve null si la proyección no resuelve el punto", () => {
+    expect(scaleBarFor(() => null)).toBeNull();
   });
 });
