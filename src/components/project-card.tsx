@@ -45,14 +45,14 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
 
       <p className="mt-5 text-xs font-medium text-accent">{project.category}</p>
 
-      <h3 className="mt-2 font-serif text-xl font-semibold leading-snug text-balance">
+      <h2 className="mt-2 font-serif text-xl font-semibold leading-snug text-balance">
         <Link
           href={`/proyectos/${project.slug}`}
           className="transition-colors group-hover:text-accent"
         >
           {project.title}
         </Link>
-      </h3>
+      </h2>
 
       <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{project.summary}</p>
 

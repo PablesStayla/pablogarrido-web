@@ -80,7 +80,7 @@ export const en: Dictionary = {
   projects: {
     anchor: "projects",
     heading: { lines: ["Selected work"], accent: "" },
-    ctaAll: "See all projects",
+    ctaAll: "See all projects (Spanish)",
     open: "View project",
     empty: "Featured projects will be published here soon.",
     footnote:
@@ -132,7 +132,7 @@ export const en: Dictionary = {
   },
   career: {
     eyebrow: "Career",
-    cta: "View full CV",
+    cta: "View full CV (Spanish)",
   },
   lab: {
     heading: "Digital laboratory",

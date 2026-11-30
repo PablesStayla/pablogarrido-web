@@ -93,7 +93,8 @@ function HeroPortrait({ alt }: { alt: string }) {
           height={1254}
           alt={alt}
           priority
-          sizes="(max-width: 760px) 90vw, 42vw"
+          fetchPriority="high"
+          sizes="(max-width: 640px) 384px, 420px"
           className="hero-portrait-image"
         />
       </div>
