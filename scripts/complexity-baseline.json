@@ -8,18 +8,6 @@
   "scripts/evals/run.mjs::PASO_OK": [
     7
   ],
-  "src/components/analytics-tracker.tsx::<callback>": [
-    7
-  ],
-  "src/components/analytics-tracker.tsx::loadAnalyticsContext": [
-    6
-  ],
-  "src/components/analytics-tracker.tsx::record": [
-    9
-  ],
-  "src/components/analytics-tracker.tsx::resolveClickRecord": [
-    6
-  ],
   "src/components/cart/cart-view.tsx::CartView": [
     7
   ],
@@ -28,23 +16,5 @@
   ],
   "src/components/chat/markdown-lite.tsx::renderBlock": [
     7
-  ],
-  "src/components/smooth-hash-scroll.tsx::findInternalAnchor": [
-    6
-  ],
-  "src/components/smooth-hash-scroll.tsx::handleDocumentAnchorClick": [
-    6
-  ],
-  "src/components/smooth-hash-scroll.tsx::isPlainLeftClick": [
-    6
-  ],
-  "src/components/smooth-hash-scroll.tsx::observeHeaderScrollOffset": [
-    7
-  ],
-  "src/lib/smooth-scroll.ts::measureStickyHeaderHeight": [
-    6
-  ],
-  "src/lib/smooth-scroll.ts::scrollToElementId": [
-    6
   ]
 }
