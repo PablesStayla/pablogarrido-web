@@ -70,14 +70,17 @@ Verificar que las 15 tablas existen, sus índices, los tipos y RLS.
 un paso confiable y revisado. La web/app no migra en cada request.
 
 Para pruebas unitarias de integración y E2E, usar PostgreSQL local
-con una base desechable **llamada exactamente `pegm_e2e`**. Por ejemplo,
-en un entorno de desarrollo con PostgreSQL ya disponible:
+con una base desechable **llamada exactamente `pegm_e2e`**. Con Docker
+encendido, `compose.test.yml` levanta el mismo servicio que usa el CI
+(solo en 127.0.0.1 y con datos en memoria):
 
 ```bash
+pnpm db:test:up
 # URL de prueba LOCAL, no Supabase
 export TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/pegm_e2e
 pnpm test
 pnpm test:e2e
+pnpm db:test:down
 ```
 
 `pnpm test:e2e` recrea el esquema `public` SOLO si el host es localhost
