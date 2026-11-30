@@ -1,10 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
-import { resolveSentryDsn } from "@/lib/sentry";
-
-const SENTRY_ACTIVE = Boolean(resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN));
+// Sin import estático del SDK: mantendría Sentry en el JS inicial de cada página.
+import { captureClientException } from "@/lib/sentry-client-loader";
 
 export default function GlobalError({
   error,
@@ -15,9 +13,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("[pegm] error crítico en raíz:", error);
-    if (SENTRY_ACTIVE) {
-      Sentry.captureException(error, { tags: { boundary: "global" } });
-    }
+    captureClientException(error, { tags: { boundary: "global" } });
   }, [error]);
 
   return (

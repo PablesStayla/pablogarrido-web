@@ -6,14 +6,32 @@
  * Sin NEXT_PUBLIC_SENTRY_DSN válido no inicializa: el sitio funciona igual y
  * CSP no necesita abrir connect-src (los sobres salen por el túnel seguro
  * same-origin `/monitoring`).
+ *
+ * El SDK se carga diferido (tras `load`, en tiempo ocioso) para sacarlo del JS
+ * crítico; los errores previos quedan en búfer. Ver `@/lib/sentry-client-loader`.
  */
-import * as Sentry from "@sentry/nextjs";
 import { buildSentryBaseOptions, resolveSentryDsn } from "@/lib/sentry";
+import {
+  createSentryClientLoader,
+  type SentryClientLoader,
+  setActiveSentryLoader,
+} from "@/lib/sentry-client-loader";
 
 const dsn = resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
-if (dsn) {
-  Sentry.init(buildSentryBaseOptions({ dsn, isClient: true }));
-}
+const loader: SentryClientLoader | null =
+  dsn && typeof window !== "undefined"
+    ? createSentryClientLoader({
+        win: window,
+        importSentry: () => import("@sentry/nextjs"),
+        initOptions: buildSentryBaseOptions({ dsn, isClient: true }),
+      })
+    : null;
+setActiveSentryLoader(loader);
 
-export const onRouterTransitionStart = dsn ? Sentry.captureRouterTransitionStart : () => undefined;
+export function onRouterTransitionStart(
+  href: string,
+  navigationType: "push" | "replace" | "traverse",
+): void {
+  loader?.onRouterTransitionStart(href, navigationType);
+}
