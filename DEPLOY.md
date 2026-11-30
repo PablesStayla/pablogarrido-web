@@ -49,6 +49,7 @@ vista previa activo; si se recrea, debe apuntar a una base Supabase aislada.
 | `DATABASE_MIGRATION_URL` | Conexión privilegiada exclusiva para migraciones DDL |
 | `DATABASE_SSL_CA` | Certificado CA PEM para verificar TLS de Supabase (público, solo servidor) |
 | `DATABASE_URL` | URL privada PostgreSQL de Supabase (solo servidor Node.js) |
+| `GOOGLE_SITE_VERIFICATION` | Token de verificación de Google Search Console (opcional; solo web; emite la meta google-site-verification) |
 | `LLM_API_KEY` | Clave del proveedor OpenAI-compatible para el asistente IA (opcional; sin ella el asistente usa recuperación local) |
 | `LLM_BASE_URL` | Base URL OpenAI-compatible (opcional; por defecto el endpoint OpenAI-compatible de Gemini; admite OpenAI/Groq) |
 | `LLM_EMBEDDING_MODEL` | Modelo de embeddings para el RAG del asistente (opcional; por defecto gemini-embedding-001) |
@@ -260,6 +261,26 @@ Sin ninguna clave: la página avisa, el cron responde 503 y no se toca nada.
   `src/lib/assistant/suggest.test.ts`); el ciclo completo (generar → aplicar →
   deriva) se prueba contra Postgres en `src/lib/ai-suggestions.db.test.ts`
   (requiere `TEST_DATABASE_URL`).
+
+## Google Search Console (indexación)
+
+El sitio público ya expone `sitemap.xml` y `robots.txt`; solo falta demostrar
+la propiedad. Como `pablogarrido.vercel.app` es un subdominio de Vercel, la
+verificación por DNS no es posible: se usa la etiqueta HTML.
+
+1. En [Search Console](https://search.google.com/search-console) → **Añadir
+   propiedad** → **Prefijo de la URL** → `https://pablogarrido.vercel.app/`.
+2. Método **Etiqueta HTML**: copiar solo el valor de `content="…"`.
+3. En Vercel, proyecto **web** (no admin) → Production → variable
+   `GOOGLE_SITE_VERIFICATION` con ese valor → **Redeploy**.
+4. Comprobar que la etiqueta aparece en el `<head>` de la portada y pulsar
+   **Verificar** en Search Console.
+5. **Sitemaps** → enviar `sitemap.xml`; en **Inspección de URLs**, pedir la
+   indexación de `/`, `/proyectos` y `/cv`.
+
+Sin la variable (o con un valor mal pegado) no se emite ninguna etiqueta. El
+token no es secreto, pero vive en Vercel para poder rotarlo sin tocar código.
+No borrar la variable después de verificar: Google la revisa periódicamente.
 
 ## Lighthouse CI (rendimiento y calidad)
 
