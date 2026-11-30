@@ -1,13 +1,4 @@
 {
-  "scripts/evals/run.mjs::<callback>": [
-    8
-  ],
-  "scripts/evals/run.mjs::construirLanzamiento": [
-    6
-  ],
-  "scripts/evals/run.mjs::PASO_OK": [
-    7
-  ],
   "src/components/cart/cart-view.tsx::CartView": [
     7
   ],
