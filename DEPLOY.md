@@ -213,7 +213,12 @@ formación, certificaciones, habilidades e idiomas). La IA **solo escribe filas
 únicamente el botón «Aplicar y publicar», con:
 
 - **Whitelist** de campos editables (`src/lib/assistant/suggest.ts`,
-  `ALLOWED_TARGETS`): nada de precios, emails, contraseñas ni ficheros.
+  `ALLOWED_TARGETS`): nada de precios, emails, contraseñas ni ficheros, ni el
+  título profesional (`settings.title`, dato factual).
+- **Anti-invención** al generar: se descarta toda propuesta con cifras (incluido
+  «20+», años, porcentajes) o siglas de 3+ mayúsculas que no aparezcan en ningún
+  texto del sitio. No detecta afirmaciones sin cifras («usado en planta piloto»):
+  esas siguen dependiendo de la revisión humana antes de «Aplicar y publicar».
 - **Anti-deriva** al aplicar: si el campo cambió desde que se generó la
   propuesta, se marca `stale` y NO se sobreescribe a ciegas.
 - **Auditoría** de generaciones/aplicaciones/descartes (`ai.suggestions_*`) e
