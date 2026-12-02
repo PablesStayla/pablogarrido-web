@@ -21,6 +21,49 @@ function latestDate(dates: Array<Date | null | undefined>): Date | undefined {
   return latest;
 }
 
+type Entry = MetadataRoute.Sitemap[number];
+type Languages = NonNullable<Entry["alternates"]>["languages"];
+
+type StaticDates = { home: Date | undefined; cv: Date | undefined; projects: Date | undefined };
+
+/** Rutas fijas del sitio; las de portada llevan alternativas de idioma. */
+function staticEntries(
+  dates: StaticDates,
+  coursesLastModified: Date | undefined,
+  languages: Languages,
+): MetadataRoute.Sitemap {
+  return [
+    {
+      url: SITE_URL,
+      lastModified: dates.home,
+      changeFrequency: "weekly",
+      priority: 1,
+      alternates: { languages },
+    },
+    {
+      url: `${SITE_URL}/en`,
+      lastModified: dates.home,
+      changeFrequency: "weekly",
+      priority: 0.9,
+      alternates: { languages },
+    },
+    { url: `${SITE_URL}/cv`, lastModified: dates.cv, changeFrequency: "monthly", priority: 0.9 },
+    {
+      url: `${SITE_URL}/proyectos`,
+      lastModified: dates.projects,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/cursos`,
+      lastModified: coursesLastModified,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    { url: `${SITE_URL}/privacidad`, changeFrequency: "yearly", priority: 0.2 },
+  ];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ home, cv, projects }, courses, templates, projectsList] = await Promise.all([
     contentLastModified(),
@@ -35,43 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   return [
-    {
-      url: SITE_URL,
-      lastModified: home,
-      changeFrequency: "weekly",
-      priority: 1,
-      alternates: { languages },
-    },
-    {
-      url: `${SITE_URL}/en`,
-      lastModified: home,
-      changeFrequency: "weekly",
-      priority: 0.9,
-      alternates: { languages },
-    },
-    {
-      url: `${SITE_URL}/cv`,
-      lastModified: cv,
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/proyectos`,
-      lastModified: projects,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/cursos`,
-      lastModified: coursesLastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/privacidad`,
-      changeFrequency: "yearly",
-      priority: 0.2,
-    },
+    ...staticEntries({ home, cv, projects }, coursesLastModified, languages),
     ...projectsList.map((project) => ({
       url: `${SITE_URL}/proyectos/${project.slug || slugify(project.title)}`,
       lastModified: projects,
