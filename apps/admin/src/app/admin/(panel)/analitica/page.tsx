@@ -1,193 +1,23 @@
 import type { Metadata } from "next";
+import {
+  actionNames,
+  buildAnalyticsMetrics,
+  labelSectionRow,
+  number,
+} from "@/components/admin/analytics/analytics-format";
+import { AnalyticsBanners, RankingPanel } from "@/components/admin/analytics/analytics-panels";
 import { AnalyticsDateRangePicker } from "@/components/admin/analytics-date-range";
 import { AssistantObservabilityPanel } from "@/components/admin/assistant-observability-panel";
 import { VisitsChart } from "@/components/admin/visits-chart";
 import { requireAdminPage } from "@/lib/admin-session";
-import { formatChileDayLabel, resolveAnalyticsDateWindow } from "@/lib/analytics/date-range";
-import { getAnalyticsReport, type Ranking } from "@/lib/analytics/report";
+import { resolveAnalyticsDateWindow } from "@/lib/analytics/date-range";
+import { getAnalyticsReport } from "@/lib/analytics/report";
 import { chileDay } from "@/lib/chile-time";
 import { getProjects } from "@/lib/data";
 import { ANALYTICS_RETENTION_DAYS } from "@/lib/purge-analytics";
 
 export const metadata: Metadata = { title: "Analítica", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-const number = (value: number) =>
-  new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 }).format(value);
-const actionNames: Record<string, string> = {
-  cv_download: "Descargas del CV",
-  email_click: "Clics en correo",
-  contact_success: "Formularios enviados",
-  lab_interaction: "Interacciones con el laboratorio",
-  outbound_click: "Clics en perfiles externos",
-};
-const sectionNames: Record<string, string> = {
-  "sobre-mi": "Perfil profesional",
-  especialidades: "Enfoque técnico",
-  proyectos: "Proyectos",
-  trayectoria: "Trayectoria",
-  laboratorio: "Laboratorio",
-  contacto: "Contacto",
-  procesos: "Procesos",
-  simulacion: "Simulación CFD",
-  datos: "Datos e IA",
-  aprendizaje: "Aprendizaje",
-  about: "Perfil (EN)",
-  projects: "Proyectos (EN)",
-  flotacion: "Cinética de flotación",
-  balance: "Balance de masa",
-  pourbaix: "Diagrama Eh-pH",
-  planta: "Planta virtual",
-};
-function change(current: number, previous: number) {
-  if (!previous) return current ? "Sin base anterior" : "Sin actividad";
-  const delta = ((current - previous) / previous) * 100;
-  return `${delta > 0 ? "+" : ""}${number(delta)} % vs. período anterior`;
-}
-function RankingPanel({
-  title,
-  rows,
-  empty = "Todavía no hay datos para este período.",
-}: {
-  title: string;
-  rows: Ranking;
-  empty?: string;
-}) {
-  const max = Math.max(1, ...rows.map((row) => row.value));
-  return (
-    <section className="min-w-0 border border-line bg-bg p-5">
-      <h2 className="font-serif text-xl">{title}</h2>
-      {rows.length ? (
-        <table className="mt-4 w-full text-left text-xs">
-          <caption className="sr-only">{title}: etiqueta y número de eventos</caption>
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">Categoría</th>
-              <th scope="col">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.label} className="border-t border-line">
-                <th scope="row" className="max-w-52 py-3 pr-3 font-normal">
-                  <span className="block break-words">{row.label}</span>
-                  <span aria-hidden="true" className="mt-2 block h-1 bg-accent/15">
-                    <span
-                      className="block h-1 bg-accent"
-                      style={{ width: `${(row.value / max) * 100}%` }}
-                    />
-                  </span>
-                </th>
-                <td className="w-12 text-right tabular-nums">{number(row.value)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="mt-5 text-xs leading-relaxed text-muted">{empty}</p>
-      )}
-    </section>
-  );
-}
-
-function formatOptional(value: number | null, suffix: string): string {
-  return value === null ? "—" : `${number(value)} ${suffix}`;
-}
-
-type AnalyticsReport = Awaited<ReturnType<typeof getAnalyticsReport>>;
-
-function buildAnalyticsMetrics(report: AnalyticsReport) {
-  const depthValue = report.current.views ? `${number(report.current.depth)} %` : "—";
-  return [
-    {
-      title: "Visitantes estimados",
-      value: number(report.current.visitors),
-      detail: change(report.current.visitors, report.previous.visitors),
-    },
-    {
-      title: "Sesiones",
-      value: number(report.current.sessions),
-      detail: change(report.current.sessions, report.previous.sessions),
-    },
-    {
-      title: "Páginas vistas",
-      value: number(report.current.views),
-      detail: change(report.current.views, report.previous.views),
-    },
-    {
-      title: "Activas en los últimos 5 min",
-      value: number(report.live),
-      detail: "Sesiones con actividad recibida; no es un contador instantáneo.",
-    },
-    {
-      title: "Tiempo activo por página",
-      value: formatOptional(report.averageSeconds, "s"),
-      detail: "Tiempo visible reportado por el navegador.",
-    },
-    {
-      title: "Scroll medio",
-      value: depthValue,
-      detail: "Profundidad máxima media por página.",
-    },
-    {
-      title: "Sesiones interesadas",
-      value: formatOptional(report.engagementRate, "%"),
-      detail: "Más de 1 página, ≥10 s activos o ≥75 % de scroll.",
-    },
-    {
-      title: "Conversión profesional",
-      value: formatOptional(report.conversionRate, "%"),
-      detail: "Sesiones con descarga de CV, clic en correo o formulario enviado.",
-    },
-  ];
-}
-
-function labelSectionRow(label: string, projects: Array<{ id: number; title: string }>): string {
-  if (label.startsWith("project-")) {
-    return projects.find((project) => `project-${project.id}` === label)?.title ?? label;
-  }
-  return sectionNames[label] ?? label;
-}
-
-function AnalyticsBanners({
-  from,
-  to,
-  days,
-  hasViews,
-}: {
-  from: string;
-  to: string;
-  days: number;
-  hasViews: boolean;
-}) {
-  const daysLabel = days === 1 ? "día" : "días";
-  return (
-    <>
-      <p className="mt-5 border border-line bg-bg p-4 text-xs leading-relaxed text-muted">
-        Medición anónima y sin cookies: no hay banner porque no hay consentimiento que pedir — no
-        identificamos personas. El servidor calcula un hash diario rotatorio (IP + navegador) que se
-        descarta; ni la IP ni el User-Agent se almacenan. Se excluyen administradores autenticados,
-        bots conocidos y localhost (salvo prueba explícita). Período seleccionado:{" "}
-        {formatChileDayLabel(from)} – {formatChileDayLabel(to)} ({days} {daysLabel}); fechas del
-        gráfico en America/Santiago. Los bloqueadores reducen la cobertura.
-      </p>
-      {process.env.ANALYTICS_DISABLED === "true" ? (
-        <p role="status" className="mt-4 border border-accent p-4 text-sm">
-          La recogida de analítica está desactivada mediante ANALYTICS_DISABLED.
-        </p>
-      ) : null}
-      {!hasViews ? (
-        <div role="status" className="mt-6 border border-line bg-bg p-6">
-          <h2 className="font-serif text-xl">Listo para recibir visitas reales</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Todavía no hay páginas vistas registradas en este período. No se han añadido datos de
-            demostración. En localhost el seguimiento está excluido por defecto; empieza a medir al
-            publicar y recibir las primeras visitas.
-          </p>
-        </div>
-      ) : null}
-    </>
-  );
-}
 
 export default async function AnalyticsPage({
   searchParams,
