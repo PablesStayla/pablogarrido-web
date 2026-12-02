@@ -585,7 +585,7 @@ export function evaluateCoverage({ changes, coverage, sources, root }) {
 // ————— CLI —————
 
 /** Archivos que Vitest instrumenta (ver vitest.config.ts). */
-function isInstrumented(file) {
+export function isInstrumented(file) {
   if (file.startsWith("src/components/")) return false;
   if (file.startsWith("src/")) return true;
   if (/^apps\/[^/]+\/src\/.*\.ts$/.test(file) && !file.endsWith(".d.ts")) return true;

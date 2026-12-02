@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { evaluateCoverage, parseArgs, parseDiff } from "./check-new-coverage.mjs";
+import { evaluateCoverage, isInstrumented, parseArgs, parseDiff } from "./check-new-coverage.mjs";
 
 // Lanza git + node en cada caso CLI; en pre-push compite con type-check y 100+ workers.
 vi.setConfig({ testTimeout: 30_000 });
@@ -131,6 +131,19 @@ function cli(root, args) {
 
 afterEach(() => {
   for (const root of temporary.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+describe("isInstrumented", () => {
+  it("mide src/ salvo componentes, los .ts de apps/*/src y los scripts", () => {
+    expect(isInstrumented("src/lib/auth.ts")).toBe(true);
+    expect(isInstrumented("src/components/contact-form.tsx")).toBe(false);
+    expect(isInstrumented("apps/admin/src/proxy.ts")).toBe(true);
+    expect(isInstrumented("apps/web/src/app/api/health/route.ts")).toBe(true);
+    expect(isInstrumented("apps/admin/src/app/admin/(panel)/ajustes/page.tsx")).toBe(false);
+    expect(isInstrumented("apps/admin/src/types.d.ts")).toBe(false);
+    expect(isInstrumented("scripts/docs-sync.mjs")).toBe(true);
+    expect(isInstrumented("README.md")).toBe(false);
+  });
 });
 
 describe("parseDiff", () => {
