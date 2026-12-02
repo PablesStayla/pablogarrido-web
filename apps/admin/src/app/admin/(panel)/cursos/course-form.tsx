@@ -71,6 +71,7 @@ export function CourseForm({ course }: { course?: Course }) {
         <TextArea
           label="Resumen"
           name="summary"
+          ai
           defaultValue={courseSummaryDefault(course)}
           rows={3}
         />
@@ -79,6 +80,7 @@ export function CourseForm({ course }: { course?: Course }) {
         <TextArea
           label="Ficha de venta (Markdown)"
           name="landingMd"
+          ai
           defaultValue={courseLandingDefault(course)}
           rows={12}
         />

@@ -121,9 +121,27 @@ export default async function AdminSettingsPage() {
             </header>
             <div className="space-y-4 p-5">
               <Field label="Encabezado" name="aboutHeading" defaultValue={settings.aboutHeading} />
-              <TextArea label="Párrafo 1" name="aboutP1" defaultValue={settings.aboutP1} rows={4} />
-              <TextArea label="Párrafo 2" name="aboutP2" defaultValue={settings.aboutP2} rows={4} />
-              <TextArea label="Párrafo 3" name="aboutP3" defaultValue={settings.aboutP3} rows={4} />
+              <TextArea
+                label="Párrafo 1"
+                name="aboutP1"
+                ai
+                defaultValue={settings.aboutP1}
+                rows={4}
+              />
+              <TextArea
+                label="Párrafo 2"
+                name="aboutP2"
+                ai
+                defaultValue={settings.aboutP2}
+                rows={4}
+              />
+              <TextArea
+                label="Párrafo 3"
+                name="aboutP3"
+                ai
+                defaultValue={settings.aboutP3}
+                rows={4}
+              />
             </div>
           </section>
 

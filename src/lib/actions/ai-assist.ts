@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { messages } from "@/db/schema";
 import { requireAdminSession } from "@/lib/admin-session";
@@ -8,6 +9,9 @@ import {
   assistMessage,
   type DashboardFacts,
   type DashboardSummaryOutcome,
+  type ImproveTextOutcome,
+  improveText,
+  MAX_FIELD_CHARS,
   type MessageAssistOutcome,
   summarizeDashboard,
 } from "@/lib/assistant/admin-ai";
@@ -107,6 +111,32 @@ export async function summarizeDashboardAction(): Promise<DashboardSummaryOutcom
     action: "pidió resumen del dashboard con IA",
     entity: "dashboard",
     event: outcome.ok ? "ai.dashboard_summary" : "ai.dashboard_summary_error",
+  });
+  return outcome;
+}
+
+const improveFieldSchema = z.object({
+  label: z.string().trim().min(1).max(80),
+  value: z.string().max(MAX_FIELD_CHARS),
+});
+
+/** Propone una versión mejorada de un campo; el usuario decide si la aplica y guarda. */
+export async function improveFieldAction(input: {
+  label: string;
+  value: string;
+}): Promise<ImproveTextOutcome> {
+  const user = await requireAdminSession();
+  const parsed = improveFieldSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "empty" };
+
+  const outcome = await improveText(parsed.data.label, parsed.data.value);
+  // Auditoría sin contenido: solo qué campo y cómo terminó.
+  await audit({
+    userEmail: user.email,
+    action: "pidió mejorar un campo con IA",
+    entity: "formulario",
+    detail: parsed.data.label,
+    event: outcome.ok ? "ai.field_improve" : "ai.field_improve_error",
   });
   return outcome;
 }
