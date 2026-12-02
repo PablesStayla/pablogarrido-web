@@ -2,12 +2,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const requireAdminSessionMock = vi.fn();
 const assistMessageMock = vi.fn();
+const summarizeDashboardMock = vi.fn();
+const purchaseStatsMock = vi.fn();
+const seoReportMock = vi.fn();
 const auditMock = vi.fn();
 const selectResult: { rows: Array<{ body: string }> } = { rows: [] };
 
 vi.mock("@/lib/admin-session", () => ({ requireAdminSession: () => requireAdminSessionMock() }));
 vi.mock("@/lib/assistant/admin-ai", () => ({
   assistMessage: (...args: unknown[]) => assistMessageMock(...args),
+  summarizeDashboard: (...args: unknown[]) => summarizeDashboardMock(...args),
+}));
+vi.mock("@/lib/data", () => ({
+  adminDashboardStats: async () => ({ unreadMessages: 3, messages: 10 }),
+  adminDraftCounts: async () => ({ projects: 1, courses: 2, templates: 3 }),
+  adminPendingSuggestionCount: async () => 4,
+  adminTrashCount: async () => 5,
+  adminPurchaseStats: () => purchaseStatsMock(),
+  adminSeoAuditReport: () => seoReportMock(),
 }));
 vi.mock("@/lib/audit", () => ({ audit: (e: unknown) => auditMock(e) }));
 vi.mock("@/db", () => ({
@@ -18,9 +30,9 @@ vi.mock("@/db", () => ({
   }),
 }));
 
-import { assistMessageAction } from "./ai-assist";
+import { assistMessageAction, summarizeDashboardAction } from "./ai-assist";
 
-describe("actions/ai-assist", () => {
+describe("actions/ai-assist: mensajes", () => {
   afterEach(() => {
     vi.resetAllMocks();
     selectResult.rows = [];
@@ -51,5 +63,60 @@ describe("actions/ai-assist", () => {
       expect.objectContaining({ event: "ai.message_assist_error" }),
     );
     expect(JSON.stringify(auditMock.mock.calls)).not.toContain("cotizar");
+  });
+});
+
+describe("actions/ai-assist: dashboard", () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("envía solo cifras agregadas y audita el resultado", async () => {
+    requireAdminSessionMock.mockResolvedValue({ email: "admin@pegm.cl" });
+    purchaseStatsMock.mockResolvedValue({
+      approved: 2,
+      pending: 1,
+      revenueClp: 9,
+      monthRevenueClp: 5000,
+    });
+    seoReportMock.mockResolvedValue({ score: 88, summary: { critical: 1, warning: 2 } });
+    summarizeDashboardMock.mockResolvedValue({ ok: true, text: "Todo en orden" });
+
+    expect(await summarizeDashboardAction()).toEqual({ ok: true, text: "Todo en orden" });
+    expect(summarizeDashboardMock).toHaveBeenCalledWith({
+      unreadMessages: 3,
+      totalMessages: 10,
+      pendingSuggestions: 4,
+      draftItems: 6,
+      trashItems: 5,
+      approvedSales: 2,
+      pendingSales: 1,
+      monthRevenueClp: 5000,
+      seoScore: 88,
+      seoCritical: 1,
+    });
+    expect(auditMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: "ai.dashboard_summary" }),
+    );
+  });
+
+  it("tolera ventas y SEO caídos y audita el fallo", async () => {
+    requireAdminSessionMock.mockResolvedValue({ email: "admin@pegm.cl" });
+    purchaseStatsMock.mockRejectedValue(new Error("db"));
+    seoReportMock.mockRejectedValue(new Error("db"));
+    summarizeDashboardMock.mockResolvedValue({ ok: false, error: "failed" });
+
+    await summarizeDashboardAction();
+    expect(summarizeDashboardMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        approvedSales: 0,
+        monthRevenueClp: 0,
+        seoScore: null,
+        seoCritical: null,
+      }),
+    );
+    expect(auditMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: "ai.dashboard_summary_error" }),
+    );
   });
 });

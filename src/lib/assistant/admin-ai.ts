@@ -124,3 +124,55 @@ export async function assistMessage(
   const parsed = parseMessageAssist(result.text);
   return parsed ? { ok: true, ...parsed } : { ok: false, error: "invalid" };
 }
+
+// ---------------------------------------------------------------------------
+// Resumen del dashboard
+// ---------------------------------------------------------------------------
+
+/** Cifras agregadas del panel: nunca contienen texto ni datos personales. */
+export type DashboardFacts = {
+  unreadMessages: number;
+  totalMessages: number;
+  pendingSuggestions: number;
+  draftItems: number;
+  trashItems: number;
+  approvedSales: number;
+  pendingSales: number;
+  monthRevenueClp: number;
+  seoScore: number | null;
+  seoCritical: number | null;
+};
+
+export const MAX_DASHBOARD_SUMMARY_CHARS = 900;
+
+/** Prompt que pide un resumen operativo corto con prioridades. */
+export function buildDashboardSummaryPrompt(facts: DashboardFacts): {
+  system: string;
+  user: string;
+} {
+  const system = `Eres el asistente operativo del panel de administración del sitio personal de Pablo Garrido.
+Recibes cifras agregadas del panel. Redacta, en español, un resumen de 3 a 5 viñetas ("- ") con:
+lo más urgente primero, qué conviene hacer hoy y una observación general.
+
+Reglas estrictas:
+- Usa SOLO las cifras entregadas; no inventes datos ni compares con períodos que no se dan.
+- Si una cifra es null, di que no está disponible en vez de suponerla.
+- Montos en pesos chilenos (CLP). Sin emojis, sin markdown aparte de las viñetas.
+- Máximo 120 palabras.`;
+  return { system, user: `Cifras del panel (JSON):\n${JSON.stringify(facts, null, 1)}` };
+}
+
+export type DashboardSummaryOutcome =
+  | { ok: true; text: string }
+  | { ok: false; error: "unconfigured" | "failed" };
+
+/** Flujo completo del resumen del dashboard. */
+export async function summarizeDashboard(
+  facts: DashboardFacts,
+  deps: AdminAiDeps = {},
+): Promise<DashboardSummaryOutcome> {
+  const { system, user } = buildDashboardSummaryPrompt(facts);
+  const result = await runAdminAi(system, user, deps);
+  if (!result.ok) return { ok: false, error: result.reason };
+  return { ok: true, text: clip(result.text.trim(), MAX_DASHBOARD_SUMMARY_CHARS) };
+}

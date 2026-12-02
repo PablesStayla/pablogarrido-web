@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   assistMessage,
+  buildDashboardSummaryPrompt,
   buildMessageAssistPrompt,
+  type DashboardFacts,
   extractJsonObject,
+  MAX_DASHBOARD_SUMMARY_CHARS,
   MAX_MESSAGE_CHARS,
   parseMessageAssist,
   runAdminAi,
+  summarizeDashboard,
 } from "./admin-ai";
 
 const CONFIG = { apiKey: "k", baseUrl: "https://x/v1", model: "m" };
@@ -125,5 +129,41 @@ describe("assistMessage", () => {
     expect(
       await assistMessage("hola", { config: CONFIG, chat: vi.fn().mockResolvedValue("basura") }),
     ).toEqual({ ok: false, error: "invalid" });
+  });
+});
+
+const FACTS: DashboardFacts = {
+  unreadMessages: 3,
+  totalMessages: 10,
+  pendingSuggestions: 2,
+  draftItems: 4,
+  trashItems: 1,
+  approvedSales: 5,
+  pendingSales: 1,
+  monthRevenueClp: 120000,
+  seoScore: null,
+  seoCritical: null,
+};
+
+describe("resumen del dashboard", () => {
+  it("el prompt incluye las cifras y prohíbe inventar", () => {
+    const { system, user } = buildDashboardSummaryPrompt(FACTS);
+    expect(user).toContain('"unreadMessages": 3');
+    expect(user).toContain('"seoScore": null');
+    expect(system).toContain("no inventes datos");
+  });
+
+  it("devuelve el texto recortado, o el motivo del fallo", async () => {
+    const ok = vi.fn().mockResolvedValue(` ${"x".repeat(MAX_DASHBOARD_SUMMARY_CHARS + 100)} `);
+    const result = await summarizeDashboard(FACTS, { config: CONFIG, chat: ok });
+    expect(result.ok && result.text.length).toBe(MAX_DASHBOARD_SUMMARY_CHARS);
+
+    expect(await summarizeDashboard(FACTS, { config: null })).toEqual({
+      ok: false,
+      error: "unconfigured",
+    });
+    expect(
+      await summarizeDashboard(FACTS, { config: CONFIG, chat: vi.fn().mockResolvedValue(null) }),
+    ).toEqual({ ok: false, error: "failed" });
   });
 });
