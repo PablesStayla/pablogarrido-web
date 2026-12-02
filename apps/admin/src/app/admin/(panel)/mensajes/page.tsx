@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { ListToolbar } from "@/components/admin/list-toolbar";
+import { MessageAiAssist } from "@/components/admin/message-ai-assist";
 import { PageHeader } from "@/components/admin/ui";
 import { Icon, icons } from "@/components/icons";
 import {
@@ -110,6 +111,7 @@ function MessageCard({ message }: { message: MessageRow }) {
           <ConfirmButton message={`¿Eliminar el mensaje de ${message.name}?`} />
         </form>
       </div>
+      <MessageAiAssist id={message.id} email={message.email} subject={replySubject} />
     </article>
   );
 }
