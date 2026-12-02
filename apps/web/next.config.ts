@@ -53,7 +53,8 @@ const config: NextConfig = {
  * - La subida de sourcemaps exige las TRES variables en el entorno de build
  *   (SENTRY_AUTH_TOKEN + SENTRY_ORG + SENTRY_PROJECT); sin ellas la subida se
  *   omite — nunca rompe ni CI ni e2e ni el build.
- * - El panel admin no carga Sentry a propósito: aislamiento web/admin.
+ * - El panel admin usa Sentry solo en servidor (`apps/admin/src/instrumentation.ts`):
+ *   sin SDK de navegador ni túnel, para mantener el aislamiento web/admin.
  */
 const sentryActive = Boolean(resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN));
 const uploadSourcemaps =
