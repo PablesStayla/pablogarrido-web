@@ -1,4 +1,5 @@
 import { count, isNull, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
 import { adminAllProjects, adminGetSettings } from "@/lib/data/admin";
@@ -173,75 +174,106 @@ async function pingDb(): Promise<{ ok: boolean; latencyMs: number | null }> {
   }
 }
 
-async function collectTableCounts(db: Db) {
-  const [
-    projects,
-    courses,
-    lessons,
-    templates,
-    messages,
-    purchases,
-    paymentEvents,
-    analytics,
-    chunks,
-    suggestions,
-    auditRows,
-    rateLimitRows,
-  ] = await Promise.all([
-    safeCount(db.select({ value: count() }).from(t.projects).where(isNull(t.projects.deletedAt))),
-    safeCount(db.select({ value: count() }).from(t.courses).where(isNull(t.courses.deletedAt))),
-    safeCount(db.select({ value: count() }).from(t.lessons).where(isNull(t.lessons.deletedAt))),
-    safeCount(db.select({ value: count() }).from(t.templates).where(isNull(t.templates.deletedAt))),
-    safeCount(db.select({ value: count() }).from(t.messages)),
-    safeCount(db.select({ value: count() }).from(t.purchases)),
-    safeCount(db.select({ value: count() }).from(t.paymentEvents)),
-    safeCount(db.select({ value: count() }).from(t.analyticsEvents)),
-    safeCount(db.select({ value: count() }).from(t.assistantChunks)),
-    safeCount(db.select({ value: count() }).from(t.aiSuggestions)),
-    safeCount(db.select({ value: count() }).from(t.auditLog)),
-    safeCount(db.select({ value: count() }).from(t.rateLimits)),
-  ]);
+type CountQuery = Promise<Array<{ value: number }>>;
+type TableSpec = {
+  key: string;
+  label: string;
+  href?: string;
+  query: (db: Db) => CountQuery;
+};
 
-  const tables: TableCountStat[] = [
-    { key: "projects", label: "Proyectos activos", count: projects, href: "/admin/proyectos" },
-    { key: "courses", label: "Cursos activos", count: courses, href: "/admin/cursos" },
-    { key: "lessons", label: "Lecciones activas", count: lessons, href: "/admin/cursos" },
-    { key: "templates", label: "Plantillas activas", count: templates, href: "/admin/plantillas" },
-    { key: "messages", label: "Mensajes de contacto", count: messages, href: "/admin/mensajes" },
-    { key: "purchases", label: "Compras registradas", count: purchases, href: "/admin/ventas" },
-    {
-      key: "payment_events",
-      label: "Webhooks de pago",
-      count: paymentEvents,
-      href: "/admin/ventas",
-    },
-    {
-      key: "analytics_events",
-      label: "Eventos de analítica",
-      count: analytics,
-      href: "/admin/analitica",
-    },
-    { key: "assistant_chunks", label: "Fragmentos RAG", count: chunks },
-    {
-      key: "ai_suggestions",
-      label: "Sugerencias IA",
-      count: suggestions,
-      href: "/admin/sugerencias",
-    },
-    {
-      key: "audit_log",
-      label: "Registros de auditoría",
-      count: auditRows,
-      href: "/admin/auditoria",
-    },
-    { key: "rate_limits", label: "Ventanas rate-limit", count: rateLimitRows },
-  ];
+const activeCount = (db: Db, table: { deletedAt: Parameters<typeof isNull>[0] } & PgTable) =>
+  db.select({ value: count() }).from(table).where(isNull(table.deletedAt));
+const totalCount = (db: Db, table: PgTable) => db.select({ value: count() }).from(table);
 
+/** Tablas que muestra el panel de sistema, en orden; las activas excluyen la papelera. */
+const TABLE_SPECS: TableSpec[] = [
+  {
+    key: "projects",
+    label: "Proyectos activos",
+    href: "/admin/proyectos",
+    query: (db) => activeCount(db, t.projects),
+  },
+  {
+    key: "courses",
+    label: "Cursos activos",
+    href: "/admin/cursos",
+    query: (db) => activeCount(db, t.courses),
+  },
+  {
+    key: "lessons",
+    label: "Lecciones activas",
+    href: "/admin/cursos",
+    query: (db) => activeCount(db, t.lessons),
+  },
+  {
+    key: "templates",
+    label: "Plantillas activas",
+    href: "/admin/plantillas",
+    query: (db) => activeCount(db, t.templates),
+  },
+  {
+    key: "messages",
+    label: "Mensajes de contacto",
+    href: "/admin/mensajes",
+    query: (db) => totalCount(db, t.messages),
+  },
+  {
+    key: "purchases",
+    label: "Compras registradas",
+    href: "/admin/ventas",
+    query: (db) => totalCount(db, t.purchases),
+  },
+  {
+    key: "payment_events",
+    label: "Webhooks de pago",
+    href: "/admin/ventas",
+    query: (db) => totalCount(db, t.paymentEvents),
+  },
+  {
+    key: "analytics_events",
+    label: "Eventos de analítica",
+    href: "/admin/analitica",
+    query: (db) => totalCount(db, t.analyticsEvents),
+  },
+  {
+    key: "assistant_chunks",
+    label: "Fragmentos RAG",
+    query: (db) => totalCount(db, t.assistantChunks),
+  },
+  {
+    key: "ai_suggestions",
+    label: "Sugerencias IA",
+    href: "/admin/sugerencias",
+    query: (db) => totalCount(db, t.aiSuggestions),
+  },
+  {
+    key: "audit_log",
+    label: "Registros de auditoría",
+    href: "/admin/auditoria",
+    query: (db) => totalCount(db, t.auditLog),
+  },
+  {
+    key: "rate_limits",
+    label: "Ventanas rate-limit",
+    query: (db) => totalCount(db, t.rateLimits),
+  },
+];
+
+export async function collectTableCounts(db: Db) {
+  const counts = await Promise.all(TABLE_SPECS.map((spec) => safeCount(spec.query(db))));
+  const tables: TableCountStat[] = TABLE_SPECS.map(({ key, label, href }, i) => ({
+    key,
+    label,
+    count: counts[i],
+    ...(href ? { href } : {}),
+  }));
+  const countOf = (key: string) => counts[TABLE_SPECS.findIndex((spec) => spec.key === key)] ?? 0;
   return {
     tables,
-    assistantChunks: chunks ?? 0,
-    analyticsEvents: analytics ?? 0,
-    rateLimitBuckets: rateLimitRows ?? 0,
+    assistantChunks: countOf("assistant_chunks"),
+    analyticsEvents: countOf("analytics_events"),
+    rateLimitBuckets: countOf("rate_limits"),
   };
 }
 

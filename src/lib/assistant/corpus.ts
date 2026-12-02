@@ -49,14 +49,9 @@ function makeAdd(chunks: CorpusChunk[]) {
   };
 }
 
-/**
- * Contenido editorial estático que NO vive en la BD: especialidades, CV,
- * actividades complementarias, fundamentos de ingeniería y FONDECYT. Lo
- * reutilizan buildCorpus y el corpus desde BD (--from-db).
- */
-export function editorialChunks(): CorpusChunk[] {
-  const chunks: CorpusChunk[] = [];
-  const add = makeAdd(chunks);
+type Add = ReturnType<typeof makeAdd>;
+
+function addEditorialIntro(add: Add) {
   add(
     "especialidades",
     "/#especialidades",
@@ -77,6 +72,9 @@ export function editorialChunks(): CorpusChunk[] {
       `${item.period} · ${item.organization} (${item.scopeMetric}). Funciones: ${item.functions.join(" ")} Logros: ${item.achievements.join(" ")} Habilidades técnicas: ${item.technicalSkills.join(", ")}. Habilidades blandas: ${item.softSkills.join(", ")}.`,
     );
   }
+}
+
+function addFoundationChunks(add: Add) {
   add(
     "fundamentos",
     "/proyectos/simulacion-metalurgica-flotacion-pourbaix",
@@ -107,7 +105,18 @@ export function editorialChunks(): CorpusChunk[] {
     "FONDECYT N.º 11220582",
     "FONDECYT N.º 11220582 (2024–2025, UdeC, colaboración SMI–ICE–Chile): 12 simulaciones ANSYS Fluent de dos minihidrociclones conectados en serie, variando vortex finder y apex, con mallado ASME V&V y GCI (hasta 864.000 celdas, error de balance < 0.1 %) y validación en bancada hidráulica de circuito cerrado (error ≤ 15 %) para remoción de caolinita ultrafina.",
   );
+}
 
+/**
+ * Contenido editorial estático que NO vive en la BD: especialidades, CV,
+ * actividades complementarias, fundamentos de ingeniería y FONDECYT. Lo
+ * reutilizan buildCorpus y el corpus desde BD (--from-db).
+ */
+export function editorialChunks(): CorpusChunk[] {
+  const chunks: CorpusChunk[] = [];
+  const add = makeAdd(chunks);
+  addEditorialIntro(add);
+  addFoundationChunks(add);
   return chunks;
 }
 
@@ -123,10 +132,7 @@ function addCatalogChunks(add: ReturnType<typeof makeAdd>) {
     );
 }
 
-export function buildCorpus(): CorpusChunk[] {
-  const chunks: CorpusChunk[] = [];
-  const add = makeAdd(chunks);
-
+function addProfileChunks(add: Add) {
   add(
     "sitio",
     "/",
@@ -141,6 +147,9 @@ export function buildCorpus(): CorpusChunk[] {
     "Quién es Pablo",
     `${about.heading}. ${about.paragraphs.join(" ")}`,
   );
+}
+
+function addCvChunks(add: Add) {
   for (const item of experience)
     add(
       "experiencia",
@@ -171,7 +180,9 @@ export function buildCorpus(): CorpusChunk[] {
       ", ",
     )}. Idiomas: ${languages.map((l) => `${l.name} ${l.level}`).join("; ")}.`,
   );
+}
 
+function addProjectAndContactChunks(add: Add) {
   for (const p of projects)
     add(
       "proyecto",
@@ -186,9 +197,15 @@ export function buildCorpus(): CorpusChunk[] {
     "Contacto y disponibilidad",
     `${contact.text} Correo: ${site.email}. Disponibilidad: ${site.availability}. Mejor canal: correo directo.`,
   );
+}
 
+export function buildCorpus(): CorpusChunk[] {
+  const chunks: CorpusChunk[] = [];
+  const add = makeAdd(chunks);
+  addProfileChunks(add);
+  addCvChunks(add);
+  addProjectAndContactChunks(add);
   addCatalogChunks(add);
   chunks.push(...editorialChunks());
-
   return chunks;
 }
