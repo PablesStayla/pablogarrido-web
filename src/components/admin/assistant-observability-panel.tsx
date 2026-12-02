@@ -3,10 +3,9 @@ import type { AssistantObservability } from "@/lib/analytics/report";
 const formatNum = (value: number) =>
   new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 }).format(value);
 
-/** Panel de observabilidad del asistente IA (sin PII ni texto de preguntas). */
-export function AssistantObservabilityPanel({ data }: { data: AssistantObservability }) {
+function buildCards(data: AssistantObservability) {
   const rateLabel = data.helpfulRate === null ? "—" : `${formatNum(data.helpfulRate)} %`;
-  const cards = [
+  return [
     {
       title: "Tasa de utilidad",
       value: rateLabel,
@@ -23,6 +22,46 @@ export function AssistantObservabilityPanel({ data }: { data: AssistantObservabi
       detail: "Respuestas de respaldo local que derivaron al contacto.",
     },
   ];
+}
+
+function FallbackPages({ rows }: { rows: AssistantObservability["topFallbackPages"] }) {
+  return rows.length > 0 ? (
+    <div className="mt-5">
+      <h3 className="text-xs font-medium text-ink">
+        Rutas con mayor número de consultas sin cobertura
+      </h3>
+      <table className="mt-2 w-full text-left text-xs">
+        <caption className="sr-only">
+          Rutas del sitio con consultas sin cobertura en el asistente
+        </caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Ruta</th>
+            <th scope="col">Consultas sin cobertura</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} className="border-t border-line">
+              <th scope="row" className="py-2 pr-3 font-mono text-[11px] font-normal">
+                {row.label}
+              </th>
+              <td className="w-16 py-2 text-right tabular-nums">{formatNum(row.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <p className="mt-4 text-xs text-muted">
+      Sin consultas de respaldo registradas en este período.
+    </p>
+  );
+}
+
+/** Panel de observabilidad del asistente IA (sin PII ni texto de preguntas). */
+export function AssistantObservabilityPanel({ data }: { data: AssistantObservability }) {
+  const cards = buildCards(data);
 
   return (
     <section className="mt-6 border border-line bg-bg p-5">
@@ -40,38 +79,7 @@ export function AssistantObservabilityPanel({ data }: { data: AssistantObservabi
           </div>
         ))}
       </div>
-      {data.topFallbackPages.length > 0 ? (
-        <div className="mt-5">
-          <h3 className="text-xs font-medium text-ink">
-            Rutas con mayor número de consultas sin cobertura
-          </h3>
-          <table className="mt-2 w-full text-left text-xs">
-            <caption className="sr-only">
-              Rutas del sitio con consultas sin cobertura en el asistente
-            </caption>
-            <thead className="sr-only">
-              <tr>
-                <th scope="col">Ruta</th>
-                <th scope="col">Consultas sin cobertura</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.topFallbackPages.map((row) => (
-                <tr key={row.label} className="border-t border-line">
-                  <th scope="row" className="py-2 pr-3 font-mono text-[11px] font-normal">
-                    {row.label}
-                  </th>
-                  <td className="w-16 py-2 text-right tabular-nums">{formatNum(row.value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="mt-4 text-xs text-muted">
-          Sin consultas de respaldo registradas en este período.
-        </p>
-      )}
+      <FallbackPages rows={data.topFallbackPages} />
     </section>
   );
 }
