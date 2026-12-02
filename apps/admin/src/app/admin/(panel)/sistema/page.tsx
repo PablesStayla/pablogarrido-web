@@ -84,6 +84,23 @@ function OpsCard({
   );
 }
 
+function RevokeSessionsCard() {
+  return (
+    <OpsCard
+      title="Cerrar sesiones en otros dispositivos"
+      description="Incrementa la época de sesión de tu usuario e invalida inmediatamente cualquier otro navegador donde hayas iniciado sesión. Tu sesión actual permanece abierta."
+      className="border-signal/40 md:col-span-2"
+    >
+      <form action={revokeAllAdminSessions} className="mt-4">
+        <input type="hidden" name="from" value="/admin/sistema" />
+        <ConfirmButton message="¿Cerrar sesión en todos los demás dispositivos?">
+          Revocar otras sesiones
+        </ConfirmButton>
+      </form>
+    </OpsCard>
+  );
+}
+
 function OperationsActions() {
   return (
     <section className="mb-10" aria-labelledby="ops-actions-title">
@@ -124,18 +141,7 @@ function OperationsActions() {
             <SubmitButton variant="ghost">Limpiar rate-limits</SubmitButton>
           </form>
         </OpsCard>
-        <OpsCard
-          title="Cerrar sesiones en otros dispositivos"
-          description="Incrementa la época de sesión de tu usuario e invalida inmediatamente cualquier otro navegador donde hayas iniciado sesión. Tu sesión actual permanece abierta."
-          className="border-signal/40 md:col-span-2"
-        >
-          <form action={revokeAllAdminSessions} className="mt-4">
-            <input type="hidden" name="from" value="/admin/sistema" />
-            <ConfirmButton message="¿Cerrar sesión en todos los demás dispositivos?">
-              Revocar otras sesiones
-            </ConfirmButton>
-          </form>
-        </OpsCard>
+        <RevokeSessionsCard />
       </div>
     </section>
   );
