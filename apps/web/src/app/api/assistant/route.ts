@@ -156,7 +156,11 @@ async function briefWithRag(
   try {
     const pool = await tryGetPool();
     if (!pool) return { systemBrief, sources: [] };
-    const hits = await retrieveRagChunks(pool, await embedQuery(question), 4, 0.2, page);
+    const hits = await retrieveRagChunks(pool, await embedQuery(question), {
+      topK: 4,
+      minScore: 0.2,
+      currentPage: page,
+    });
     if (hits.length === 0) return { systemBrief, sources: [] };
     Sentry.addBreadcrumb({
       category: "assistant.rag",

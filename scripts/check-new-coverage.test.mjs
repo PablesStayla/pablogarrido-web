@@ -91,7 +91,7 @@ function entornoSinGit() {
 }
 
 function git(root, args) {
-  return execFileSync("git", args, {
+  return execFileSync("git", ["-c", "core.autocrlf=false", "-c", "core.eol=lf", ...args], {
     cwd: root,
     encoding: "utf8",
     env: {

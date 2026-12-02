@@ -100,13 +100,12 @@ function sectionViewLabel(entry: IntersectionObserverEntry): string | null {
   return safeLabel(label) ? label : null;
 }
 
+/** Opciones de un evento de analítica (todas opcionales). */
+type RecordOptions = { label?: string; value?: number; id?: string; page?: Page };
+type RecordFn = (name: EventName, options?: RecordOptions) => void;
+
 /** Carga web-vitals y emite métricas de rendimiento; devuelve el cleanup. */
-function loadWebVitals(
-  page: Page,
-  emit: MutableRefObject<
-    ((name: EventName, label?: string, value?: number, id?: string, page?: Page) => void) | null
-  >,
-): () => void {
+function loadWebVitals(page: Page, emit: MutableRefObject<RecordFn | null>): () => void {
   let active = true;
   const ids = new Map<string, string>();
   void import("web-vitals")
@@ -115,13 +114,12 @@ function loadWebVitals(
       const report = (metric: { name: string; value: number }) => {
         if (!active) return;
         if (!ids.has(metric.name)) ids.set(metric.name, crypto.randomUUID());
-        emit.current?.(
-          "performance",
-          metric.name,
-          Math.min(60000, Math.max(0, metric.value)),
-          ids.get(metric.name),
+        emit.current?.("performance", {
+          label: metric.name,
+          value: Math.min(60000, Math.max(0, metric.value)),
+          id: ids.get(metric.name),
           page,
-        );
+        });
       };
       onLCP(report, { reportAllChanges: true });
       onINP(report, { reportAllChanges: true });
@@ -150,9 +148,7 @@ export function AnalyticsTracker({
   const path = usePathname();
   const blocked = blockedByNavigator(disabled);
   const current = useRef<Page | null>(null);
-  const emit = useRef<
-    ((name: EventName, label?: string, value?: number, id?: string, page?: Page) => void) | null
-  >(null);
+  const emit = useRef<RecordFn | null>(null);
 
   // Purge de las claves del esquema anterior (consentimiento/visitante persistente).
   useEffect(() => {
@@ -231,13 +227,7 @@ export function AnalyticsTracker({
       queue.clear();
       pending = null;
     };
-    const record = (
-      name: EventName,
-      label?: string,
-      value?: number,
-      id?: string,
-      target?: Page,
-    ) => {
+    const record: RecordFn = (name, { label, value, id, page: target } = {}) => {
       if (!active) return;
       dropActivated();
       if (queue.size >= 18) flush();
@@ -255,7 +245,7 @@ export function AnalyticsTracker({
         visibleSince,
       );
     const summary = () => {
-      record("pageview", "", 0, page.id);
+      record("pageview", { label: "", value: 0, id: page.id });
       const event = queue.get(page.id);
       if (event) {
         event.activeSeconds = foregroundSeconds();
@@ -282,28 +272,28 @@ export function AnalyticsTracker({
       const anchor = event.target instanceof Element ? event.target.closest("a") : null;
       if (!anchor) return;
       const action = resolveClickRecord(new URL(anchor.href, location.href), location.origin);
-      if (action) record(action.name, action.label);
+      if (action) record(action.name, { label: action.label });
     };
     const change = (event: Event) => {
       const tool = labToolOf(path, event.target);
       if (tool && !seen.has(`tool:${tool}`)) {
         seen.add(`tool:${tool}`);
-        record("lab_interaction", tool);
+        record("lab_interaction", { label: tool });
       }
     };
     const contact = () => {
       record("contact_success");
       flush();
     };
-    const error = () => record("client_error", "javascript");
-    const rejection = () => record("client_error", "unhandled_promise");
+    const error = () => record("client_error", { label: "javascript" });
+    const rejection = () => record("client_error", { label: "unhandled_promise" });
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const label = sectionViewLabel(entry);
           if (!label || seen.has(label)) continue;
           seen.add(label);
-          record("section_view", label);
+          record("section_view", { label });
         }
       },
       { threshold: 0.25 },

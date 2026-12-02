@@ -30,7 +30,7 @@ describe("retrieveRagChunks", () => {
       { kind: "c", locator: "/c", title: "C", body: "ccc", embedding: [0, 1, 0] },
       { kind: "d", locator: "/d", title: "D", body: "ddd", embedding: [0, 0, 1] },
     ];
-    const hits = await retrieveRagChunks(fakePool(rows), vec(1, 0, 0), 2, 0.3);
+    const hits = await retrieveRagChunks(fakePool(rows), vec(1, 0, 0), { topK: 2, minScore: 0.3 });
     expect(hits.map((h) => h.title)).toEqual(["A", "B"]);
     expect(hits[0].score).toBeGreaterThanOrEqual(hits[1].score);
   });
@@ -41,7 +41,7 @@ describe("retrieveRagChunks", () => {
       { kind: "b", locator: "/b", title: "B", body: "bbb", embedding: [1, 0, 0, 0] },
       { kind: "c", locator: "/c", title: "C", body: "ccc", embedding: [0.5, 0.5] },
     ];
-    const hits = await retrieveRagChunks(fakePool(rows), vec(1, 0), 3, 0);
+    const hits = await retrieveRagChunks(fakePool(rows), vec(1, 0), { topK: 3, minScore: 0 });
     expect(hits.map((h) => h.locator).sort()).toEqual(["/a", "/c"]);
   });
 
@@ -54,7 +54,7 @@ describe("retrieveRagChunks", () => {
       { kind: "x", locator: "/x", title: "X", body: "xxx", embedding: [1, 0.2] },
       { kind: "y", locator: "/y", title: "Y", body: "yyy", embedding: [0.2, 1] },
     ];
-    const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), 1, 0.1);
+    const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), { topK: 1, minScore: 0.1 });
     expect(first.locator).toBe("/x");
   });
 
@@ -63,7 +63,11 @@ describe("retrieveRagChunks", () => {
       { kind: "a", locator: "/proyectos", title: "General", body: "a", embedding: [0.95, 0.31] },
       { kind: "b", locator: "/cursos", title: "Cursos", body: "b", embedding: [0.92, 0.39] },
     ];
-    const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), 2, 0.2, "/cursos");
+    const [first] = await retrieveRagChunks(fakePool(rows), vec(1, 0), {
+      topK: 2,
+      minScore: 0.2,
+      currentPage: "/cursos",
+    });
     expect(first.locator).toBe("/cursos");
   });
 });
@@ -96,7 +100,8 @@ describe("coerceEmbedding vía retrieveRagChunks (fija el comportamiento)", () =
     embedding,
   });
   const hits = async (embedding: unknown) =>
-    (await retrieveRagChunks(fakePool([row(embedding)]), vec(1, 0), 3, -1)).length;
+    (await retrieveRagChunks(fakePool([row(embedding)]), vec(1, 0), { topK: 3, minScore: -1 }))
+      .length;
 
   it("acepta arreglos numéricos, de texto numérico y texto con o sin llaves", async () => {
     expect(await hits([1, 0])).toBe(1);
