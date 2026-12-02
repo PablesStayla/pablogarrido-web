@@ -474,6 +474,12 @@ Logs). Para activarlo:
    (`src/lib/assistant/feedback.ts`).
 7. **Rollback**: elimina `NEXT_PUBLIC_SENTRY_DSN` de Vercel y redeploy → el SDK
    vuelve a ser inerte; no hay datos que limpiar.
+8. **Panel admin (solo servidor)**: el proyecto Vercel del admin también lee
+   `NEXT_PUBLIC_SENTRY_DSN` (`apps/admin/src/instrumentation.ts` +
+   `sentry.server.config.ts`). Captura errores de server actions, rutas y render;
+   no hay SDK en el navegador ni túnel `/monitoring`, y la CSP no cambia. Se
+   recomienda un proyecto Sentry distinto al de la web para separar el ruido.
+   Mismo saneamiento de PII y mismo rollback.
 
 El corpus del asistente sigue necesitando la sección anterior («Asistente IA
 (RAG): activación manual»): aplicar la migración 0002 + `pnpm ingest:assistant`.
