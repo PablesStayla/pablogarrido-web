@@ -3,6 +3,8 @@
  * logs JSON estructurados para Vercel Runtime Logs, sin cabeceras ni cuerpos.
  */
 
+import { requestIdFromHeaders } from "@/lib/request-id";
+
 export function register() {
   // Nada que inicializar: la observabilidad actual son logs estructurados.
 }
@@ -17,7 +19,11 @@ function errorDetails(error: unknown): { err: string; digest?: string } {
 
 export async function onRequestError(
   error: unknown,
-  request: { method?: string; path?: string } = {},
+  request: {
+    method?: string;
+    path?: string;
+    headers?: Record<string, string | string[] | undefined>;
+  } = {},
   context: { routePath?: string; routeType?: string; renderSource?: string } = {},
 ): Promise<void> {
   const details = errorDetails(error);
@@ -26,6 +32,7 @@ export async function onRequestError(
       level: "error",
       msg: "server request error",
       ...details,
+      requestId: requestIdFromHeaders(request.headers),
       method: request.method,
       path: request.path,
       route: context.routePath,

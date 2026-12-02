@@ -11,11 +11,13 @@
  *    los sobres del navegador sin abrir `connect-src` en CSP.
  */
 
+import { requestIdFromHeaders } from "@/lib/request-id";
 import { resolveSentryDsn } from "@/lib/sentry";
 
 interface RequestErrorInfo {
   method?: string;
   path?: string;
+  headers?: Record<string, string | string[] | undefined>;
 }
 
 interface RequestErrorContext {
@@ -48,6 +50,7 @@ function logStructuredRequestError(
       msg: "server request error",
       err: err?.message ?? String(error),
       digest: err?.digest,
+      requestId: requestIdFromHeaders(request.headers),
       method: request.method,
       path: request.path,
       route: context.routePath,
