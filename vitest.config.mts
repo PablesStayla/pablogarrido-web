@@ -15,11 +15,15 @@ export default defineConfig({
       // "json" (coverage-final.json) alimenta el candado diferencial de
       // scripts/check-new-coverage.mjs; "text" resume en consola.
       reporter: ["text", "json"],
-      include: ["src/**", "scripts/**/*.mjs"],
+      // apps/*: solo .ts (rutas API, proxy, instrumentación); las páginas .tsx se
+      // validan con E2E y no deben exigir cobertura de líneas en cada cambio visual.
+      include: ["src/**", "apps/*/src/**/*.ts", "scripts/**/*.mjs"],
       exclude: [
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
         "src/components/**",
+        "apps/*/src/**/*.test.ts",
+        "apps/*/src/**/*.d.ts",
         "scripts/**/*.test.mjs",
       ],
       // Suelo de cobertura de la capa compartida: por debajo, el job build
