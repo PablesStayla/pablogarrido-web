@@ -18,9 +18,14 @@
 export const SUGGESTION_KINDS = ["seo", "copy", "structure", "quality"] as const;
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number];
 
-/** Whitelist de campos (text) que la IA puede proponer modificar. */
+/**
+ * Whitelist de campos (text) que la IA puede proponer modificar.
+ * `settings.title` queda fuera a propósito: es el título profesional (dato
+ * factual) y el sitio ya lo compone como «nombre — título»; la IA tendía a
+ * anteponer el nombre y duplicarlo.
+ */
 export const ALLOWED_TARGETS: Readonly<Record<string, readonly string[]>> = {
-  settings: ["title", "tagline", "aboutHeading", "aboutP1", "aboutP2", "aboutP3", "availability"],
+  settings: ["tagline", "aboutHeading", "aboutP1", "aboutP2", "aboutP3", "availability"],
   projects: ["title", "category", "summary"],
   courses: ["title", "summary", "landingMd"],
   templates: ["title", "descriptionMd"],
@@ -98,7 +103,10 @@ Reglas estrictas:
 - Responde ÚNICAMENTE un array JSON válido. Sin markdown, sin fences, sin prosa antes o después.
 - Cada elemento: {"kind":"seo|copy|structure|quality","target":"<tabla>","targetId":<entero>,"field":"<campo>","title":"<título corto>","rationale":"<por qué mejora>","suggestedValue":"<valor completo listo para publicar>"}.
 - Usa EXCLUSIVAMENTE las combinaciones target/targetId/field del snapshot; no inventes filas ni campos.
-- NO inventes datos factuales (fechas, empleos, títulos, precios, contacto, URLs). Si falta información, propón SOLO mejoras de redacción/formato y acláralo en rationale.
+- NO inventes datos. Todo hecho del valor propuesto debe estar ya en el snapshot: no añadas cifras ni cantidades (tampoco «20+», porcentajes ni años), resultados o impactos («optimizó», «redujo», «usado en planta»), métricas o KPIs, herramientas, empresas, proyectos ni fuentes de financiamiento que no figuren textualmente. No atribuyas un trabajo a otro proyecto u organización.
+- Si un texto mejoraría con un dato que no está, NO lo inventes: propón solo redacción/formato y escribe en rationale qué dato debería aportar Pablo.
+- Respeta la voz en primera persona y el tono personal; no conviertas un relato en una lista de logros ni exageres («dominar», «experto»).
+- Las propuestas con cifras o siglas que no existan en el snapshot se descartan automáticamente.
 - suggestedValue debe ser el valor COMPLETO del campo (no un diff ni un fragmento).
 - Máximo ${MAX_SUGGESTIONS} sugerencias, prioriza las de mayor impacto.
 - Español correcto, tono profesional y directo. Sin emojis.`;
@@ -191,14 +199,52 @@ function readUnchangedCurrent(
   return suggestedValue === currentValue.trim() ? null : currentValue;
 }
 
-/** Valida un ítem crudo del LLM contra el snapshot. null = descartado. */
-function parseOne(item: unknown, byKey: Map<string, string>): ParsedSuggestion | null {
+// ── Guardia anti-invención ───────────────────────────────────────────────────
+// Un «token factual» es una palabra con dígitos (cifras, años, «20+», «4,5»)
+// o con 3+ mayúsculas (siglas y nombres técnicos: KPIs, CODELCO, OpenFOAM).
+// Las siglas de dos letras (IA, TI) se toleran: son vocabulario común.
+const WORD = /[\p{L}\p{N}]+(?:[.,]\p{N}+)*\+?/gu;
+
+function isFactToken(word: string): boolean {
+  if (/\p{N}/u.test(word)) return true;
+  return (word.match(/\p{Lu}/gu)?.length ?? 0) >= 3;
+}
+
+/** Tokens factuales de un texto, normalizados a minúsculas. */
+export function factTokens(text: string): string[] {
+  return (text.match(WORD) ?? []).filter(isFactToken).map((word) => word.toLowerCase());
+}
+
+/** Todo lo que se puede citar: los tokens de cualquier valor del snapshot. */
+export function buildFactCorpus(snapshot: ContentSnapshot): Set<string> {
+  return new Set(
+    snapshot.flatMap((entry) => (entry.value.match(WORD) ?? []).map((w) => w.toLowerCase())),
+  );
+}
+
+/** Cifras o siglas del valor propuesto que no aparecen en ningún texto del sitio. */
+export function unsupportedFacts(suggestedValue: string, corpus: Set<string>): string[] {
+  return factTokens(suggestedValue).filter((token) => !corpus.has(token));
+}
+
+type ParseContext = { byKey: Map<string, string>; corpus: Set<string> };
+
+/** Forma válida (destino permitido + textos) de un ítem crudo, o null. */
+function parseShape(item: unknown): { spec: TargetSpec; copy: CopySpec } | null {
   const record = asRecord(item);
   if (!record) return null;
   const spec = parseTargetSpec(record);
   const copy = parseCopySpec(record);
-  if (!spec || !copy) return null;
-  const currentValue = readUnchangedCurrent(byKey, spec, copy.suggestedValue);
+  return spec && copy ? { spec, copy } : null;
+}
+
+/** Valida un ítem crudo del LLM contra el snapshot. null = descartado. */
+function parseOne(item: unknown, context: ParseContext): ParsedSuggestion | null {
+  const shape = parseShape(item);
+  if (!shape) return null;
+  const { spec, copy } = shape;
+  if (unsupportedFacts(copy.suggestedValue, context.corpus).length > 0) return null;
+  const currentValue = readUnchangedCurrent(context.byKey, spec, copy.suggestedValue);
   return currentValue === null ? null : { ...spec, ...copy, currentValue };
 }
 
@@ -221,15 +267,15 @@ export function parseSuggestions(
   const byKey = new Map(
     snapshot.map((entry) => [snapshotKey(entry.target, entry.targetId, entry.field), entry.value]),
   );
-  return collectUniqueSuggestions(items, byKey, max);
+  return collectUniqueSuggestions(items, { byKey, corpus: buildFactCorpus(snapshot) }, max);
 }
 
 function acceptUniqueSuggestion(
   item: unknown,
-  byKey: Map<string, string>,
+  context: ParseContext,
   seen: Set<string>,
 ): ParsedSuggestion | null {
-  const suggestion = parseOne(item, byKey);
+  const suggestion = parseOne(item, context);
   if (!suggestion) return null;
   const key = pendingKey(suggestion);
   if (seen.has(key)) return null;
@@ -239,7 +285,7 @@ function acceptUniqueSuggestion(
 
 function collectUniqueSuggestions(
   items: unknown[],
-  byKey: Map<string, string>,
+  context: ParseContext,
   max: number,
 ): { suggestions: ParsedSuggestion[]; rejected: number } {
   const suggestions: ParsedSuggestion[] = [];
@@ -248,7 +294,7 @@ function collectUniqueSuggestions(
 
   for (const item of items) {
     if (suggestions.length >= max) break;
-    const accepted = acceptUniqueSuggestion(item, byKey, seen);
+    const accepted = acceptUniqueSuggestion(item, context, seen);
     if (accepted) suggestions.push(accepted);
     else rejected += 1;
   }

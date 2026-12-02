@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALLOWED_TARGETS,
+  buildFactCorpus,
   buildSuggestionPrompt,
   type ContentSnapshot,
+  factTokens,
   isAllowedField,
   MAX_SNAPSHOT_VALUE,
   MAX_SUGGESTIONS,
@@ -11,6 +13,7 @@ import {
   snapshotKey,
   suggestConfig,
   truncateForSnapshot,
+  unsupportedFacts,
 } from "./suggest";
 
 const snapshot: ContentSnapshot = [
@@ -186,5 +189,116 @@ describe("ALLOWED_TARGETS", () => {
         expect(field).not.toMatch(/price|password|email|fileName|slug|file/i);
       }
     }
+  });
+});
+
+// Casos reales de producción (2026-11-30): textos del sitio y propuestas que la
+// IA generó. Las que inventaban datos deben caer; las legítimas, pasar.
+describe("guardia anti-invención (casos reales)", () => {
+  const sitio: ContentSnapshot = [
+    {
+      target: "settings",
+      targetId: 1,
+      field: "aboutP2",
+      value:
+        "Lo que comenzó ayudando a mis compañeros me llevó a mi primera ayudantía. Después vinieron la investigación experimental en CODELCO, la simulación CFD y el desarrollo de herramientas digitales para analizar problemas complejos.",
+    },
+    {
+      target: "settings",
+      targetId: 1,
+      field: "aboutP3",
+      value:
+        "Hoy conecto ingeniería metalúrgica, programación, datos e inteligencia artificial para automatizar tareas repetitivas.",
+    },
+    {
+      target: "projects",
+      targetId: 2,
+      field: "summary",
+      value:
+        "12 simulaciones en ANSYS Fluent variando vortex finder y apex, para el proyecto FONDECYT de minihidrociclones.",
+    },
+    {
+      target: "projects",
+      targetId: 5,
+      field: "summary",
+      value:
+        "Plataforma de analítica industrial basada en Python, SQLite y React. Calcula indicadores operacionales.",
+    },
+    { target: "skills", targetId: 22, field: "name", value: "Próximo aprendizaje: JKSimMet" },
+  ];
+  const corpus = buildFactCorpus(sitio);
+  const propuesta = (field: string, targetId: number, target: string, value: string) => ({
+    kind: "copy",
+    target,
+    targetId,
+    field,
+    title: "Propuesta",
+    rationale: "Mejora",
+    suggestedValue: value,
+  });
+
+  it("detecta cifras y siglas nuevas, y tolera las que ya existen", () => {
+    expect(factTokens("desarrollé 20+ simulaciones CFD con KPIs en 2025")).toEqual([
+      "20+",
+      "cfd",
+      "kpis",
+      "2025",
+    ]);
+    expect(unsupportedFacts("12 simulaciones en ANSYS Fluent", corpus)).toEqual([]);
+    expect(unsupportedFacts("desarrollé 20+ simulaciones CFD", corpus)).toEqual(["20+"]);
+    expect(unsupportedFacts("calcula KPIs operacionales", corpus)).toEqual(["kpis"]);
+  });
+
+  it("descarta las propuestas reales que inventaban datos", () => {
+    const inventadas = [
+      // #5: «20+» no existe en el sitio (eran 8 + 12).
+      propuesta(
+        "aboutP2",
+        1,
+        "settings",
+        "Colaboré en investigación experimental en CODELCO y desarrollé 20+ simulaciones CFD en ANSYS Fluent para proyectos FONDECYT.",
+      ),
+      // #9: KPIs inventados.
+      propuesta(
+        "summary",
+        5,
+        "projects",
+        "Plataforma de analítica industrial (Python, SQLite, React). Calcula KPIs operacionales (ley, recuperación, tonelaje) en tiempo real.",
+      ),
+      // #1: settings.title ya no es editable por la IA.
+      propuesta("title", 1, "settings", "Pablo Garrido – Ingeniero Civil Metalúrgico"),
+    ];
+    const { suggestions, rejected } = parseSuggestions(JSON.stringify(inventadas), sitio);
+    expect(suggestions).toEqual([]);
+    expect(rejected).toBe(3);
+  });
+
+  it("acepta las propuestas reales legítimas", () => {
+    const legitimas = [
+      // #6: «IA» (dos letras) es vocabulario común, no un dato nuevo.
+      propuesta(
+        "aboutP3",
+        1,
+        "settings",
+        "Hoy conecto ingeniería metalúrgica, programación, datos e IA para automatizar tareas repetitivas. ¿Tienes un reto de proceso o datos? Hablemos.",
+      ),
+      // #10: «JKSimMet» ya figura en el valor actual.
+      propuesta("name", 22, "skills", "JKSimMet (en formación)"),
+    ];
+    const { suggestions, rejected } = parseSuggestions(JSON.stringify(legitimas), sitio);
+    expect(rejected).toBe(0);
+    expect(suggestions.map((suggestion) => suggestion.field)).toEqual(["aboutP3", "name"]);
+  });
+
+  it("settings.title queda fuera de la whitelist", () => {
+    expect(isAllowedField("settings", "title")).toBe(false);
+    expect(isAllowedField("settings", "tagline")).toBe(true);
+  });
+
+  it("el prompt prohíbe explícitamente cifras, resultados y KPIs inventados", () => {
+    const { system } = buildSuggestionPrompt(sitio);
+    expect(system).toMatch(/no añadas cifras/i);
+    expect(system).toMatch(/KPIs/);
+    expect(system).toMatch(/se descartan automáticamente/);
   });
 });
