@@ -37,22 +37,21 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import {
-  changePassword,
   deleteEducation,
   deleteExperience,
-  deleteProject,
-  deleteSkill,
-  duplicateProject,
   saveCertification,
   saveEducation,
   saveExperience,
-  saveLanguage,
+} from "./experience";
+import {
+  deleteProject,
+  duplicateProject,
   saveProject,
-  saveSettings,
-  saveSkill,
   toggleProjectFeatured,
   toggleProjectStatus,
-} from "./content";
+} from "./projects";
+import { changePassword, saveSettings } from "./settings";
+import { deleteSkill, saveLanguage, saveSkill } from "./skills";
 import { createMockActionDb, formOf } from "./test-helpers";
 
 function makeDb(existing: unknown = { id: 1 }) {

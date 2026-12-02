@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Field, PageHeader, TextArea } from "@/components/admin/ui";
-import { changePassword, saveSettings } from "@/lib/actions/content";
 import { revalidateAllWebTags, revokeAllAdminSessions } from "@/lib/actions/operations";
+import { changePassword, saveSettings } from "@/lib/actions/settings";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminGetSettings } from "@/lib/data";
 

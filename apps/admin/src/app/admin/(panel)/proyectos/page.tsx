@@ -12,7 +12,7 @@ import {
   saveProject,
   toggleProjectFeatured,
   toggleProjectStatus,
-} from "@/lib/actions/content";
+} from "@/lib/actions/projects";
 import { requireAdminPage } from "@/lib/admin-session";
 import { dateToChileInput } from "@/lib/chile-time";
 import { adminAllProjects } from "@/lib/data";
