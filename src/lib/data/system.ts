@@ -1,7 +1,8 @@
 import { count, isNull, sql } from "drizzle-orm";
 import { type Db, getDb } from "@/db";
 import * as t from "@/db/schema";
-import { adminAllCourses, adminAllProjects, adminAllTemplates, adminGetSettings } from "@/lib/data";
+import { adminAllProjects, adminGetSettings } from "@/lib/data/admin";
+import { adminAllCourses, adminAllTemplates } from "@/lib/data/catalog";
 import { firstCount } from "@/lib/data/shared";
 import { runSeoAudit, type SeoAuditReport } from "@/lib/seo/audit";
 

@@ -62,6 +62,9 @@ next-env.d.ts
 # Auditorías de Hallmark (registros y capturas locales)
 .hallmark/
 
+# Worktrees locales temporales de Claude Code
+.claude/worktrees/
+
 # Lockfiles ajenos a pnpm (el gestor fijado es pnpm; ver AGENTS.md)
 bun.lock
 bun.lockb

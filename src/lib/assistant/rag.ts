@@ -108,12 +108,12 @@ function collectRagHits(
   return scored.sort((a, b) => b.score - a.score);
 }
 
+export type RetrieveOptions = { topK?: number; minScore?: number; currentPage?: string };
+
 export async function retrieveRagChunks(
   pool: RagQueryable,
   questionEmbedding: number[],
-  topK: number = TOP_K,
-  minScore: number = MIN_SCORE,
-  currentPage?: string,
+  { topK = TOP_K, minScore = MIN_SCORE, currentPage }: RetrieveOptions = {},
 ): Promise<RagHit[]> {
   const result = await pool.query(
     "select kind, locator, title, body, embedding from assistant_chunks",
