@@ -89,6 +89,111 @@ function xLabelAnchor(index: number, count: number): "start" | "end" | "middle" 
   return index === count - 1 ? "end" : "middle";
 }
 
+type VisitsModel = ReturnType<typeof buildVisitsGeometry>;
+
+function GridLines({ model }: { model: VisitsModel }) {
+  return model.ticks.map((value) => (
+    <g key={value}>
+      <line
+        x1={PAD.left}
+        x2={WIDTH - PAD.right}
+        y1={model.y(value)}
+        y2={model.y(value)}
+        stroke="var(--color-line)"
+        strokeWidth={value === 0 ? 1.5 : 1}
+        strokeDasharray={value === 0 ? undefined : "2 4"}
+      />
+      <text
+        x={PAD.left - 6}
+        y={model.y(value) + 3}
+        textAnchor="end"
+        fontSize={9}
+        fill="var(--color-muted)"
+      >
+        {numberFmt.format(value)}
+      </text>
+    </g>
+  ));
+}
+
+function SeriesLines({ model }: { model: VisitsModel }) {
+  return (
+    <>
+      {model.areaPath ? (
+        <path d={model.areaPath} fill="var(--color-accent)" fillOpacity={0.12} />
+      ) : null}
+      <path
+        d={linePath(model.viewPoints)}
+        fill="none"
+        stroke="var(--color-accent)"
+        strokeWidth={2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d={linePath(model.visitorPoints)}
+        fill="none"
+        stroke="var(--color-muted)"
+        strokeWidth={1.5}
+        strokeOpacity={0.85}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+function ViewDots({ daily, model }: { daily: DailyPoint[]; model: VisitsModel }) {
+  if (!model.showDots) return null;
+  return daily.map((point, index) =>
+    point.views > 0 ? (
+      <circle
+        key={point.label}
+        cx={model.x(index)}
+        cy={model.y(point.views)}
+        r={2.4}
+        fill="var(--color-accent)"
+      >
+        <title>{`${point.label}: ${point.views} vistas · ${point.visitors} visitantes`}</title>
+      </circle>
+    ) : null,
+  );
+}
+
+function XAxisLabels({ count, model }: { count: number; model: VisitsModel }) {
+  return model.xLabels.map(({ index, label }) => (
+    <text
+      key={`${index}-${label}`}
+      x={model.x(index)}
+      y={HEIGHT - 10}
+      textAnchor={xLabelAnchor(index, count)}
+      fontSize={9}
+      fill="var(--color-muted)"
+    >
+      {label}
+    </text>
+  ));
+}
+
+function VisitsCaption({ model }: { model: VisitsModel }) {
+  return (
+    <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-muted">
+      <span className="flex flex-wrap items-center gap-4">
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-accent" /> Páginas vistas
+        </span>
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-muted" /> Visitantes únicos
+        </span>
+      </span>
+      <span>
+        {numberFmt.format(model.totalViews)} vistas · pico de {numberFmt.format(model.peak.views)} (
+        {model.peak.label})
+      </span>
+    </figcaption>
+  );
+}
+
 export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
   const model = buildVisitsGeometry(daily);
 
@@ -102,92 +207,13 @@ export function VisitsChart({ daily }: { daily: DailyPoint[] }) {
           aria-hidden="true"
         >
           <title>{model.ariaLabel}</title>
-          {model.ticks.map((value) => (
-            <g key={value}>
-              <line
-                x1={PAD.left}
-                x2={WIDTH - PAD.right}
-                y1={model.y(value)}
-                y2={model.y(value)}
-                stroke="var(--color-line)"
-                strokeWidth={value === 0 ? 1.5 : 1}
-                strokeDasharray={value === 0 ? undefined : "2 4"}
-              />
-              <text
-                x={PAD.left - 6}
-                y={model.y(value) + 3}
-                textAnchor="end"
-                fontSize={9}
-                fill="var(--color-muted)"
-              >
-                {numberFmt.format(value)}
-              </text>
-            </g>
-          ))}
-          {model.areaPath ? (
-            <path d={model.areaPath} fill="var(--color-accent)" fillOpacity={0.12} />
-          ) : null}
-          <path
-            d={linePath(model.viewPoints)}
-            fill="none"
-            stroke="var(--color-accent)"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          <path
-            d={linePath(model.visitorPoints)}
-            fill="none"
-            stroke="var(--color-muted)"
-            strokeWidth={1.5}
-            strokeOpacity={0.85}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {model.showDots
-            ? daily.map((point, index) =>
-                point.views > 0 ? (
-                  <circle
-                    key={point.label}
-                    cx={model.x(index)}
-                    cy={model.y(point.views)}
-                    r={2.4}
-                    fill="var(--color-accent)"
-                  >
-                    <title>{`${point.label}: ${point.views} vistas · ${point.visitors} visitantes`}</title>
-                  </circle>
-                ) : null,
-              )
-            : null}
-          {model.xLabels.map(({ index, label }) => (
-            <text
-              key={`${index}-${label}`}
-              x={model.x(index)}
-              y={HEIGHT - 10}
-              textAnchor={xLabelAnchor(index, daily.length)}
-              fontSize={9}
-              fill="var(--color-muted)"
-            >
-              {label}
-            </text>
-          ))}
+          <GridLines model={model} />
+          <SeriesLines model={model} />
+          <ViewDots daily={daily} model={model} />
+          <XAxisLabels count={daily.length} model={model} />
         </svg>
       </div>
-      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[10px] text-muted">
-        <span className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-accent" /> Páginas vistas
-          </span>
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-0.5 w-5 bg-muted" /> Visitantes
-            únicos
-          </span>
-        </span>
-        <span>
-          {numberFmt.format(model.totalViews)} vistas · pico de {numberFmt.format(model.peak.views)}{" "}
-          ({model.peak.label})
-        </span>
-      </figcaption>
+      <VisitsCaption model={model} />
     </figure>
   );
 }

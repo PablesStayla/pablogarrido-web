@@ -53,6 +53,97 @@ function SecurityOperationsSection({ mfaEnabled }: { mfaEnabled: boolean }) {
   );
 }
 
+type Settings = NonNullable<Awaited<ReturnType<typeof adminGetSettings>>>;
+
+function IdentitySection({ settings }: { settings: Settings }) {
+  return (
+    <section className="border border-line bg-bg">
+      <header className="border-b border-line px-5 py-4">
+        <h2 className="font-serif text-lg">Identidad</h2>
+      </header>
+      <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <Field label="Nombre" name="name" defaultValue={settings.name} required />
+        <Field label="Título profesional" name="title" defaultValue={settings.title} required />
+        <div className="sm:col-span-2">
+          <TextArea
+            label="Titular corto (tagline)"
+            name="tagline"
+            defaultValue={settings.tagline}
+            rows={2}
+          />
+        </div>
+        <Field label="Ubicación" name="location" defaultValue={settings.location} />
+        <Field label="Disponibilidad" name="availability" defaultValue={settings.availability} />
+      </div>
+    </section>
+  );
+}
+
+function ContactSection({ settings }: { settings: Settings }) {
+  return (
+    <section className="border border-line bg-bg">
+      <header className="border-b border-line px-5 py-4">
+        <h2 className="font-serif text-lg">Contacto</h2>
+      </header>
+      <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <Field label="Correo" name="email" type="email" defaultValue={settings.email} />
+        <Field label="LinkedIn (URL)" name="linkedin" defaultValue={settings.linkedin} />
+        <div className="sm:col-span-2">
+          <Field label="GitHub (URL)" name="github" defaultValue={settings.github} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AboutSection({ settings }: { settings: Settings }) {
+  return (
+    <section className="border border-line bg-bg">
+      <header className="border-b border-line px-5 py-4">
+        <h2 className="font-serif text-lg">Sobre mí</h2>
+        <p className="mt-1 text-xs text-muted">Tres párrafos que se muestran en la portada.</p>
+      </header>
+      <div className="space-y-4 p-5">
+        <Field label="Encabezado" name="aboutHeading" defaultValue={settings.aboutHeading} />
+        <TextArea label="Párrafo 1" name="aboutP1" defaultValue={settings.aboutP1} rows={4} />
+        <TextArea label="Párrafo 2" name="aboutP2" defaultValue={settings.aboutP2} rows={4} />
+        <TextArea label="Párrafo 3" name="aboutP3" defaultValue={settings.aboutP3} rows={4} />
+      </div>
+    </section>
+  );
+}
+
+function SettingsForm({ settings }: { settings: Settings }) {
+  return (
+    <form action={saveSettings} className="space-y-10">
+      <IdentitySection settings={settings} />
+      <ContactSection settings={settings} />
+      <AboutSection settings={settings} />
+      <SubmitButton>Guardar ajustes</SubmitButton>
+    </form>
+  );
+}
+
+function PasswordSection() {
+  return (
+    <section className="mt-12 border border-line bg-bg">
+      <header className="border-b border-line px-5 py-4">
+        <h2 className="font-serif text-lg">Cambiar contraseña</h2>
+        <p className="mt-1 text-xs text-muted">
+          Mínimo 8 caracteres. La sesión actual no se cierra.
+        </p>
+      </header>
+      <form action={changePassword} className="grid gap-4 p-5 sm:grid-cols-2">
+        <Field label="Contraseña actual" name="current" type="password" required />
+        <Field label="Nueva contraseña" name="next" type="password" required min="8" />
+        <div className="sm:col-span-2">
+          <SubmitButton variant="ghost">Actualizar contraseña</SubmitButton>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 export default async function AdminSettingsPage() {
   await requireAdminPage();
   const settings = await adminGetSettings();
@@ -66,69 +157,7 @@ export default async function AdminSettingsPage() {
       />
 
       {settings ? (
-        <form action={saveSettings} className="space-y-10">
-          {/* Identidad */}
-          <section className="border border-line bg-bg">
-            <header className="border-b border-line px-5 py-4">
-              <h2 className="font-serif text-lg">Identidad</h2>
-            </header>
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              <Field label="Nombre" name="name" defaultValue={settings.name} required />
-              <Field
-                label="Título profesional"
-                name="title"
-                defaultValue={settings.title}
-                required
-              />
-              <div className="sm:col-span-2">
-                <TextArea
-                  label="Titular corto (tagline)"
-                  name="tagline"
-                  defaultValue={settings.tagline}
-                  rows={2}
-                />
-              </div>
-              <Field label="Ubicación" name="location" defaultValue={settings.location} />
-              <Field
-                label="Disponibilidad"
-                name="availability"
-                defaultValue={settings.availability}
-              />
-            </div>
-          </section>
-
-          {/* Contacto */}
-          <section className="border border-line bg-bg">
-            <header className="border-b border-line px-5 py-4">
-              <h2 className="font-serif text-lg">Contacto</h2>
-            </header>
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              <Field label="Correo" name="email" type="email" defaultValue={settings.email} />
-              <Field label="LinkedIn (URL)" name="linkedin" defaultValue={settings.linkedin} />
-              <div className="sm:col-span-2">
-                <Field label="GitHub (URL)" name="github" defaultValue={settings.github} />
-              </div>
-            </div>
-          </section>
-
-          {/* Sobre mí */}
-          <section className="border border-line bg-bg">
-            <header className="border-b border-line px-5 py-4">
-              <h2 className="font-serif text-lg">Sobre mí</h2>
-              <p className="mt-1 text-xs text-muted">
-                Tres párrafos que se muestran en la portada.
-              </p>
-            </header>
-            <div className="space-y-4 p-5">
-              <Field label="Encabezado" name="aboutHeading" defaultValue={settings.aboutHeading} />
-              <TextArea label="Párrafo 1" name="aboutP1" defaultValue={settings.aboutP1} rows={4} />
-              <TextArea label="Párrafo 2" name="aboutP2" defaultValue={settings.aboutP2} rows={4} />
-              <TextArea label="Párrafo 3" name="aboutP3" defaultValue={settings.aboutP3} rows={4} />
-            </div>
-          </section>
-
-          <SubmitButton>Guardar ajustes</SubmitButton>
-        </form>
+        <SettingsForm settings={settings} />
       ) : (
         <p className="border border-line bg-bg p-5 text-sm text-muted">
           No se encontró la fila de ajustes. Ejecuta{" "}
@@ -136,23 +165,7 @@ export default async function AdminSettingsPage() {
         </p>
       )}
 
-      {/* Contraseña */}
-      <section className="mt-12 border border-line bg-bg">
-        <header className="border-b border-line px-5 py-4">
-          <h2 className="font-serif text-lg">Cambiar contraseña</h2>
-          <p className="mt-1 text-xs text-muted">
-            Mínimo 8 caracteres. La sesión actual no se cierra.
-          </p>
-        </header>
-        <form action={changePassword} className="grid gap-4 p-5 sm:grid-cols-2">
-          <Field label="Contraseña actual" name="current" type="password" required />
-          <Field label="Nueva contraseña" name="next" type="password" required min="8" />
-          <div className="sm:col-span-2">
-            <SubmitButton variant="ghost">Actualizar contraseña</SubmitButton>
-          </div>
-        </form>
-      </section>
-
+      <PasswordSection />
       <SecurityOperationsSection mfaEnabled={mfaEnabled} />
     </>
   );

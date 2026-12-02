@@ -1,58 +1,75 @@
 "use client";
 
-import { type RefObject, useActionState, useEffect, useRef } from "react";
+import { createRef, type RefObject, useActionState, useEffect, useMemo } from "react";
 import { Icon, icons } from "@/components/icons";
 import { type ContactState, sendMessage } from "@/lib/actions/contact";
 import { CONTACT_ERROR_ID, contactFieldA11y, contactFocusTarget } from "@/lib/contact-a11y";
 
 const initial: ContactState = {};
 
-export function ContactForm() {
-  const [state, formAction, pending] = useActionState<ContactState, FormData>(sendMessage, initial);
-  const successRef = useRef<HTMLDivElement>(null);
-  const errorRef = useRef<HTMLParagraphElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+type ContactRefs = {
+  success: RefObject<HTMLDivElement | null>;
+  error: RefObject<HTMLParagraphElement | null>;
+  name: RefObject<HTMLInputElement | null>;
+  email: RefObject<HTMLInputElement | null>;
+  body: RefObject<HTMLTextAreaElement | null>;
+};
 
-  useEffect(() => {
-    if (state.ok) window.dispatchEvent(new Event("pegm-contact-success"));
-  }, [state.ok]);
+const FIELD_CLASS =
+  "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-signal";
 
-  // Lleva el foco al campo inválido (o al aviso) para que el error no pase inadvertido.
+/** Lleva el foco al campo inválido (o al aviso) para que el error no pase inadvertido. */
+function useContactFocus(state: ContactState, refs: ContactRefs) {
   useEffect(() => {
-    const targets = {
-      success: successRef,
-      error: errorRef,
-      name: nameRef,
-      email: emailRef,
-      body: bodyRef,
-    };
     const target = contactFocusTarget(state);
-    if (target) targets[target].current?.focus();
-  }, [state]);
+    if (target) refs[target].current?.focus();
+  }, [state, refs]);
+}
 
-  if (state.ok) return <ContactSuccess ref={successRef} />;
-
-  const field =
-    "w-full border border-line bg-bg px-4 py-3 text-sm transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-signal";
-
+function MessageField({
+  state,
+  bodyRef,
+}: {
+  state: ContactState;
+  bodyRef: RefObject<HTMLTextAreaElement | null>;
+}) {
   return (
-    <form action={formAction} className="space-y-4">
+    <div>
+      <label htmlFor="mensaje" className="mb-1.5 block text-xs font-medium text-muted">
+        Mensaje
+      </label>
+      <textarea
+        ref={bodyRef}
+        id="mensaje"
+        name="body"
+        required
+        rows={5}
+        minLength={10}
+        placeholder="Cuéntame sobre tu proyecto o consulta…"
+        {...contactFieldA11y(state.field, "body")}
+        className={`${FIELD_CLASS} resize-y`}
+      />
+    </div>
+  );
+}
+
+function ContactFields({ state, refs }: { state: ContactState; refs: ContactRefs }) {
+  return (
+    <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="nombre" className="mb-1.5 block text-xs font-medium text-muted">
             Nombre
           </label>
           <input
-            ref={nameRef}
+            ref={refs.name}
             id="nombre"
             name="name"
             required
             autoComplete="name"
             placeholder="Tu nombre"
             {...contactFieldA11y(state.field, "name")}
-            className={field}
+            className={FIELD_CLASS}
           />
         </div>
         <div>
@@ -60,7 +77,7 @@ export function ContactForm() {
             Correo
           </label>
           <input
-            ref={emailRef}
+            ref={refs.email}
             id="correo"
             name="email"
             type="email"
@@ -68,27 +85,62 @@ export function ContactForm() {
             autoComplete="email"
             placeholder="tu@correo.cl"
             {...contactFieldA11y(state.field, "email")}
-            className={field}
+            className={FIELD_CLASS}
           />
         </div>
       </div>
 
-      <div>
-        <label htmlFor="mensaje" className="mb-1.5 block text-xs font-medium text-muted">
-          Mensaje
-        </label>
-        <textarea
-          ref={bodyRef}
-          id="mensaje"
-          name="body"
-          required
-          rows={5}
-          minLength={10}
-          placeholder="Cuéntame sobre tu proyecto o consulta…"
-          {...contactFieldA11y(state.field, "body")}
-          className={`${field} resize-y`}
-        />
-      </div>
+      <MessageField state={state} bodyRef={refs.body} />
+    </>
+  );
+}
+
+function ContactError({
+  error,
+  errorRef,
+}: {
+  error?: string;
+  errorRef: RefObject<HTMLParagraphElement | null>;
+}) {
+  if (!error) return null;
+  return (
+    <p
+      ref={errorRef}
+      id={CONTACT_ERROR_ID}
+      role="alert"
+      tabIndex={-1}
+      className="border border-signal/40 bg-signal/5 px-4 py-3 text-sm text-signal"
+    >
+      {error}
+    </p>
+  );
+}
+
+export function ContactForm() {
+  const [state, formAction, pending] = useActionState<ContactState, FormData>(sendMessage, initial);
+  // Referencias estables: el efecto de foco solo debe reaccionar a cambios de `state`.
+  const refs = useMemo<ContactRefs>(
+    () => ({
+      success: createRef<HTMLDivElement>(),
+      error: createRef<HTMLParagraphElement>(),
+      name: createRef<HTMLInputElement>(),
+      email: createRef<HTMLInputElement>(),
+      body: createRef<HTMLTextAreaElement>(),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (state.ok) window.dispatchEvent(new Event("pegm-contact-success"));
+  }, [state.ok]);
+
+  useContactFocus(state, refs);
+
+  if (state.ok) return <ContactSuccess ref={refs.success} />;
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <ContactFields state={state} refs={refs} />
 
       {/* Honeypot anti-bots: invisible para humanos */}
       <input
@@ -100,17 +152,7 @@ export function ContactForm() {
         className="absolute -left-[9999px] size-0 opacity-0"
       />
 
-      {state.error ? (
-        <p
-          ref={errorRef}
-          id={CONTACT_ERROR_ID}
-          role="alert"
-          tabIndex={-1}
-          className="border border-signal/40 bg-signal/5 px-4 py-3 text-sm text-signal"
-        >
-          {state.error}
-        </p>
-      ) : null}
+      <ContactError error={state.error} errorRef={refs.error} />
 
       <button
         type="submit"

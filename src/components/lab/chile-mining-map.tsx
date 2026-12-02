@@ -18,6 +18,140 @@ import {
 const VIEW_WIDTH = 340;
 const VIEW_HEIGHT = 720;
 
+type MapGeometry = ReturnType<typeof useMapGeometry>;
+
+function MapControls({
+  filter,
+  onFilter,
+  codelcoCount,
+  privateCount,
+}: {
+  filter: OperatorFilter;
+  onFilter: (value: OperatorFilter) => void;
+  codelcoCount: number;
+  privateCount: number;
+}) {
+  return (
+    <fieldset className="mining-map-controls">
+      <legend className="sr-only">Filtrar por operador</legend>
+      <p className="mining-map-legend" aria-hidden="true">
+        <span className="mining-dot mining-dot-codelco" /> Codelco · {codelcoCount}
+        <span className="mining-dot mining-dot-privada" /> Privadas · {privateCount}
+      </p>
+      {OPERATOR_FILTERS.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className="mining-filter"
+          aria-pressed={filter === option.value}
+          onClick={() => onFilter(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function NorthArrow() {
+  return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: norte decorativo; nada enfocable dentro
+    <g className="north-arrow" transform={`translate(${VIEW_WIDTH - 26}, 46)`} aria-hidden="true">
+      <polygon points="0,-14 5,6 0,2.6 -5,6" />
+      <text y="20" textAnchor="middle">
+        N
+      </text>
+    </g>
+  );
+}
+
+type MapCanvasProps = {
+  geometry: MapGeometry;
+  visible: Yacimiento[];
+  selected: Yacimiento | null;
+  selectedId: string;
+  onSelect: (id: string) => void;
+};
+
+function MapCanvas({ geometry, visible, selected, selectedId, onSelect }: MapCanvasProps) {
+  const { projection, land, graticule, scaleBar } = geometry;
+  return (
+    <div>
+      {/* biome-ignore lint/a11y/useSemanticElements: SVG interactivo; <fieldset> no es válido dentro de <svg> y role="group" agrupa los puntos con nombre accesible */}
+      <svg
+        className="mining-map-svg"
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        role="group"
+        aria-label="Mapa esquemático de Chile continental con 14 faenas de cobre"
+      >
+        <title>Chile continental y faenas de cobre destacadas</title>
+        <path className="chile-graticule" d={graticule} />
+        <path className="chile-land" d={land} />
+        {visible.map((item) => (
+          <MineMarker
+            key={item.id}
+            item={item}
+            point={projection([item.lon, item.lat])}
+            selected={item.id === selectedId}
+            onSelect={onSelect}
+          />
+        ))}
+        <SelectedMarker item={selected} projection={projection} />
+        <NorthArrow />
+        <ScaleBar bar={scaleBar} />
+      </svg>
+      <p className="mining-map-caption">
+        Proyección Mercator · EPSG:4326 · Natural Earth 50m · faenas aproximadas (±10 km)
+      </p>
+    </div>
+  );
+}
+
+type MapSideProps = {
+  visible: Yacimiento[];
+  selected: Yacimiento | null;
+  selectedId: string;
+  onSelect: (id: string) => void;
+  codelcoCount: number;
+  privateCount: number;
+};
+
+function MapSide({
+  visible,
+  selected,
+  selectedId,
+  onSelect,
+  codelcoCount,
+  privateCount,
+}: MapSideProps) {
+  return (
+    <div className="mining-map-side">
+      <div className="mining-map-details" aria-live="polite">
+        <MineDetails item={selected} />
+      </div>
+
+      <ul className="mining-map-list" aria-label="Faenas destacadas">
+        {visible.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              aria-pressed={item.id === selectedId}
+              onClick={() => onSelect(item.id)}
+            >
+              <span>{item.name}</span>
+              <small>{item.region}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mining-map-count">
+        {visible.length} de {YACIMIENTOS.length} faenas · {codelcoCount} Codelco / {privateCount}{" "}
+        privadas
+      </p>
+    </div>
+  );
+}
+
 export function ChileMiningMap() {
   const [filter, setFilter] = useState<OperatorFilter>("all");
   const [selectedId, setSelectedId] = useState<string>("escondida");
@@ -30,94 +164,32 @@ export function ChileMiningMap() {
 
   const selected = YACIMIENTOS.find((item) => item.id === selectedId) ?? null;
   const { codelco: codelcoCount, privadas: privateCount } = operatorCounts(YACIMIENTOS);
-
-  const { projection, land, graticule, scaleBar } = useMapGeometry();
+  const geometry = useMapGeometry();
 
   return (
     <div className="mining-map">
-      <fieldset className="mining-map-controls">
-        <legend className="sr-only">Filtrar por operador</legend>
-        <p className="mining-map-legend" aria-hidden="true">
-          <span className="mining-dot mining-dot-codelco" /> Codelco · {codelcoCount}
-          <span className="mining-dot mining-dot-privada" /> Privadas · {privateCount}
-        </p>
-        {OPERATOR_FILTERS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className="mining-filter"
-            aria-pressed={filter === option.value}
-            onClick={() => setFilter(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </fieldset>
-
+      <MapControls
+        filter={filter}
+        onFilter={setFilter}
+        codelcoCount={codelcoCount}
+        privateCount={privateCount}
+      />
       <div className="mining-map-grid">
-        <div>
-          {/* biome-ignore lint/a11y/useSemanticElements: SVG interactivo; <fieldset> no es válido dentro de <svg> y role="group" agrupa los puntos con nombre accesible */}
-          <svg
-            className="mining-map-svg"
-            viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-            role="group"
-            aria-label="Mapa esquemático de Chile continental con 14 faenas de cobre"
-          >
-            <title>Chile continental y faenas de cobre destacadas</title>
-            <path className="chile-graticule" d={graticule} />
-            <path className="chile-land" d={land} />
-            {visible.map((item) => (
-              <MineMarker
-                key={item.id}
-                item={item}
-                point={projection([item.lon, item.lat])}
-                selected={item.id === selectedId}
-                onSelect={setSelectedId}
-              />
-            ))}
-            <SelectedMarker item={selected} projection={projection} />
-            {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: norte decorativo; nada enfocable dentro */}
-            <g
-              className="north-arrow"
-              transform={`translate(${VIEW_WIDTH - 26}, 46)`}
-              aria-hidden="true"
-            >
-              <polygon points="0,-14 5,6 0,2.6 -5,6" />
-              <text y="20" textAnchor="middle">
-                N
-              </text>
-            </g>
-            <ScaleBar bar={scaleBar} />
-          </svg>
-          <p className="mining-map-caption">
-            Proyección Mercator · EPSG:4326 · Natural Earth 50m · faenas aproximadas (±10 km)
-          </p>
-        </div>
-
-        <div className="mining-map-side">
-          <div className="mining-map-details" aria-live="polite">
-            <MineDetails item={selected} />
-          </div>
-
-          <ul className="mining-map-list" aria-label="Faenas destacadas">
-            {visible.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-pressed={item.id === selectedId}
-                  onClick={() => setSelectedId(item.id)}
-                >
-                  <span>{item.name}</span>
-                  <small>{item.region}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mining-map-count">
-            {visible.length} de {YACIMIENTOS.length} faenas · {codelcoCount} Codelco /{" "}
-            {privateCount} privadas
-          </p>
-        </div>
+        <MapCanvas
+          geometry={geometry}
+          visible={visible}
+          selected={selected}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+        />
+        <MapSide
+          visible={visible}
+          selected={selected}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          codelcoCount={codelcoCount}
+          privateCount={privateCount}
+        />
       </div>
     </div>
   );
