@@ -110,7 +110,7 @@ export const SCRIPT_DOCS = {
   prepare: "Instalar los hooks de pre-commit y pre-push (lefthook)",
   "test:coverage":
     "Pruebas unitarias con cobertura (v8, reporte texto + JSON para el candado diferencial)",
-  "madge:circular": "Detectar importaciones circulares entre módulos (madge)",
+  "check:circular": "Detectar importaciones circulares reales entre módulos (resuelve el alias @/)",
   dup: "Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd)",
   "check:metrics":
     "Métricas enterprise locales: sin circulares + duplicación ≤ 1 % + complejidad ≤ 5",
