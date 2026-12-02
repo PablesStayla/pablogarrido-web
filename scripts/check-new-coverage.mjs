@@ -588,6 +588,7 @@ export function evaluateCoverage({ changes, coverage, sources, root }) {
 function isInstrumented(file) {
   if (file.startsWith("src/components/")) return false;
   if (file.startsWith("src/")) return true;
+  if (/^apps\/[^/]+\/src\/.*\.ts$/.test(file) && !file.endsWith(".d.ts")) return true;
   return /^scripts\/.*\.(js|mjs|cjs)$/.test(file);
 }
 
