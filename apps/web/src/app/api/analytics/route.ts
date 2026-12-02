@@ -118,68 +118,66 @@ async function parsePayload(request: NextRequest): Promise<ParseResult> {
   return { ok: true, data: parsed.data };
 }
 
-async function persistEvents(
-  data: z.infer<typeof payloadSchema>,
-  request: NextRequest,
-  secret: string | undefined,
-  ua: string,
-): Promise<Response> {
-  const resolvedSecret = secret ?? "local-analytics-development";
-  const digest = (value: string) =>
-    createHmac("sha256", resolvedSecret).update(value).digest("hex");
-  const now = Date.now();
-  const visitorId = dailyVisitorId(resolvedSecret, now, clientIp(request), ua);
-  const sessionId = digest(`session:${data.sessionId}`);
-  const db = await getDb();
-  // Límite persistente, compartido entre instancias; el filtrado perimetral complementa esto.
+type Payload = z.infer<typeof payloadSchema>;
+type Db = Awaited<ReturnType<typeof getDb>>;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** Datos comunes a todos los eventos de una petición (identidad anónima y metadatos). */
+type Batch = {
+  data: Payload;
+  now: number;
+  visitorId: string;
+  sessionId: string;
+  device: ReturnType<typeof detectDevice>;
+  browser: ReturnType<typeof detectBrowser>;
+  country: string;
+  digest: (value: string) => string;
+};
+
+/** Límite persistente, compartido entre instancias; el filtrado perimetral complementa esto. */
+async function exceedsRateLimit(db: Db, batch: Batch): Promise<boolean> {
+  const { sessionId, now, data } = batch;
   const [recent] = await db
     .select({ n: count() })
     .from(analyticsEvents)
     .where(
       and(eq(analyticsEvents.sessionId, sessionId), gte(analyticsEvents.createdAt, now - 60000)),
     );
-  if (recent.n + data.events.length > 100) return reject(429);
-  const device = detectDevice(ua);
-  const browser = detectBrowser(ua);
-  const country = resolveCountry(
-    process.env.VERCEL === "1",
-    request.headers.get("x-vercel-ip-country"),
-  );
-  await db.transaction(async (tx) => {
-    for (const event of data.events) {
-      const id = digest(`${visitorId}:${event.id}`);
-      await tx
-        .insert(analyticsEvents)
-        .values({
-          ...event,
-          id,
-          pageId: digest(`${visitorId}:${event.pageId}`),
-          visitorId,
-          sessionId,
-          source: data.source,
-          campaign: cleanCampaign(data.campaign),
-          device,
-          browser,
-          country,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({
-          target: analyticsEvents.id,
-          set: {
-            activeSeconds: sql`greatest(${analyticsEvents.activeSeconds}, ${event.activeSeconds})`,
-            scrollDepth: sql`greatest(${analyticsEvents.scrollDepth}, ${event.scrollDepth})`,
-            value: event.value,
-            updatedAt: now,
-          },
-          setWhere: and(
-            eq(analyticsEvents.sessionId, sessionId),
-            eq(analyticsEvents.name, event.name),
-          ),
-        });
-    }
-  });
-  // Retención acotada en segundo plano (`after`): no bloquea la respuesta 204.
+  return recent.n + data.events.length > 100;
+}
+
+async function upsertEvent(tx: Tx, batch: Batch, event: Payload["events"][number]): Promise<void> {
+  const { data, now, visitorId, sessionId, digest } = batch;
+  await tx
+    .insert(analyticsEvents)
+    .values({
+      ...event,
+      id: digest(`${visitorId}:${event.id}`),
+      pageId: digest(`${visitorId}:${event.pageId}`),
+      visitorId,
+      sessionId,
+      source: data.source,
+      campaign: cleanCampaign(data.campaign),
+      device: batch.device,
+      browser: batch.browser,
+      country: batch.country,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: analyticsEvents.id,
+      set: {
+        activeSeconds: sql`greatest(${analyticsEvents.activeSeconds}, ${event.activeSeconds})`,
+        scrollDepth: sql`greatest(${analyticsEvents.scrollDepth}, ${event.scrollDepth})`,
+        value: event.value,
+        updatedAt: now,
+      },
+      setWhere: and(eq(analyticsEvents.sessionId, sessionId), eq(analyticsEvents.name, event.name)),
+    });
+}
+
+/** Retención acotada en segundo plano (`after`): no bloquea la respuesta 204. */
+function schedulePurge(db: Db, now: number): void {
   after(async () => {
     try {
       await db.delete(analyticsEvents).where(lt(analyticsEvents.createdAt, now - 180 * 86400000));
@@ -190,6 +188,36 @@ async function persistEvents(
       );
     }
   });
+}
+
+function buildBatch(data: Payload, request: NextRequest, secret: string, ua: string): Batch {
+  const now = Date.now();
+  const digest = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
+  return {
+    data,
+    now,
+    digest,
+    visitorId: dailyVisitorId(secret, now, clientIp(request), ua),
+    sessionId: digest(`session:${data.sessionId}`),
+    device: detectDevice(ua),
+    browser: detectBrowser(ua),
+    country: resolveCountry(process.env.VERCEL === "1", request.headers.get("x-vercel-ip-country")),
+  };
+}
+
+async function persistEvents(
+  data: Payload,
+  request: NextRequest,
+  secret: string | undefined,
+  ua: string,
+): Promise<Response> {
+  const batch = buildBatch(data, request, secret ?? "local-analytics-development", ua);
+  const db = await getDb();
+  if (await exceedsRateLimit(db, batch)) return reject(429);
+  await db.transaction(async (tx) => {
+    for (const event of data.events) await upsertEvent(tx, batch, event);
+  });
+  schedulePurge(db, batch.now);
   return empty();
 }
 
