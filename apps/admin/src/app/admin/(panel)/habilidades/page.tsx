@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Field, PageHeader } from "@/components/admin/ui";
-import { deleteSkill, saveSkill } from "@/lib/actions/content";
+import { deleteSkill, saveSkill } from "@/lib/actions/skills";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllSkills } from "@/lib/data";
 

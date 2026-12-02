@@ -1,7 +1,7 @@
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Checkbox, Field, FormField, TextArea } from "@/components/admin/ui";
 import type { projects } from "@/db/schema";
-import { saveProject } from "@/lib/actions/content";
+import { saveProject } from "@/lib/actions/projects";
 import { dateToChileInput } from "@/lib/chile-time";
 
 /** Formulario de alta y edición de proyectos del panel. */

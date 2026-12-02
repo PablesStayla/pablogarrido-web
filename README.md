@@ -246,7 +246,7 @@ Más comandos del proyecto:
 | `pnpm check:complexity` | Complejidad ciclomática por función (1–5): falla ante errores nuevos o peores que la línea base heredada + avisos de tamaño, anidamiento y parámetros |
 | `pnpm check:complexity:baseline` | Regenerar scripts/complexity-baseline.json (solo tras pagar deuda; nunca para aceptar errores nuevos) |
 | `pnpm check:new-coverage` | Cobertura diferencial de líneas y ramas nuevas ≥ 80 % frente a origin/main (requiere coverage-final.json; en CI bloquea cada PR contra su rama base) |
-| `pnpm madge:circular` | Detectar importaciones circulares entre módulos (madge) |
+| `pnpm check:circular` | Detectar importaciones circulares reales entre módulos (resuelve el alias @/) |
 | `pnpm dup` | Detectar código duplicado: clones de 30+ líneas / 100+ tokens (jscpd) |
 | `pnpm check:metrics` | Métricas enterprise locales: sin circulares + duplicación ≤ 1 % + complejidad ≤ 5 |
 | `pnpm docs:sync` | Regenerar los bloques de documentación viva |
@@ -318,7 +318,7 @@ Ubuntu (Node 24, lockfile congelado de pnpm):
   complejidad cognitiva ≤ 15 por función, `complexity/noExcessiveCognitiveComplexity`),
   complejidad ciclomática por función 1–5 (`check:complexity`; avisa además de
   funciones > 50 líneas, archivos > 400 líneas, anidamiento > 3 y parámetros > 4),
-  ausencia de importaciones circulares (`madge --circular`), duplicación de código
+  ausencia de importaciones circulares (`check:circular`, con alias `@/` resuelto), duplicación de código
   ≤ 1 % con clones de ≥ 30 líneas (jscpd), documentación viva (`docs:check`),
   tests unitarios (Vitest + cobertura v8 con suelo sobre `src/`: líneas/declaraciones
   ≥ 40 %, ramas ≥ 48 %, funciones ≥ 40 %) y cobertura **diferencial** de código nuevo

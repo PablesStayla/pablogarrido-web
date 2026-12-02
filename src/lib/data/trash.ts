@@ -16,12 +16,11 @@ const deletedDate = (value: Date | null): Date => value ?? new Date(0);
 
 function mapEntry(
   table: TrashTable,
-  id: number,
+  row: { id: number; deletedAt: Date | null },
   title: string,
   detail: string,
-  deletedAt: Date | null,
 ): TrashEntry {
-  return { table, id, title, detail, deletedAt: deletedDate(deletedAt) };
+  return { table, id: row.id, title, detail, deletedAt: deletedDate(row.deletedAt) };
 }
 
 /** Elementos en la papelera, del borrado más reciente al más antiguo. */
@@ -40,18 +39,14 @@ export async function adminTrash(): Promise<TrashEntry[]> {
     ]);
 
   const entries: TrashEntry[] = [
-    ...projects.map((r) =>
-      mapEntry("project", r.id, r.title, `${r.category} · ${r.year}`, r.deletedAt),
-    ),
-    ...courses.map((r) => mapEntry("course", r.id, r.title, r.slug, r.deletedAt)),
-    ...templates.map((r) => mapEntry("template", r.id, r.title, r.slug, r.deletedAt)),
-    ...experience.map((r) => mapEntry("experience", r.id, r.role, r.company, r.deletedAt)),
-    ...education.map((r) => mapEntry("education", r.id, r.degree, r.school, r.deletedAt)),
-    ...certifications.map((r) => mapEntry("certification", r.id, r.name, "", r.deletedAt)),
-    ...skills.map((r) =>
-      mapEntry("skill", r.id, r.name, r.kind === "area" ? "Área" : "Software", r.deletedAt),
-    ),
-    ...languages.map((r) => mapEntry("language", r.id, r.name, r.level, r.deletedAt)),
+    ...projects.map((r) => mapEntry("project", r, r.title, `${r.category} · ${r.year}`)),
+    ...courses.map((r) => mapEntry("course", r, r.title, r.slug)),
+    ...templates.map((r) => mapEntry("template", r, r.title, r.slug)),
+    ...experience.map((r) => mapEntry("experience", r, r.role, r.company)),
+    ...education.map((r) => mapEntry("education", r, r.degree, r.school)),
+    ...certifications.map((r) => mapEntry("certification", r, r.name, "")),
+    ...skills.map((r) => mapEntry("skill", r, r.name, r.kind === "area" ? "Área" : "Software")),
+    ...languages.map((r) => mapEntry("language", r, r.name, r.level)),
   ];
 
   return entries.sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());

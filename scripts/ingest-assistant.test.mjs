@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(RAIZ, "scripts", "ingest-assistant.ts");
+const TSX_CLI = createRequire(import.meta.url).resolve("tsx/cli");
 const TEST_DB = process.env.TEST_DATABASE_URL;
 
 function ejecutar(env, args = []) {
@@ -21,11 +23,10 @@ function ejecutar(env, args = []) {
   for (const clave of ["DATABASE_URL", "LLM_API_KEY", "DATABASE_SSL_CA"]) {
     if (env[clave] === undefined) delete entorno[clave];
   }
-  const resultado = spawnSync("pnpm", ["exec", "tsx", SCRIPT, ...args], {
+  const resultado = spawnSync(process.execPath, [TSX_CLI, SCRIPT, ...args], {
     cwd: RAIZ,
     env: entorno,
     encoding: "utf8",
-    shell: process.platform === "win32",
     timeout: 60_000,
   });
   return { codigo: resultado.status, salida: resultado.stdout, error: resultado.stderr };

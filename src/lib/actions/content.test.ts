@@ -37,22 +37,22 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 import {
-  changePassword,
+  deleteCertification,
   deleteEducation,
   deleteExperience,
-  deleteProject,
-  deleteSkill,
-  duplicateProject,
   saveCertification,
   saveEducation,
   saveExperience,
-  saveLanguage,
+} from "./experience";
+import {
+  deleteProject,
+  duplicateProject,
   saveProject,
-  saveSettings,
-  saveSkill,
   toggleProjectFeatured,
   toggleProjectStatus,
-} from "./content";
+} from "./projects";
+import { changePassword, saveSettings } from "./settings";
+import { deleteLanguage, deleteSkill, saveLanguage, saveSkill } from "./skills";
 import { createMockActionDb, formOf } from "./test-helpers";
 
 function makeDb(existing: unknown = { id: 1 }) {
@@ -226,5 +226,119 @@ describe("actions/content", () => {
       featured: false,
     });
     expect(updateTagsMock).toHaveBeenCalledWith("projects");
+  });
+
+  const ADMIN = { email: "pablo@pegm.cl", name: "Pablo" };
+
+  it.each([
+    ["saveSettings", saveSettings, "/admin/ajustes"],
+    ["changePassword", changePassword, "/admin/ajustes"],
+    ["saveProject", saveProject, "/admin/proyectos"],
+    ["saveExperience", saveExperience, "/admin/experiencia"],
+    ["saveEducation", saveEducation, "/admin/educacion"],
+    ["saveCertification", saveCertification, "/admin/educacion"],
+    ["saveLanguage", saveLanguage, "/admin/educacion"],
+    ["saveSkill", saveSkill, "/admin/habilidades"],
+  ])("%s redirige con error=invalid ante un formulario vacío", async (_n, accion, ruta) => {
+    requireAdminSessionMock.mockResolvedValue(ADMIN);
+    makeDb();
+    await expect(accion(formOf({}))).rejects.toThrow(`NEXT_REDIRECT:${ruta}?error=invalid`);
+  });
+
+  it.each([
+    ["deleteProject", deleteProject, "/admin/proyectos"],
+    ["toggleProjectStatus", toggleProjectStatus, "/admin/proyectos"],
+    ["toggleProjectFeatured", toggleProjectFeatured, "/admin/proyectos"],
+    ["duplicateProject", duplicateProject, "/admin/proyectos"],
+    ["deleteExperience", deleteExperience, "/admin/experiencia"],
+    ["deleteEducation", deleteEducation, "/admin/educacion"],
+    ["deleteCertification", deleteCertification, "/admin/educacion"],
+    ["deleteLanguage", deleteLanguage, "/admin/educacion"],
+    ["deleteSkill", deleteSkill, "/admin/habilidades"],
+  ])("%s redirige con error=missing-id cuando falta el id", async (_n, accion, ruta) => {
+    requireAdminSessionMock.mockResolvedValue(ADMIN);
+    makeDb();
+    await expect(accion(formOf({}))).rejects.toThrow(`NEXT_REDIRECT:${ruta}?error=missing-id`);
+  });
+
+  it.each([
+    ["toggleProjectStatus", toggleProjectStatus],
+    ["toggleProjectFeatured", toggleProjectFeatured],
+    ["duplicateProject", duplicateProject],
+  ])("%s redirige con error=missing-id si el proyecto no existe", async (_n, accion) => {
+    requireAdminSessionMock.mockResolvedValue(ADMIN);
+    makeDb(null);
+    await expect(accion(formOf({ id: "99" }))).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/proyectos?error=missing-id",
+    );
+  });
+
+  it("changePassword rechaza la contraseña actual incorrecta o un usuario inexistente", async () => {
+    requireAdminSessionMock.mockResolvedValue(ADMIN);
+    const form = formOf({ current: "vieja-clave-123", next: "nueva-clave-segura-456" });
+
+    makeDb({ id: 1, passwordHash: "h", sessionEpoch: 0 });
+    verifyPasswordMock.mockResolvedValue(false);
+    await expect(changePassword(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/ajustes?error=password-wrong",
+    );
+
+    makeDb(null);
+    await expect(changePassword(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/ajustes?error=password-wrong",
+    );
+    expect(cookieSetMock).not.toHaveBeenCalled();
+  });
+
+  it("actualiza registros existentes (con id) en cada entidad y elimina certificaciones e idiomas", async () => {
+    requireAdminSessionMock.mockResolvedValue(ADMIN);
+    const db = makeDb({ id: 7 });
+    const casos: Array<[Promise<unknown>, string]> = [
+      [
+        saveProject(
+          formOf({
+            id: "7",
+            title: "Proyecto editado",
+            category: "Simulación",
+            year: "2026",
+            summary: "Resumen técnico del proyecto editado.",
+          }),
+        ),
+        "/admin/proyectos",
+      ],
+      [
+        saveExperience(
+          formOf({ id: "7", period: "2024", role: "Rol", company: "Empresa", sortOrder: "1" }),
+        ),
+        "/admin/experiencia",
+      ],
+      [
+        saveEducation(
+          formOf({ id: "7", period: "2018", degree: "Título", school: "Colegio", sortOrder: "1" }),
+        ),
+        "/admin/educacion",
+      ],
+      [saveCertification(formOf({ id: "7", name: "Cert", sortOrder: "1" })), "/admin/educacion"],
+      [
+        saveLanguage(formOf({ id: "7", name: "Inglés", level: "B2", sortOrder: "1" })),
+        "/admin/educacion",
+      ],
+      [
+        saveSkill(formOf({ id: "7", kind: "software", name: "Python", sortOrder: "1" })),
+        "/admin/habilidades",
+      ],
+    ];
+    for (const [promesa, ruta] of casos) {
+      await expect(promesa).rejects.toThrow(`NEXT_REDIRECT:${ruta}?saved=1`);
+    }
+    expect(db.updates).toHaveLength(6);
+    expect(db.inserts).toHaveLength(0);
+
+    for (const accion of [deleteCertification, deleteLanguage]) {
+      await expect(accion(formOf({ id: "7" }))).rejects.toThrow(
+        "NEXT_REDIRECT:/admin/educacion?trashed=1",
+      );
+    }
+    expect(updateTagsMock).toHaveBeenCalledWith("education", "certifications", "languages");
   });
 });

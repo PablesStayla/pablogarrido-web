@@ -7,7 +7,7 @@ import {
   duplicateProject,
   toggleProjectFeatured,
   toggleProjectStatus,
-} from "@/lib/actions/content";
+} from "@/lib/actions/projects";
 import { publishState } from "@/lib/publish";
 import { slugify } from "@/lib/slug";
 
