@@ -4,7 +4,7 @@ import { ListToolbar } from "@/components/admin/list-toolbar";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Field, PageHeader, TextArea } from "@/components/admin/ui";
 import type { experience } from "@/db/schema";
-import { deleteExperience, saveExperience } from "@/lib/actions/content";
+import { deleteExperience, saveExperience } from "@/lib/actions/experience";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllExperience } from "@/lib/data";
 

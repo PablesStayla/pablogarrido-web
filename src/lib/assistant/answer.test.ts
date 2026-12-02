@@ -121,6 +121,26 @@ describe("followUpsFor", () => {
     expect(bySource).toHaveLength(3);
     expect(bySource[0]).toMatch(/CODELCO/i);
   });
+
+  it("infiere el tema desde la primera fuente y cae al genérico sin pistas", () => {
+    for (const english of [false, true]) {
+      expect(followUpsFor(undefined, ["/cursos/flotacion"], english)).toEqual(
+        followUpsFor("courses", [], english),
+      );
+      expect(followUpsFor(undefined, ["/proyectos"], english)).toEqual(
+        followUpsFor("projects", [], english),
+      );
+      expect(followUpsFor(undefined, ["/cv"], english)).toEqual(followUpsFor("cv", [], english));
+      expect(followUpsFor(undefined, [], english)).toEqual(followUpsFor("default", [], english));
+    }
+  });
+
+  it("ignora un tema desconocido y recurre a las fuentes citadas", () => {
+    expect(followUpsFor("tema-inexistente", ["/cursos"], false)).toEqual(
+      followUpsFor("courses", [], false),
+    );
+    expect(followUpsFor("experience", [], true).length).toBeLessThanOrEqual(3);
+  });
 });
 
 describe("EN education queries", () => {

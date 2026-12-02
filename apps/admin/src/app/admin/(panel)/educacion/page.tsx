@@ -6,11 +6,10 @@ import { Field, PageHeader } from "@/components/admin/ui";
 import {
   deleteCertification,
   deleteEducation,
-  deleteLanguage,
   saveCertification,
   saveEducation,
-  saveLanguage,
-} from "@/lib/actions/content";
+} from "@/lib/actions/experience";
+import { deleteLanguage, saveLanguage } from "@/lib/actions/skills";
 import { requireAdminPage } from "@/lib/admin-session";
 import { adminAllCertifications, adminAllEducation, adminAllLanguages } from "@/lib/data";
 
