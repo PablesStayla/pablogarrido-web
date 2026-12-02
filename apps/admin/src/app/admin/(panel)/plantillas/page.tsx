@@ -80,10 +80,9 @@ function templateSubmitLabel(plantilla?: Template) {
   return plantilla ? "Guardar cambios" : "Crear plantilla";
 }
 
-function TemplateForm({ plantilla }: { plantilla?: Template }) {
+function TemplateTextFields({ plantilla }: { plantilla?: Template }) {
   return (
-    <form action={saveTemplate} className="grid gap-4 sm:grid-cols-2">
-      {templateIdInput(plantilla)}
+    <>
       <div className="sm:col-span-2">
         <Field
           label="Título"
@@ -109,6 +108,13 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
           rows={6}
         />
       </div>
+    </>
+  );
+}
+
+function TemplateCommerceFields({ plantilla }: { plantilla?: Template }) {
+  return (
+    <>
       <Field
         label="Precio (CLP)"
         name="priceClp"
@@ -144,6 +150,16 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
         type="number"
         defaultValue={templateOrderDefault(plantilla)}
       />
+    </>
+  );
+}
+
+function TemplateForm({ plantilla }: { plantilla?: Template }) {
+  return (
+    <form action={saveTemplate} className="grid gap-4 sm:grid-cols-2">
+      {templateIdInput(plantilla)}
+      <TemplateTextFields plantilla={plantilla} />
+      <TemplateCommerceFields plantilla={plantilla} />
       <div className="sm:col-span-2">
         <SubmitButton>{templateSubmitLabel(plantilla)}</SubmitButton>
       </div>
@@ -213,6 +229,22 @@ function TemplateCard({ plantilla }: { plantilla: Template }) {
   );
 }
 
+const TEMPLATE_FILTERS: { label: string; value: TemplateStatusFilter | undefined }[] = [
+  { label: "Todas", value: undefined },
+  { label: "Publicadas", value: "published" },
+  { label: "Programadas", value: "scheduled" },
+  { label: "Borradores", value: "draft" },
+];
+
+/** Filtros por estado del listado; cada uno conserva la búsqueda actual. */
+function templateFilters(query: string, status: TemplateStatusFilter | undefined) {
+  return TEMPLATE_FILTERS.map((filter) => ({
+    label: filter.label,
+    href: `/admin/plantillas${buildTemplateQuery(query, { status: filter.value })}`,
+    active: status === filter.value,
+  }));
+}
+
 export default async function AdminTemplatesPage({
   searchParams,
 }: {
@@ -240,28 +272,7 @@ export default async function AdminTemplatesPage({
         placeholder="Buscar por título, slug o descripción…"
         hidden={{ status }}
         clearHref={`/admin/plantillas${buildTemplateQuery(query, { q: undefined })}`}
-        filters={[
-          {
-            label: "Todas",
-            href: `/admin/plantillas${buildTemplateQuery(query, { status: undefined })}`,
-            active: !status,
-          },
-          {
-            label: "Publicadas",
-            href: `/admin/plantillas${buildTemplateQuery(query, { status: "published" })}`,
-            active: status === "published",
-          },
-          {
-            label: "Programadas",
-            href: `/admin/plantillas${buildTemplateQuery(query, { status: "scheduled" })}`,
-            active: status === "scheduled",
-          },
-          {
-            label: "Borradores",
-            href: `/admin/plantillas${buildTemplateQuery(query, { status: "draft" })}`,
-            active: status === "draft",
-          },
-        ]}
+        filters={templateFilters(query, status)}
       />
 
       <details open={params.new === "1"} className="mb-8 border border-line bg-bg">

@@ -18,13 +18,13 @@ import {
   adminPurchaseStats,
   adminRecentPaymentEvents,
   type CourseRow,
-  type PaymentEventRow,
   type PurchaseWithItems,
   type TemplateRow,
 } from "@/lib/data";
 import { mpConfigured } from "@/lib/mercadopago";
 import { formatClp } from "@/lib/money";
 import { isPurchaseStatus, PURCHASE_STATUS_LABELS, type PurchaseStatus } from "@/lib/purchases";
+import { PaymentEventsLog } from "./payment-events-log";
 
 export const metadata: Metadata = {
   title: "Ventas",
@@ -150,17 +150,11 @@ function SaleCard({ sale, canRetry }: { sale: PurchaseWithItems; canRetry: boole
   );
 }
 
-function ManualSaleForm({
-  courses,
-  templates,
-}: {
-  courses: CourseRow[];
-  templates: TemplateRow[];
-}) {
+type CatalogProps = { courses: CourseRow[]; templates: TemplateRow[] };
+
+function ManualProductFields({ courses, templates }: CatalogProps) {
   return (
-    <form action={createManualPurchase} className="grid gap-4 sm:grid-cols-2">
-      <Field label="Nombre del comprador" name="buyerName" required />
-      <Field label="Correo del comprador" name="buyerEmail" type="email" required />
+    <>
       <FormField.Root>
         <FormField.Label htmlFor="manual-product-type">Tipo de producto</FormField.Label>
         <FormField.Select
@@ -187,6 +181,16 @@ function ManualSaleForm({
           ))}
         </FormField.Select>
       </FormField.Root>
+    </>
+  );
+}
+
+function ManualSaleForm({ courses, templates }: CatalogProps) {
+  return (
+    <form action={createManualPurchase} className="grid gap-4 sm:grid-cols-2">
+      <Field label="Nombre del comprador" name="buyerName" required />
+      <Field label="Correo del comprador" name="buyerEmail" type="email" required />
+      <ManualProductFields courses={courses} templates={templates} />
       <div className="sm:col-span-2">
         <Field
           label="Monto CLP personalizado (opcional)"
@@ -204,13 +208,7 @@ function ManualSaleForm({
   );
 }
 
-function ManualSaleSection({
-  courses,
-  templates,
-}: {
-  courses: CourseRow[];
-  templates: TemplateRow[];
-}) {
+function ManualSaleSection({ courses, templates }: CatalogProps) {
   const hasCatalog = courses.length > 0 || templates.length > 0;
   return (
     <details className="mb-8 border border-line bg-bg">
@@ -224,42 +222,6 @@ function ManualSaleSection({
           <p className="text-sm text-muted">
             Crea al menos un curso o plantilla antes de registrar ventas manuales.
           </p>
-        )}
-      </div>
-    </details>
-  );
-}
-
-function PaymentEventsLog({ events }: { events: PaymentEventRow[] }) {
-  return (
-    <details className="mt-10 border border-line bg-bg">
-      <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium select-none">
-        Bitácora de webhooks de Mercado Pago ({events.length})
-      </summary>
-      <div className="border-t border-line">
-        {events.length === 0 ? (
-          <p className="p-5 text-sm text-muted">Aún no se han recibido eventos de webhook.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {events.map((ev) => (
-              <li
-                key={ev.id}
-                className="flex flex-wrap items-baseline justify-between gap-3 px-5 py-3 text-xs"
-              >
-                <div className="space-y-0.5">
-                  <p className="font-medium text-ink">
-                    {ev.topic} · Pago {ev.mpPaymentId ?? "—"}
-                  </p>
-                  <p className="text-muted">
-                    Firma: {ev.signatureValid ? "válida" : "inválida"} · Estado:{" "}
-                    {ev.processed ? "procesado" : "pendiente/error"}
-                    {ev.error ? ` · ${ev.error}` : ""}
-                  </p>
-                </div>
-                <span className="text-muted">{formatChileDateTime(ev.receivedAt)}</span>
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </details>
@@ -342,6 +304,56 @@ function parseSalesParams(params: { status?: string; q?: string }) {
   return { query, status, clearHref: status ? `/admin/ventas?status=${status}` : "/admin/ventas" };
 }
 
+type PurchaseStats = Awaited<ReturnType<typeof adminPurchaseStats>>;
+
+function SalesHeader() {
+  return (
+    <PageHeader
+      title="Ventas"
+      description="Compras de cursos y plantillas por Mercado Pago o registro manual."
+    >
+      <a
+        href="/admin/exportar/csv?entity=sales"
+        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+      >
+        <Icon path={icons.download} className="size-3.5" />
+        Exportar CSV
+      </a>
+    </PageHeader>
+  );
+}
+
+function SalesStatCards({ stats }: { stats: PurchaseStats }) {
+  const cards = [
+    { label: "Ingresos aprobados", value: formatClp(stats.revenueClp) },
+    { label: "Ingresos del mes", value: formatClp(stats.monthRevenueClp) },
+    { label: "Compras aprobadas", value: String(stats.approved) },
+    { label: "Compras pendientes", value: String(stats.pending) },
+  ];
+  return (
+    <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => (
+        <div key={card.label} className="border border-line bg-bg p-5">
+          <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
+          <p className="mt-2 font-serif text-2xl">{card.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SalesFooterNote() {
+  return (
+    <p className="mt-6 text-xs text-muted">
+      La confirmación automática llega por webhook. Para revisar integraciones ve al{" "}
+      <Link href="/admin/sistema" className="text-accent underline underline-offset-4">
+        Centro del sistema
+      </Link>
+      .
+    </p>
+  );
+}
+
 export default async function AdminSalesPage({
   searchParams,
 }: {
@@ -358,37 +370,11 @@ export default async function AdminSalesPage({
     adminAllTemplates(),
     adminRecentPaymentEvents(20),
   ]);
-  const cards = [
-    { label: "Ingresos aprobados", value: formatClp(stats.revenueClp) },
-    { label: "Ingresos del mes", value: formatClp(stats.monthRevenueClp) },
-    { label: "Compras aprobadas", value: String(stats.approved) },
-    { label: "Compras pendientes", value: String(stats.pending) },
-  ];
 
   return (
     <>
-      <PageHeader
-        title="Ventas"
-        description="Compras de cursos y plantillas por Mercado Pago o registro manual."
-      >
-        <a
-          href="/admin/exportar/csv?entity=sales"
-          className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
-        >
-          <Icon path={icons.download} className="size-3.5" />
-          Exportar CSV
-        </a>
-      </PageHeader>
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.label} className="border border-line bg-bg p-5">
-            <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
-            <p className="mt-2 font-serif text-2xl">{card.value}</p>
-          </div>
-        ))}
-      </div>
-
+      <SalesHeader />
+      <SalesStatCards stats={stats} />
       <ManualSaleSection courses={courses} templates={templates} />
 
       <ListToolbar
@@ -405,14 +391,7 @@ export default async function AdminSalesPage({
 
       <SalesList sales={sales} query={query} canRetry={mpConfigured()} />
       <PaymentEventsLog events={events} />
-
-      <p className="mt-6 text-xs text-muted">
-        La confirmación automática llega por webhook. Para revisar integraciones ve al{" "}
-        <Link href="/admin/sistema" className="text-accent underline underline-offset-4">
-          Centro del sistema
-        </Link>
-        .
-      </p>
+      <SalesFooterNote />
     </>
   );
 }

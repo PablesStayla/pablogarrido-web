@@ -79,18 +79,53 @@ function LessonForm({ courseId, lesson }: { courseId: number; lesson?: Lesson })
   );
 }
 
-export default async function AdminCourseDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const courseId = Number(id);
-  if (!Number.isInteger(courseId)) notFound();
-  const course = await adminGetCourse(courseId);
-  if (!course) notFound();
-  const courseLessons = await adminCourseLessons(course.id);
+function LessonCard({ courseId, lesson }: { courseId: number; lesson: Lesson }) {
+  return (
+    <article className="border border-line bg-bg p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-lg leading-snug">{lesson.title}</h3>
+          <p className="mt-1 text-xs tracking-wider text-muted uppercase">
+            {lesson.slug} · orden {lesson.sortOrder}
+          </p>
+        </div>
+        <form action={deleteLesson}>
+          <input type="hidden" name="id" value={lesson.id} />
+          <input type="hidden" name="courseId" value={courseId} />
+          <ConfirmButton message={`¿Mover “${lesson.title}” a la papelera?`} />
+        </form>
+      </div>
 
+      <details className="mt-4">
+        <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
+          Editar
+        </summary>
+        <div className="mt-4 border-t border-line pt-4">
+          <LessonForm courseId={courseId} lesson={lesson} />
+        </div>
+      </details>
+    </article>
+  );
+}
+
+function LessonList({ courseId, lessons: items }: { courseId: number; lessons: Lesson[] }) {
+  return (
+    <div className="space-y-4">
+      {items.map((lesson) => (
+        <LessonCard key={lesson.id} courseId={courseId} lesson={lesson} />
+      ))}
+      {items.length === 0 ? (
+        <p className="border border-line bg-bg p-5 text-sm text-muted">
+          Aún no hay lecciones. Añade la primera arriba.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type DetailCourse = NonNullable<Awaited<ReturnType<typeof adminGetCourse>>>;
+
+function CourseDetailHeader({ course }: { course: DetailCourse }) {
   return (
     <>
       <Link
@@ -106,6 +141,25 @@ export default async function AdminCourseDetailPage({
           description={`${course.slug} · ${PUBLISH_LABELS[publishState(course.status, course.publishAt)]}`}
         />
       </div>
+    </>
+  );
+}
+
+export default async function AdminCourseDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const courseId = Number(id);
+  if (!Number.isInteger(courseId)) notFound();
+  const course = await adminGetCourse(courseId);
+  if (!course) notFound();
+  const courseLessons = await adminCourseLessons(course.id);
+
+  return (
+    <>
+      <CourseDetailHeader course={course} />
 
       <details className="mb-8 border border-line bg-bg">
         <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium select-none">
@@ -127,39 +181,7 @@ export default async function AdminCourseDetailPage({
         </div>
       </details>
 
-      <div className="space-y-4">
-        {courseLessons.map((lesson) => (
-          <article key={lesson.id} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-serif text-lg leading-snug">{lesson.title}</h3>
-                <p className="mt-1 text-xs tracking-wider text-muted uppercase">
-                  {lesson.slug} · orden {lesson.sortOrder}
-                </p>
-              </div>
-              <form action={deleteLesson}>
-                <input type="hidden" name="id" value={lesson.id} />
-                <input type="hidden" name="courseId" value={course.id} />
-                <ConfirmButton message={`¿Mover “${lesson.title}” a la papelera?`} />
-              </form>
-            </div>
-
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-                Editar
-              </summary>
-              <div className="mt-4 border-t border-line pt-4">
-                <LessonForm courseId={course.id} lesson={lesson} />
-              </div>
-            </details>
-          </article>
-        ))}
-        {courseLessons.length === 0 ? (
-          <p className="border border-line bg-bg p-5 text-sm text-muted">
-            Aún no hay lecciones. Añade la primera arriba.
-          </p>
-        ) : null}
-      </div>
+      <LessonList courseId={course.id} lessons={courseLessons} />
     </>
   );
 }

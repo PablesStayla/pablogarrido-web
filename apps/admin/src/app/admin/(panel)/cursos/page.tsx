@@ -58,6 +58,27 @@ function buildListQuery(query: string, extra: Record<string, string | undefined>
 
 type AdminCourse = Awaited<ReturnType<typeof adminAllCourses>>[number];
 
+function CourseActions({ course }: { course: AdminCourse }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        href={`/admin/historial?entity=curso&id=${course.id}&back=/admin/cursos`}
+        className="inline-flex min-h-9 items-center gap-1.5 border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+      >
+        <Icon path={icons.history} className="size-3.5" />
+        Historial
+      </Link>
+      {publishState(course.status, course.publishAt) === "published" ? (
+        <CopyLinkButton url={`${PUBLIC_URL}/cursos/${course.slug}`} />
+      ) : null}
+      <form action={deleteCourse}>
+        <input type="hidden" name="id" value={course.id} />
+        <ConfirmButton message={`¿Mover “${course.title}” a la papelera?`} />
+      </form>
+    </div>
+  );
+}
+
 function CourseCard({ course }: { course: AdminCourse }) {
   return (
     <article className="border border-line bg-bg p-5">
@@ -72,22 +93,7 @@ function CourseCard({ course }: { course: AdminCourse }) {
             </span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/admin/historial?entity=curso&id=${course.id}&back=/admin/cursos`}
-            className="inline-flex min-h-9 items-center gap-1.5 border border-line px-3 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={icons.history} className="size-3.5" />
-            Historial
-          </Link>
-          {publishState(course.status, course.publishAt) === "published" ? (
-            <CopyLinkButton url={`${PUBLIC_URL}/cursos/${course.slug}`} />
-          ) : null}
-          <form action={deleteCourse}>
-            <input type="hidden" name="id" value={course.id} />
-            <ConfirmButton message={`¿Mover “${course.title}” a la papelera?`} />
-          </form>
-        </div>
+        <CourseActions course={course} />
       </div>
 
       <p className="mt-3 text-sm text-muted">{course.summary}</p>
@@ -113,6 +119,22 @@ function CourseCard({ course }: { course: AdminCourse }) {
       </details>
     </article>
   );
+}
+
+const STATUS_FILTERS: { label: string; value: StatusFilter | undefined }[] = [
+  { label: "Todos", value: undefined },
+  { label: "Publicados", value: "published" },
+  { label: "Programados", value: "scheduled" },
+  { label: "Borradores", value: "draft" },
+];
+
+/** Filtros por estado del listado; cada uno conserva la búsqueda actual. */
+function courseFilters(query: string, status: StatusFilter | undefined) {
+  return STATUS_FILTERS.map((filter) => ({
+    label: filter.label,
+    href: `/admin/cursos${buildListQuery(query, { status: filter.value })}`,
+    active: status === filter.value,
+  }));
 }
 
 export default async function AdminCoursesPage({
@@ -141,28 +163,7 @@ export default async function AdminCoursesPage({
         placeholder="Buscar por título, slug o resumen…"
         hidden={{ status }}
         clearHref={`/admin/cursos${buildListQuery(query, { q: undefined })}`}
-        filters={[
-          {
-            label: "Todos",
-            href: `/admin/cursos${buildListQuery(query, { status: undefined })}`,
-            active: !status,
-          },
-          {
-            label: "Publicados",
-            href: `/admin/cursos${buildListQuery(query, { status: "published" })}`,
-            active: status === "published",
-          },
-          {
-            label: "Programados",
-            href: `/admin/cursos${buildListQuery(query, { status: "scheduled" })}`,
-            active: status === "scheduled",
-          },
-          {
-            label: "Borradores",
-            href: `/admin/cursos${buildListQuery(query, { status: "draft" })}`,
-            active: status === "draft",
-          },
-        ]}
+        filters={courseFilters(query, status)}
       />
       <details open={params.new === "1"} className="mb-8 border border-line bg-bg">
         <summary className="cursor-pointer px-5 py-3.5 text-sm font-medium select-none">
