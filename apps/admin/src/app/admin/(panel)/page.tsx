@@ -47,58 +47,42 @@ function AttentionItem({
   );
 }
 
+const QUICK_ACTION_BASE = "inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3";
+const QUICK_ACTION_MUTED = `${QUICK_ACTION_BASE} text-muted transition-colors hover:border-accent hover:text-accent`;
+const QUICK_ACTION_ACCENT = `${QUICK_ACTION_BASE} text-accent transition-colors hover:border-accent`;
+
+const QUICK_ACTIONS = [
+  { href: "/admin/proyectos?new=1", icon: icons.plus, label: "Nuevo proyecto" },
+  { href: "/admin/cursos?new=1", icon: icons.plus, label: "Nuevo curso" },
+  { href: "/admin/plantillas?new=1", icon: icons.plus, label: "Nueva plantilla" },
+  { href: "/admin/seo", icon: icons.shield, label: "Auditoría SEO" },
+  { href: "/admin/sistema", icon: icons.server, label: "Centro del sistema" },
+  { href: "/admin/exportar", icon: icons.download, label: "Exportar JSON", download: true },
+  { href: "/admin/analitica", icon: icons.activity, label: "Ver analítica", accent: true },
+] as const;
+
 function DashboardQuickActions() {
   return (
     <div className="mt-4 flex flex-wrap gap-2 text-xs">
-      <Link
-        href="/admin/proyectos?new=1"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.plus} className="size-3.5" />
-        Nuevo proyecto
-      </Link>
-      <Link
-        href="/admin/cursos?new=1"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.plus} className="size-3.5" />
-        Nuevo curso
-      </Link>
-      <Link
-        href="/admin/plantillas?new=1"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.plus} className="size-3.5" />
-        Nueva plantilla
-      </Link>
-      <Link
-        href="/admin/seo"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.shield} className="size-3.5" />
-        Auditoría SEO
-      </Link>
-      <Link
-        href="/admin/sistema"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.server} className="size-3.5" />
-        Centro del sistema
-      </Link>
-      <a
-        href="/admin/exportar"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-muted transition-colors hover:border-accent hover:text-accent"
-      >
-        <Icon path={icons.download} className="size-3.5" />
-        Exportar JSON
-      </a>
-      <Link
-        href="/admin/analitica"
-        className="inline-flex min-h-11 items-center gap-1.5 border border-line bg-bg px-3 text-accent transition-colors hover:border-accent"
-      >
-        <Icon path={icons.activity} className="size-3.5" />
-        Ver analítica
-      </Link>
+      {QUICK_ACTIONS.map((action) => {
+        const className = "accent" in action ? QUICK_ACTION_ACCENT : QUICK_ACTION_MUTED;
+        const content = (
+          <>
+            <Icon path={action.icon} className="size-3.5" />
+            {action.label}
+          </>
+        );
+        // La exportación es una descarga: va con <a>, no con navegación del router.
+        return "download" in action ? (
+          <a key={action.href} href={action.href} className={className}>
+            {content}
+          </a>
+        ) : (
+          <Link key={action.href} href={action.href} className={className}>
+            {content}
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -238,6 +222,86 @@ function buildDashboardCards(
   ];
 }
 
+type DashboardData = {
+  stats: Awaited<ReturnType<typeof adminDashboardStats>>;
+  drafts: Awaited<ReturnType<typeof adminDraftCounts>>;
+  pendingSuggestions: number;
+  trashCount: number;
+};
+
+function AttentionSection({ stats, drafts, pendingSuggestions, trashCount }: DashboardData) {
+  const draftTotal = drafts.projects + drafts.courses + drafts.templates;
+  return (
+    <section className="mb-10" aria-label="Requiere tu atención">
+      <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">Requiere tu atención</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <AttentionItem
+          label="Mensajes sin leer"
+          value={stats.unreadMessages}
+          href="/admin/mensajes?filter=unread"
+          note="sin leer"
+          urgent={stats.unreadMessages > 0}
+        />
+        <AttentionItem
+          label="Sugerencias IA"
+          value={pendingSuggestions}
+          href="/admin/sugerencias"
+          note="pendientes de revisar"
+          urgent={pendingSuggestions > 0}
+        />
+        <AttentionItem
+          label="Borradores"
+          value={draftTotal}
+          href="/admin/proyectos?status=draft"
+          note={`${drafts.projects} proyectos · ${drafts.courses} cursos · ${drafts.templates} plantillas`}
+          urgent={false}
+        />
+        <AttentionItem
+          label="En la papelera"
+          value={trashCount}
+          href="/admin/papelera"
+          note="elementos eliminados"
+          urgent={false}
+        />
+      </div>
+    </section>
+  );
+}
+
+function DashboardCards({ cards }: { cards: DashboardCard[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <Link
+          key={card.label}
+          href={card.href}
+          className="border border-line bg-bg p-5 transition-colors hover:border-accent"
+        >
+          <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
+          <p className="mt-2 font-serif text-4xl text-accent">{card.value}</p>
+          {card.note ? <p className="mt-1 text-xs text-muted">{card.note}</p> : null}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function DashboardHeader({ lastActivity }: { lastActivity?: Date }) {
+  return (
+    <div className="mb-8">
+      <h1 className="font-serif text-3xl tracking-tight">Dashboard</h1>
+      <p className="mt-2 text-sm text-muted">Resumen del contenido y actividad del sitio.</p>
+      {lastActivity ? (
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+          <Icon path={icons.clock} className="size-3.5" />
+          Última actividad: {formatChileDateTime(lastActivity)}
+        </p>
+      ) : null}
+      <DashboardQuickActions />
+    </div>
+  );
+}
+
 export default async function AdminDashboardPage() {
   await requireAdminPage();
   const [stats, messages, auditPage, drafts, pendingSuggestions, trashCount, salesStats, seo] =
@@ -252,76 +316,20 @@ export default async function AdminDashboardPage() {
       safeSeoReport(),
     ]);
 
-  const audit = auditPage.rows.slice(0, 8);
-  const lastActivity = auditPage.rows[0]?.createdAt;
-  const draftTotal = drafts.projects + drafts.courses + drafts.templates;
-  const cards = buildDashboardCards(stats, salesStats, seo);
-
   return (
     <>
-      <div className="mb-8">
-        <h1 className="font-serif text-3xl tracking-tight">Dashboard</h1>
-        <p className="mt-2 text-sm text-muted">Resumen del contenido y actividad del sitio.</p>
-        {lastActivity ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-            <Icon path={icons.clock} className="size-3.5" />
-            Última actividad: {formatChileDateTime(lastActivity)}
-          </p>
-        ) : null}
-        <DashboardQuickActions />
-      </div>
-
-      <section className="mb-10" aria-label="Requiere tu atención">
-        <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">Requiere tu atención</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <AttentionItem
-            label="Mensajes sin leer"
-            value={stats.unreadMessages}
-            href="/admin/mensajes?filter=unread"
-            note="sin leer"
-            urgent={stats.unreadMessages > 0}
-          />
-          <AttentionItem
-            label="Sugerencias IA"
-            value={pendingSuggestions}
-            href="/admin/sugerencias"
-            note="pendientes de revisar"
-            urgent={pendingSuggestions > 0}
-          />
-          <AttentionItem
-            label="Borradores"
-            value={draftTotal}
-            href="/admin/proyectos?status=draft"
-            note={`${drafts.projects} proyectos · ${drafts.courses} cursos · ${drafts.templates} plantillas`}
-            urgent={false}
-          />
-          <AttentionItem
-            label="En la papelera"
-            value={trashCount}
-            href="/admin/papelera"
-            note="elementos eliminados"
-            urgent={false}
-          />
-        </div>
-      </section>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => (
-          <Link
-            key={card.label}
-            href={card.href}
-            className="border border-line bg-bg p-5 transition-colors hover:border-accent"
-          >
-            <p className="text-xs tracking-wider text-muted uppercase">{card.label}</p>
-            <p className="mt-2 font-serif text-4xl text-accent">{card.value}</p>
-            {card.note ? <p className="mt-1 text-xs text-muted">{card.note}</p> : null}
-          </Link>
-        ))}
-      </div>
+      <DashboardHeader lastActivity={auditPage.rows[0]?.createdAt} />
+      <AttentionSection
+        stats={stats}
+        drafts={drafts}
+        pendingSuggestions={pendingSuggestions}
+        trashCount={trashCount}
+      />
+      <DashboardCards cards={buildDashboardCards(stats, salesStats, seo)} />
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
         <RecentMessagesSection messages={messages} />
-        <RecentAuditSection entries={audit} />
+        <RecentAuditSection entries={auditPage.rows.slice(0, 8)} />
       </div>
     </>
   );
