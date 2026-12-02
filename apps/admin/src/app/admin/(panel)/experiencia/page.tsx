@@ -66,6 +66,50 @@ function ExperienceForm({ item }: { item?: Experience }) {
   );
 }
 
+function ExperienceCard({ item }: { item: Experience }) {
+  return (
+    <article className="border border-line bg-bg p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-lg leading-snug">{item.role}</h2>
+          <p className="mt-1 text-xs tracking-wider text-accent uppercase">
+            {item.company} · {item.period}
+          </p>
+        </div>
+        <form action={deleteExperience}>
+          <input type="hidden" name="id" value={item.id} />
+          <ConfirmButton message={`¿Eliminar “${item.role}”?`} />
+        </form>
+      </div>
+
+      <ul className="mt-3 space-y-1 text-sm text-muted">
+        {item.highlights.map((highlight) => (
+          <li key={highlight}>— {highlight}</li>
+        ))}
+      </ul>
+
+      <details className="mt-4">
+        <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
+          Editar
+        </summary>
+        <div className="mt-4 border-t border-line pt-4">
+          <ExperienceForm item={item} />
+        </div>
+      </details>
+    </article>
+  );
+}
+
+function ExperienceEmpty({ query }: { query: string }) {
+  return (
+    <p className="border border-line bg-bg p-5 text-sm text-muted">
+      {query
+        ? `No hay entradas que coincidan con “${query}”.`
+        : "Aún no hay entradas de experiencia."}
+    </p>
+  );
+}
+
 export default async function AdminExperiencePage({
   searchParams,
 }: {
@@ -96,43 +140,9 @@ export default async function AdminExperiencePage({
 
       <div className="space-y-4">
         {items.map((item) => (
-          <article key={item.id} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-lg leading-snug">{item.role}</h2>
-                <p className="mt-1 text-xs tracking-wider text-accent uppercase">
-                  {item.company} · {item.period}
-                </p>
-              </div>
-              <form action={deleteExperience}>
-                <input type="hidden" name="id" value={item.id} />
-                <ConfirmButton message={`¿Eliminar “${item.role}”?`} />
-              </form>
-            </div>
-
-            <ul className="mt-3 space-y-1 text-sm text-muted">
-              {item.highlights.map((highlight) => (
-                <li key={highlight}>— {highlight}</li>
-              ))}
-            </ul>
-
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs font-medium tracking-wider text-muted uppercase select-none hover:text-accent">
-                Editar
-              </summary>
-              <div className="mt-4 border-t border-line pt-4">
-                <ExperienceForm item={item} />
-              </div>
-            </details>
-          </article>
+          <ExperienceCard key={item.id} item={item} />
         ))}
-        {items.length === 0 ? (
-          <p className="border border-line bg-bg p-5 text-sm text-muted">
-            {query
-              ? `No hay entradas que coincidan con “${query}”.`
-              : "Aún no hay entradas de experiencia."}
-          </p>
-        ) : null}
+        {items.length === 0 ? <ExperienceEmpty query={query} /> : null}
       </div>
     </>
   );

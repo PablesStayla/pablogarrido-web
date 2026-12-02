@@ -38,6 +38,57 @@ function ActionFilterChip({
   );
 }
 
+type AuditData = Awaited<ReturnType<typeof adminAuditLog>>;
+
+function AuditFilters({ actions, action }: { actions: string[]; action: string }) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-2">
+      <ActionFilterChip
+        href={buildAuditHref(action, { action: "" })}
+        active={action === ""}
+        label="Todas"
+      />
+      {actions.map((item) => (
+        <ActionFilterChip
+          key={item}
+          href={buildAuditHref(action, { action: item })}
+          active={item === action}
+          label={item}
+        />
+      ))}
+    </div>
+  );
+}
+
+function AuditTable({ data, action }: { data: AuditData; action: string }) {
+  const { rows, page, pageCount } = data;
+  return (
+    <AuditLogTable.Root>
+      <AuditLogTable.Frame>
+        {rows.length === 0 ? (
+          <AuditLogTable.Empty />
+        ) : (
+          <AuditLogTable.Table>
+            <AuditLogTable.Header />
+            <AuditLogTable.Body>
+              {rows.map((entry) => (
+                <AuditLogTable.Row key={entry.id} entry={entry} />
+              ))}
+            </AuditLogTable.Body>
+          </AuditLogTable.Table>
+        )}
+      </AuditLogTable.Frame>
+
+      <AuditLogTable.Pagination
+        page={page}
+        pageCount={pageCount}
+        prevHref={buildAuditHref(action, { page: page - 1 })}
+        nextHref={buildAuditHref(action, { page: page + 1 })}
+      />
+    </AuditLogTable.Root>
+  );
+}
+
 export default async function AdminAuditPage({
   searchParams,
 }: {
@@ -46,7 +97,7 @@ export default async function AdminAuditPage({
   await requireAdminPage();
   const { action, page: requestedPage } = parseAuditQuery(await searchParams);
 
-  const [{ rows, total, page, pageCount }, actions] = await Promise.all([
+  const [data, actions] = await Promise.all([
     adminAuditLog({ page: requestedPage, action }),
     adminDistinctAuditActions(),
   ]);
@@ -55,7 +106,7 @@ export default async function AdminAuditPage({
     <>
       <PageHeader
         title="Auditoría"
-        description={`Registro de todas las acciones realizadas en el panel (${total} entradas).`}
+        description={`Registro de todas las acciones realizadas en el panel (${data.total} entradas).`}
       >
         <a
           href="/admin/exportar/csv?entity=audit"
@@ -66,45 +117,8 @@ export default async function AdminAuditPage({
         </a>
       </PageHeader>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <ActionFilterChip
-          href={buildAuditHref(action, { action: "" })}
-          active={action === ""}
-          label="Todas"
-        />
-        {actions.map((item) => (
-          <ActionFilterChip
-            key={item}
-            href={buildAuditHref(action, { action: item })}
-            active={item === action}
-            label={item}
-          />
-        ))}
-      </div>
-
-      <AuditLogTable.Root>
-        <AuditLogTable.Frame>
-          {rows.length === 0 ? (
-            <AuditLogTable.Empty />
-          ) : (
-            <AuditLogTable.Table>
-              <AuditLogTable.Header />
-              <AuditLogTable.Body>
-                {rows.map((entry) => (
-                  <AuditLogTable.Row key={entry.id} entry={entry} />
-                ))}
-              </AuditLogTable.Body>
-            </AuditLogTable.Table>
-          )}
-        </AuditLogTable.Frame>
-
-        <AuditLogTable.Pagination
-          page={page}
-          pageCount={pageCount}
-          prevHref={buildAuditHref(action, { page: page - 1 })}
-          nextHref={buildAuditHref(action, { page: page + 1 })}
-        />
-      </AuditLogTable.Root>
+      <AuditFilters actions={actions} action={action} />
+      <AuditTable data={data} action={action} />
     </>
   );
 }
