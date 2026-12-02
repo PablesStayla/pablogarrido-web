@@ -61,6 +61,34 @@ function MessagesBulkBar({ unreadCount, readCount }: { unreadCount: number; read
   );
 }
 
+function MessageActions({ message, replySubject }: { message: MessageRow; replySubject: string }) {
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-3">
+      <a
+        href={`mailto:${message.email}?subject=${replySubject}`}
+        className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-accent transition-colors hover:border-accent"
+      >
+        <Icon path={icons.send} className="size-3.5" />
+        Responder
+      </a>
+      <form action={toggleMessageRead}>
+        <input type="hidden" name="id" value={message.id} />
+        <button
+          type="submit"
+          className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          <Icon path={message.read ? icons.eye : icons.check} className="size-3.5" />
+          {message.read ? "Marcar como no leído" : "Marcar como leído"}
+        </button>
+      </form>
+      <form action={deleteMessage}>
+        <input type="hidden" name="id" value={message.id} />
+        <ConfirmButton message={`¿Eliminar el mensaje de ${message.name}?`} />
+      </form>
+    </div>
+  );
+}
+
 function MessageCard({ message }: { message: MessageRow }) {
   const replySubject = encodeURIComponent(`Re: Contacto de ${message.name} — pablogarrido.cl`);
   return (
@@ -87,29 +115,7 @@ function MessageCard({ message }: { message: MessageRow }) {
 
       <p className="mt-4 text-sm leading-relaxed whitespace-pre-line text-muted">{message.body}</p>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <a
-          href={`mailto:${message.email}?subject=${replySubject}`}
-          className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-accent transition-colors hover:border-accent"
-        >
-          <Icon path={icons.send} className="size-3.5" />
-          Responder
-        </a>
-        <form action={toggleMessageRead}>
-          <input type="hidden" name="id" value={message.id} />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
-          >
-            <Icon path={message.read ? icons.eye : icons.check} className="size-3.5" />
-            {message.read ? "Marcar como no leído" : "Marcar como leído"}
-          </button>
-        </form>
-        <form action={deleteMessage}>
-          <input type="hidden" name="id" value={message.id} />
-          <ConfirmButton message={`¿Eliminar el mensaje de ${message.name}?`} />
-        </form>
-      </div>
+      <MessageActions message={message} replySubject={replySubject} />
     </article>
   );
 }
