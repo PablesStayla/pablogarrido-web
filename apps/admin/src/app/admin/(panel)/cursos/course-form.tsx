@@ -51,10 +51,9 @@ function courseSubmitLabel(course?: Course) {
   return course ? "Guardar cambios" : "Crear curso";
 }
 
-export function CourseForm({ course }: { course?: Course }) {
+function CourseTextFields({ course }: { course?: Course }) {
   return (
-    <form action={saveCourse} className="grid gap-4 sm:grid-cols-2">
-      {courseIdInput(course)}
+    <>
       <div className="sm:col-span-2">
         <Field label="Título" name="title" defaultValue={courseTitleDefault(course)} required />
       </div>
@@ -83,6 +82,13 @@ export function CourseForm({ course }: { course?: Course }) {
           rows={12}
         />
       </div>
+    </>
+  );
+}
+
+function CoursePublishFields({ course }: { course?: Course }) {
+  return (
+    <>
       <Field
         label="Precio (CLP)"
         name="priceClp"
@@ -111,6 +117,16 @@ export function CourseForm({ course }: { course?: Course }) {
           hint="Opcional y en hora de Chile: si es futura, el curso no se muestra hasta esa fecha."
         />
       </div>
+    </>
+  );
+}
+
+export function CourseForm({ course }: { course?: Course }) {
+  return (
+    <form action={saveCourse} className="grid gap-4 sm:grid-cols-2">
+      {courseIdInput(course)}
+      <CourseTextFields course={course} />
+      <CoursePublishFields course={course} />
       <div className="sm:col-span-2">
         <SubmitButton>{courseSubmitLabel(course)}</SubmitButton>
       </div>
