@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import { buildCsp, generateNonce } from "@/lib/csp";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id";
 
 /**
  * Proxy de Next.js 16 (antes middleware): primera barrera de todas las rutas
@@ -11,24 +12,27 @@ import { buildCsp, generateNonce } from "@/lib/csp";
  * el formulario. Si el proxy rebotara aquí una sesión revocada, el usuario
  * quedaría en un bucle /admin ⇄ /admin/login sin poder volver a entrar.
  */
-/** Respuesta "continuar" con nonce CSP por petición (solo producción). */
-function nextResponse(request: NextRequest) {
-  if (process.env.NODE_ENV !== "production") {
-    return NextResponse.next();
-  }
-  const nonce = generateNonce();
-  const csp = buildCsp(nonce);
+/** Respuesta "continuar" con id de petición y, en producción, nonce CSP por petición. */
+function nextResponse(request: NextRequest, requestId: string) {
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy", csp);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
+  let csp: string | null = null;
+  if (process.env.NODE_ENV === "production") {
+    const nonce = generateNonce();
+    csp = buildCsp(nonce);
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("content-security-policy", csp);
+  }
   const response = NextResponse.next({ request: { headers: requestHeaders } });
-  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  if (csp) response.headers.set("Content-Security-Policy", csp);
   return response;
 }
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin/login") return nextResponse(request);
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
+  if (pathname === "/admin/login") return nextResponse(request, requestId);
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
@@ -36,10 +40,12 @@ export default async function proxy(request: NextRequest) {
   if (!session) {
     const loginUrl = new URL("/admin/login", request.url);
     loginUrl.searchParams.set("from", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirect = NextResponse.redirect(loginUrl);
+    redirect.headers.set(REQUEST_ID_HEADER, requestId);
+    return redirect;
   }
 
-  return nextResponse(request);
+  return nextResponse(request, requestId);
 }
 
 export const config = {

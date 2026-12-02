@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { buildCsp, generateNonce } from "@/lib/csp";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/request-id";
 
 /**
  * Proxy de Next.js 16 para la web pública: emite una Content-Security-Policy
@@ -8,24 +9,27 @@ import { buildCsp, generateNonce } from "@/lib/csp";
  * (JSON-LD, script anti-parpadeo) y en la respuesta para el navegador.
  * Los scripts propios de Next reciben el nonce automáticamente desde la CSP.
  *
- * Solo producción: en desarrollo, HMR/Turbopack necesita evaluar código y la
- * CSP estricta rompería el ciclo de edición. El sitio estático (assets de
+ * La CSP es solo de producción: en desarrollo, HMR/Turbopack necesita evaluar
+ * código y la CSP estricta rompería el ciclo de edición. El `x-request-id`
+ * (correlación de logs) se asigna siempre. El sitio estático (assets de
  * /_next y archivos públicos) queda fuera del matcher.
  */
 export default function proxy(request: NextRequest) {
-  if (process.env.NODE_ENV !== "production") {
-    return NextResponse.next();
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
+
+  let csp: string | null = null;
+  if (process.env.NODE_ENV === "production") {
+    const nonce = generateNonce();
+    csp = buildCsp(nonce);
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("content-security-policy", csp);
   }
 
-  const nonce = generateNonce();
-  const csp = buildCsp(nonce);
-
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy", csp);
-
   const response = NextResponse.next({ request: { headers: requestHeaders } });
-  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  if (csp) response.headers.set("Content-Security-Policy", csp);
   return response;
 }
 
