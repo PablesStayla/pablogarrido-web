@@ -62,6 +62,28 @@ function HealthStrip({
   );
 }
 
+function OpsCard({
+  title,
+  description,
+  className = "border-line",
+  children,
+}: {
+  title: string;
+  description: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <article className={`flex flex-col justify-between border ${className} bg-bg p-5`}>
+      <div>
+        <h3 className="font-medium">{title}</h3>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted">{description}</p>
+      </div>
+      {children}
+    </article>
+  );
+}
+
 function OperationsActions() {
   return (
     <section className="mb-10" aria-labelledby="ops-actions-title">
@@ -69,73 +91,51 @@ function OperationsActions() {
         Acciones operativas en 1 clic
       </h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <article className="flex flex-col justify-between border border-line bg-bg p-5">
-          <div>
-            <h3 className="font-medium">Invalidar caché pública</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Expira todas las etiquetas del sitio web (ajustes, proyectos, CV y cursos) vía webhook
-              HMAC.
-            </p>
-          </div>
+        <OpsCard
+          title="Invalidar caché pública"
+          description="Expira todas las etiquetas del sitio web (ajustes, proyectos, CV y cursos) vía webhook HMAC."
+        >
           <form action={revalidateAllWebTags} className="mt-4">
             <input type="hidden" name="from" value="/admin/sistema" />
             <SubmitButton variant="ghost">Invalidar toda la caché</SubmitButton>
           </form>
-        </article>
-
-        <article className="flex flex-col justify-between border border-line bg-bg p-5">
-          <div>
-            <h3 className="font-medium">Reindexar asistente IA (RAG)</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Regenera embeddings del contenido publicado en la base de datos y actualiza
-              assistant_chunks.
-            </p>
-          </div>
+        </OpsCard>
+        <OpsCard
+          title="Reindexar asistente IA (RAG)"
+          description="Regenera embeddings del contenido publicado en la base de datos y actualiza assistant_chunks."
+        >
           <form action={triggerAssistantReindex} className="mt-4">
             <SubmitButton variant="ghost">Reindexar corpus ahora</SubmitButton>
           </form>
-        </article>
-
-        <article className="flex flex-col justify-between border border-line bg-bg p-5">
-          <div>
-            <h3 className="font-medium">Purgar analítica antigua</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Borra eventos anónimos con más de 90 días para mantener los índices compactos.
-            </p>
-          </div>
+        </OpsCard>
+        <OpsCard
+          title="Purgar analítica antigua"
+          description="Borra eventos anónimos con más de 90 días para mantener los índices compactos."
+        >
           <form action={triggerAnalyticsPurge} className="mt-4">
             <SubmitButton variant="ghost">Purgar eventos &gt; 90 días</SubmitButton>
           </form>
-        </article>
-
-        <article className="flex flex-col justify-between border border-line bg-bg p-5">
-          <div>
-            <h3 className="font-medium">Limpiar ventanas rate-limit</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Elimina contadores expirados (&gt; 24 h) de protección anti-spam y login en
-              PostgreSQL.
-            </p>
-          </div>
+        </OpsCard>
+        <OpsCard
+          title="Limpiar ventanas rate-limit"
+          description="Elimina contadores expirados (> 24 h) de protección anti-spam y login en PostgreSQL."
+        >
           <form action={purgeExpiredRateLimits} className="mt-4">
             <SubmitButton variant="ghost">Limpiar rate-limits</SubmitButton>
           </form>
-        </article>
-
-        <article className="flex flex-col justify-between border border-signal/40 bg-bg p-5 md:col-span-2">
-          <div>
-            <h3 className="font-medium">Cerrar sesiones en otros dispositivos</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              Incrementa la época de sesión de tu usuario e invalida inmediatamente cualquier otro
-              navegador donde hayas iniciado sesión. Tu sesión actual permanece abierta.
-            </p>
-          </div>
+        </OpsCard>
+        <OpsCard
+          title="Cerrar sesiones en otros dispositivos"
+          description="Incrementa la época de sesión de tu usuario e invalida inmediatamente cualquier otro navegador donde hayas iniciado sesión. Tu sesión actual permanece abierta."
+          className="border-signal/40 md:col-span-2"
+        >
           <form action={revokeAllAdminSessions} className="mt-4">
             <input type="hidden" name="from" value="/admin/sistema" />
             <ConfirmButton message="¿Cerrar sesión en todos los demás dispositivos?">
               Revocar otras sesiones
             </ConfirmButton>
           </form>
-        </article>
+        </OpsCard>
       </div>
     </section>
   );
