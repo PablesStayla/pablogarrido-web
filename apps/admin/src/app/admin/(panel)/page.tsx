@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DashboardAiSummary } from "@/components/admin/dashboard-ai-summary";
 import { Icon, icons } from "@/components/icons";
 import { requireAdminPage } from "@/lib/admin-session";
 import { formatChileDateTime } from "@/lib/chile-time";
@@ -270,6 +271,8 @@ export default async function AdminDashboardPage() {
         ) : null}
         <DashboardQuickActions />
       </div>
+
+      <DashboardAiSummary />
 
       <section className="mb-10" aria-label="Requiere tu atención">
         <h2 className="mb-3 flex items-center gap-2 font-serif text-xl">Requiere tu atención</h2>
