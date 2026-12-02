@@ -252,58 +252,69 @@ export function buildProjectStructuredData(
   };
 }
 
+function buildCourseNode(course: CourseSeoInput, siteUrl: string, canonical: string) {
+  return {
+    "@type": "Course",
+    "@id": `${canonical}#course`,
+    name: course.title,
+    description: trimMetaDescription(course.summary),
+    inLanguage: "es-CL",
+    courseCode: course.slug,
+    url: canonical,
+    provider: {
+      "@type": "Person",
+      "@id": `${siteUrl}/#person`,
+      name: site.name,
+      url: siteUrl,
+    },
+    offers: { "@id": `${canonical}#offer` },
+  };
+}
+
+function buildCourseOfferNode(course: CourseSeoInput, canonical: string) {
+  return {
+    "@type": "Offer",
+    "@id": `${canonical}#offer`,
+    itemOffered: { "@id": `${canonical}#course` },
+    price: course.priceClp,
+    priceCurrency: "CLP",
+    availability: "https://schema.org/InStock",
+    url: canonical,
+  };
+}
+
+function buildCourseFaqNode(canonical: string) {
+  return {
+    "@type": "FAQPage",
+    "@id": `${canonical}#faq`,
+    mainEntity: COURSE_FAQS.map((faq) => ({
+      "@type": "Question",
+      name: faq.name,
+      acceptedAnswer: { "@type": "Answer", text: faq.text },
+    })),
+  };
+}
+
 /** Datos estructurados conectados para `/cursos/[slug]` (`Course` + `Offer` + `FAQPage` + `BreadcrumbList`). */
 export function buildCourseStructuredData(course: CourseSeoInput, siteUrl = SITE_URL) {
   const path = `/cursos/${course.slug}`;
   const canonical = absoluteUrl(path, siteUrl);
-  const courseId = `${canonical}#course`;
-  const offerId = `${canonical}#offer`;
+  const breadcrumb = buildBreadcrumbJsonLd(
+    [
+      { name: "Inicio", path: "/" },
+      { name: "Cursos", path: "/cursos" },
+      { name: course.title, path },
+    ],
+    siteUrl,
+  );
 
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Course",
-        "@id": courseId,
-        name: course.title,
-        description: trimMetaDescription(course.summary),
-        inLanguage: "es-CL",
-        courseCode: course.slug,
-        url: canonical,
-        provider: {
-          "@type": "Person",
-          "@id": `${siteUrl}/#person`,
-          name: site.name,
-          url: siteUrl,
-        },
-        offers: { "@id": offerId },
-      },
-      {
-        "@type": "Offer",
-        "@id": offerId,
-        itemOffered: { "@id": courseId },
-        price: course.priceClp,
-        priceCurrency: "CLP",
-        availability: "https://schema.org/InStock",
-        url: canonical,
-      },
-      {
-        "@type": "FAQPage",
-        "@id": `${canonical}#faq`,
-        mainEntity: COURSE_FAQS.map((faq) => ({
-          "@type": "Question",
-          name: faq.name,
-          acceptedAnswer: { "@type": "Answer", text: faq.text },
-        })),
-      },
-      buildBreadcrumbJsonLd(
-        [
-          { name: "Inicio", path: "/" },
-          { name: "Cursos", path: "/cursos" },
-          { name: course.title, path },
-        ],
-        siteUrl,
-      ),
+      buildCourseNode(course, siteUrl, canonical),
+      buildCourseOfferNode(course, canonical),
+      buildCourseFaqNode(canonical),
+      breadcrumb,
     ],
   };
 }
