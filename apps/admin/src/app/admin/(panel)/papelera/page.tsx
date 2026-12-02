@@ -13,6 +13,58 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+type TrashItem = Awaited<ReturnType<typeof adminTrash>>[number];
+
+function TrashActions({ item }: { item: TrashItem }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <form action={restoreFromTrash}>
+        <input type="hidden" name="table" value={item.table} />
+        <input type="hidden" name="id" value={item.id} />
+        <button
+          type="submit"
+          className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          <Icon path={icons.restore} className="size-3.5" />
+          Restaurar
+        </button>
+      </form>
+      <form action={purgeFromTrash}>
+        <input type="hidden" name="table" value={item.table} />
+        <input type="hidden" name="id" value={item.id} />
+        <ConfirmButton
+          message={`¿Eliminar “${item.title}” definitivamente? Esta acción no se puede deshacer.`}
+        >
+          Purgar
+        </ConfirmButton>
+      </form>
+    </div>
+  );
+}
+
+function TrashCard({ item }: { item: TrashItem }) {
+  return (
+    <article className="border border-line bg-bg p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-lg leading-snug">{item.title}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs tracking-wider text-muted uppercase">
+            <span className="border border-line px-2 py-0.5 text-[10px]">
+              {TRASH_LABELS[item.table]}
+            </span>
+            {item.detail ? <span>{item.detail}</span> : null}
+          </p>
+        </div>
+        <TrashActions item={item} />
+      </div>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+        <Icon path={icons.clock} className="size-3.5" />
+        Eliminado el {formatChileDateTime(item.deletedAt)}
+      </p>
+    </article>
+  );
+}
+
 export default async function AdminTrashPage() {
   await requireAdminPage();
   const items = await adminTrash();
@@ -30,45 +82,7 @@ export default async function AdminTrashPage() {
 
       <div className="space-y-4">
         {items.map((item) => (
-          <article key={`${item.table}-${item.id}`} className="border border-line bg-bg p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-lg leading-snug">{item.title}</h2>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs tracking-wider text-muted uppercase">
-                  <span className="border border-line px-2 py-0.5 text-[10px]">
-                    {TRASH_LABELS[item.table]}
-                  </span>
-                  {item.detail ? <span>{item.detail}</span> : null}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <form action={restoreFromTrash}>
-                  <input type="hidden" name="table" value={item.table} />
-                  <input type="hidden" name="id" value={item.id} />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
-                  >
-                    <Icon path={icons.restore} className="size-3.5" />
-                    Restaurar
-                  </button>
-                </form>
-                <form action={purgeFromTrash}>
-                  <input type="hidden" name="table" value={item.table} />
-                  <input type="hidden" name="id" value={item.id} />
-                  <ConfirmButton
-                    message={`¿Eliminar “${item.title}” definitivamente? Esta acción no se puede deshacer.`}
-                  >
-                    Purgar
-                  </ConfirmButton>
-                </form>
-              </div>
-            </div>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-              <Icon path={icons.clock} className="size-3.5" />
-              Eliminado el {formatChileDateTime(item.deletedAt)}
-            </p>
-          </article>
+          <TrashCard key={`${item.table}-${item.id}`} item={item} />
         ))}
         {items.length === 0 ? (
           <p className="border border-line bg-bg p-5 text-sm text-muted">
