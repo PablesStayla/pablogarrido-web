@@ -47,6 +47,66 @@ function LoginAside({ mfaEnabled }: { mfaEnabled: boolean }) {
   );
 }
 
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase";
+
+function LoginFields({ mfaEnabled }: { mfaEnabled: boolean }) {
+  return (
+    <>
+      <label className="block">
+        <span className={LABEL_CLASS}>Correo</span>
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="admin@pablogarrido.cl"
+          className={inputClass}
+        />
+      </label>
+      <label className="block">
+        <span className={LABEL_CLASS}>Contraseña</span>
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          className={inputClass}
+        />
+      </label>
+
+      {mfaEnabled ? (
+        <label className="block">
+          <span className={LABEL_CLASS}>Código de verificación</span>
+          <input
+            name="totp"
+            type="text"
+            required
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            autoComplete="one-time-code"
+            placeholder="123456 (app autenticadora)"
+            className={inputClass}
+          />
+        </label>
+      ) : null}
+    </>
+  );
+}
+
+function LoginError({ error }: { error?: string }) {
+  if (!error) return null;
+  return (
+    <p
+      role="alert"
+      className="flex items-start gap-2 border border-signal/40 bg-signal/5 px-3 py-2.5 text-sm text-signal"
+    >
+      <Icon path={icons.alertCircle} className="mt-0.5 size-4 shrink-0" />
+      {error}
+    </p>
+  );
+}
+
 export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabled?: boolean }) {
   const [state, formAction] = useActionState<LoginState, FormData>(login, {});
 
@@ -69,61 +129,8 @@ export function LoginForm({ from, mfaEnabled = false }: { from: string; mfaEnabl
 
           <form action={formAction} className="mt-8 space-y-4">
             <input type="hidden" name="from" value={from} />
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                Correo
-              </span>
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="admin@pablogarrido.cl"
-                className={inputClass}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                Contraseña
-              </span>
-              <input
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className={inputClass}
-              />
-            </label>
-
-            {mfaEnabled ? (
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-medium tracking-wider text-muted uppercase">
-                  Código de verificación
-                </span>
-                <input
-                  name="totp"
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  placeholder="123456 (app autenticadora)"
-                  className={inputClass}
-                />
-              </label>
-            ) : null}
-
-            {state.error ? (
-              <p
-                role="alert"
-                className="flex items-start gap-2 border border-signal/40 bg-signal/5 px-3 py-2.5 text-sm text-signal"
-              >
-                <Icon path={icons.alertCircle} className="mt-0.5 size-4 shrink-0" />
-                {state.error}
-              </p>
-            ) : null}
-
+            <LoginFields mfaEnabled={mfaEnabled} />
+            <LoginError error={state.error} />
             <SubmitButton className="w-full justify-center">Entrar</SubmitButton>
           </form>
 
