@@ -10,6 +10,8 @@ const selectResult: { rows: Array<{ body: string }> } = { rows: [] };
 
 vi.mock("@/lib/admin-session", () => ({ requireAdminSession: () => requireAdminSessionMock() }));
 vi.mock("@/lib/assistant/admin-ai", () => ({
+  MAX_FIELD_CHARS: 4000,
+  improveText: vi.fn(),
   assistMessage: (...args: unknown[]) => assistMessageMock(...args),
   summarizeDashboard: (...args: unknown[]) => summarizeDashboardMock(...args),
 }));

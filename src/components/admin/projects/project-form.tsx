@@ -109,7 +109,7 @@ function ProjectContentFields({ values }: { values: ProjectFormValues }) {
   return (
     <>
       <div className="sm:col-span-2">
-        <TextArea label="Resumen" name="summary" defaultValue={values.summary} rows={3} />
+        <TextArea label="Resumen" name="summary" ai defaultValue={values.summary} rows={3} />
       </div>
       <div className="sm:col-span-2">
         <TextArea

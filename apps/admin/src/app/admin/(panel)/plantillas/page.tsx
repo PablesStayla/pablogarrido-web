@@ -105,6 +105,7 @@ function TemplateForm({ plantilla }: { plantilla?: Template }) {
         <TextArea
           label="Descripción (Markdown)"
           name="descriptionMd"
+          ai
           defaultValue={templateDescriptionDefault(plantilla)}
           rows={6}
         />

@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { AiImproveButton } from "@/components/admin/ai-improve-button";
 import { FormField, fieldControlClass } from "@/components/admin/form-field";
 
 /**
@@ -78,6 +79,7 @@ export function TextArea({
   rows = 3,
   placeholder,
   hint,
+  ai,
 }: {
   label: string;
   name: string;
@@ -85,6 +87,8 @@ export function TextArea({
   rows?: number;
   placeholder?: string;
   hint?: string;
+  /** Muestra «Mejorar con IA» bajo el campo (solo propone; no guarda). */
+  ai?: boolean;
 }) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -100,6 +104,7 @@ export function TextArea({
         aria-describedby={hintId}
       />
       {hint ? <FormField.Hint id={hintId}>{hint}</FormField.Hint> : null}
+      {ai ? <AiImproveButton name={name} label={label} /> : null}
     </FormField.Root>
   );
 }
