@@ -3,10 +3,8 @@
 import { usePathname } from "next/navigation";
 import {
   createContext,
-  type Dispatch,
   type ReactNode,
   type RefObject,
-  type SetStateAction,
   use,
   useCallback,
   useEffect,
@@ -15,19 +13,19 @@ import {
   useState,
 } from "react";
 import {
+  useAssistantSession,
+  usePanelKeyboard,
+  writeSessionJson,
+} from "@/components/chat/assistant-session";
+import { fetchAndStreamReply } from "@/components/chat/assistant-stream";
+import {
   type AssistantCopy,
   type AssistantMsg,
   type AssistantRating,
   COPY,
   copyTextToClipboard,
   GREETING_ID,
-  parseSseEventBlock,
-  readSessionJson,
-  sanitizeRatings,
-  sanitizeStored,
   sessionKeysFor,
-  toAssistantMsg,
-  toRequestHistory,
 } from "@/components/chat/assistant-types";
 import { suggestionsFor } from "@/lib/assistant/suggestions";
 
@@ -68,216 +66,6 @@ export type AssistantContextValue = {
 };
 
 const AssistantContext = createContext<AssistantContextValue | null>(null);
-
-function writeSessionJson(key: string, value: unknown, remove: boolean): void {
-  try {
-    if (remove) window.sessionStorage.removeItem(key);
-    else window.sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Almacenamiento lleno o bloqueado: la conversación sigue en memoria.
-  }
-}
-
-type StreamCallbacks = {
-  onMeta: (meta: { mode?: string; sources?: string[]; followUps?: string[] }) => void;
-  onDelta: (text: string) => void;
-};
-
-function dispatchSseBlock(block: string, callbacks: StreamCallbacks): void {
-  const parsed = parseSseEventBlock(block);
-  if (!parsed) return;
-  if (parsed.event === "meta") {
-    callbacks.onMeta(parsed.data as { mode?: string; sources?: string[]; followUps?: string[] });
-    return;
-  }
-  if (parsed.event === "delta" && typeof parsed.data.text === "string") {
-    callbacks.onDelta(parsed.data.text);
-  }
-}
-
-function drainSseBuffer(buffer: string, callbacks: StreamCallbacks): string {
-  const blocks = buffer.split("\n\n");
-  const remainder = blocks.pop() ?? "";
-  for (const block of blocks) dispatchSseBlock(block, callbacks);
-  return remainder;
-}
-
-async function readSseResponse(response: Response, callbacks: StreamCallbacks): Promise<void> {
-  const reader = response.body?.getReader();
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let buffer = "";
-  try {
-    for (let next = await reader.read(); !next.done; next = await reader.read()) {
-      buffer = drainSseBuffer(buffer + decoder.decode(next.value, { stream: true }), callbacks);
-    }
-    if (buffer.trim()) dispatchSseBlock(buffer, callbacks);
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-function updateBubble(
-  setMessages: Dispatch<SetStateAction<AssistantMsg[]>>,
-  replyId: number,
-  updater: (msg: AssistantMsg) => AssistantMsg,
-): void {
-  setMessages((current) => current.map((item) => (item.id === replyId ? updater(item) : item)));
-}
-
-function upsertBubble(
-  setMessages: Dispatch<SetStateAction<AssistantMsg[]>>,
-  nextMsg: AssistantMsg,
-): void {
-  setMessages((current) => {
-    const exists = current.some((item) => item.id === nextMsg.id);
-    if (!exists) return [...current, nextMsg];
-    return current.map((item) => (item.id === nextMsg.id ? nextMsg : item));
-  });
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
-}
-
-type StreamParams = {
-  locale: "en" | "es";
-  page: string;
-  history: AssistantMsg[];
-  question: string;
-  replyId: number;
-  fallback: string;
-  rateLimitedMsg: string;
-  signal: AbortSignal;
-  setMessages: Dispatch<SetStateAction<AssistantMsg[]>>;
-};
-
-function makeErrorBubble(
-  replyId: number,
-  content: string,
-  errorKind: "rate_limit" | "network",
-  retryText: string,
-): AssistantMsg {
-  return { id: replyId, role: "assistant", content, errorKind, retryText };
-}
-
-async function consumeSseReply(response: Response, params: StreamParams): Promise<void> {
-  let receivedText = "";
-  let metaSnapshot: { mode?: string; sources?: string[]; followUps?: string[] } = {};
-  await readSseResponse(response, {
-    onMeta(meta) {
-      metaSnapshot = meta;
-    },
-    onDelta(text) {
-      receivedText += text;
-      const msg = toAssistantMsg(
-        { ...metaSnapshot, reply: receivedText },
-        params.fallback,
-        params.replyId,
-      );
-      upsertBubble(params.setMessages, msg);
-    },
-  });
-  if (!receivedText.trim()) {
-    upsertBubble(
-      params.setMessages,
-      makeErrorBubble(params.replyId, params.fallback, "network", params.question),
-    );
-    return;
-  }
-  updateBubble(params.setMessages, params.replyId, (prev) =>
-    toAssistantMsg({ ...metaSnapshot, reply: prev.content }, params.fallback, params.replyId),
-  );
-}
-
-async function handleAssistantResponse(response: Response, params: StreamParams): Promise<void> {
-  if (response.status === 429) {
-    upsertBubble(
-      params.setMessages,
-      makeErrorBubble(params.replyId, params.rateLimitedMsg, "rate_limit", params.question),
-    );
-    return;
-  }
-  if (!response.ok) throw new Error("assistant");
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("text/event-stream")) {
-    await consumeSseReply(response, params);
-    return;
-  }
-  const data = (await response.json()) as {
-    reply?: string;
-    mode?: string;
-    sources?: string[];
-    followUps?: string[];
-  };
-  upsertBubble(params.setMessages, toAssistantMsg(data, params.fallback, params.replyId));
-}
-
-async function fetchAndStreamReply(params: StreamParams): Promise<void> {
-  try {
-    const response = await fetch("/api/assistant", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream, application/json",
-      },
-      signal: params.signal,
-      body: JSON.stringify({
-        locale: params.locale,
-        page: params.page,
-        stream: true,
-        messages: toRequestHistory(params.history),
-      }),
-    });
-    await handleAssistantResponse(response, params);
-  } catch (error) {
-    if (isAbortError(error)) return;
-    upsertBubble(
-      params.setMessages,
-      makeErrorBubble(params.replyId, params.fallback, "network", params.question),
-    );
-  }
-}
-
-function useAssistantSession(storageKey: string, ratingsKey: string) {
-  const [messages, setMessages] = useState<AssistantMsg[]>([]);
-  const [ratings, setRatings] = useState<Record<number, AssistantRating>>({});
-  const idRef = useRef(1);
-
-  useEffect(() => {
-    const restored = sanitizeStored(readSessionJson(storageKey));
-    setMessages(restored);
-    setRatings(sanitizeRatings(readSessionJson(ratingsKey)));
-    const maxId = restored.reduce((acc, msg) => Math.max(acc, msg.id ?? 0), 0);
-    idRef.current = Math.max(1, maxId + 1);
-  }, [storageKey, ratingsKey]);
-
-  useEffect(() => {
-    writeSessionJson(storageKey, messages.slice(-40), messages.length === 0);
-  }, [messages, storageKey]);
-
-  useEffect(() => {
-    writeSessionJson(ratingsKey, ratings, Object.keys(ratings).length === 0);
-  }, [ratings, ratingsKey]);
-
-  return { messages, setMessages, ratings, setRatings, idRef };
-}
-
-function usePanelKeyboard(
-  open: boolean,
-  onClose: () => void,
-  inputRef: RefObject<HTMLTextAreaElement | null>,
-) {
-  useEffect(() => {
-    if (!open) return;
-    inputRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, inputRef]);
-}
 
 export function AssistantProvider({
   email,
