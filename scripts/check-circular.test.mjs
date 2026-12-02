@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findCircularDependencies, main } from "./check-circular.mjs";
+import { findCircularDependencies, isDirectRun, main } from "./check-circular.mjs";
 
 const tempDirs = [];
 
@@ -83,5 +84,52 @@ describe("check-circular", () => {
     expect(errSpy).toHaveBeenCalledWith(
       expect.stringContaining("src/a.ts -> src/b.ts -> src/a.ts"),
     );
+  });
+
+  it("ignora node_modules, archivos no fuente, paquetes externos e imports sin resolver", () => {
+    const root = createFixture({
+      "src/a.ts": [
+        'import React from "react";',
+        'import "@/no-existe";',
+        'import "./tampoco";',
+        'import { x } from "./datos.json";',
+        "export const a = 1;",
+        "export { a as alias };",
+        "",
+      ].join("\n"),
+      "src/estilos.css": "body {}\n",
+      "src/node_modules/pkg/index.ts": 'import "../../a";\n',
+    });
+
+    const result = findCircularDependencies(root, ["src", "no-existe-dir"]);
+    expect(result.fileCount).toBe(1);
+    expect(result.cycles).toEqual([]);
+  });
+
+  it("resuelve rutas relativas con extensión explícita y archivos index", () => {
+    const root = createFixture({
+      "src/a.ts": 'import "./b.ts";\nimport "./carpeta";\n',
+      "src/b.ts": 'import "./a.ts";\n',
+      "src/carpeta/index.tsx": "export const c = <i />;\n",
+    });
+
+    const result = findCircularDependencies(root, ["src"]);
+    expect(result.fileCount).toBe(3);
+    expect(result.cycles).toEqual([["src/a.ts", "src/b.ts"]]);
+  });
+
+  it("main usa los directorios por defecto cuando no recibe argumentos", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const root = createFixture({ "apps/web/src/a.ts": "export const a = 1;\n" });
+    expect(main([], root)).toBe(0);
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("1 archivos"));
+  });
+
+  it("isDirectRun distingue ejecución directa de importación", () => {
+    const archivo = path.join(os.tmpdir(), "script.mjs");
+    const url = pathToFileURL(archivo).href;
+    expect(isDirectRun(archivo, url)).toBe(true);
+    expect(isDirectRun(archivo, "file:///otro.mjs")).toBe(false);
+    expect(isDirectRun(undefined, url)).toBe(false);
   });
 });

@@ -181,7 +181,11 @@ export function main(argv = process.argv.slice(2), root = process.cwd()) {
   return report(fileCount, cycles);
 }
 
-const isDirect = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isDirect) {
+/** Indica si el módulo se ejecutó como script (y no se importó desde un test). */
+export function isDirectRun(entry, moduleUrl) {
+  return Boolean(entry) && moduleUrl === pathToFileURL(entry).href;
+}
+
+if (isDirectRun(process.argv[1], import.meta.url)) {
   process.exit(main());
 }
