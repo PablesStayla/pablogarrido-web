@@ -85,6 +85,25 @@ describe("actions/auth", () => {
     expect(getDbMock).not.toHaveBeenCalled();
   });
 
+  it("aplica un tope por cuenta además del de IP+correo", async () => {
+    consumeRateLimitMock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const res = await login({}, makeForm({ email: "Pablo@pegm.cl", password: "secretpassword" }));
+    expect(res.error).toContain("Demasiados intentos");
+    expect(consumeRateLimitMock).toHaveBeenNthCalledWith(
+      1,
+      expect.stringMatching(/^login:/),
+      5,
+      900000,
+    );
+    expect(consumeRateLimitMock).toHaveBeenNthCalledWith(
+      2,
+      "login-account:pablo@pegm.cl",
+      20,
+      900000,
+    );
+    expect(getDbMock).not.toHaveBeenCalled();
+  });
+
   it("informa error de BD caída y registra fallos de credenciales", async () => {
     consumeRateLimitMock.mockResolvedValue(true);
     getDbMock.mockRejectedValueOnce(new Error("db offline"));
@@ -136,7 +155,7 @@ describe("actions/auth", () => {
       ),
     ).rejects.toThrow("NEXT_REDIRECT:/admin");
 
-    expect(resetRateLimitMock).toHaveBeenCalledTimes(1);
+    expect(resetRateLimitMock).toHaveBeenCalledTimes(2);
     expect(cookieSetMock).toHaveBeenCalledWith(
       "__Host-pegm_session",
       "signed-jwt-token",

@@ -30,20 +30,35 @@ async function auditBestEffort(entry: AuditEntry): Promise<void> {
   }
 }
 
-/** 5 intentos / 15 min por (IP + correo). Los fallos de Zod no cuentan. */
-type RateLimitOutcome = { limited: true } | { limited: false; key: string };
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_PER_IP_ACCOUNT = 5;
+/** Tope global por cuenta: frena fuerza bruta distribuida desde muchas IPs. */
+const LOGIN_MAX_PER_ACCOUNT = 20;
+
+/**
+ * Límites de intentos de login (los fallos de Zod no cuentan):
+ * - 5 por 15 min por (IP + correo);
+ * - 20 por 15 min por correo, sin importar la IP. Bajo ataque distribuido el
+ *   propio titular puede quedar bloqueado hasta 15 min: es el costo aceptado.
+ */
+type RateLimitOutcome = { limited: true } | { limited: false; keys: string[] };
 
 async function consumeLoginRateLimit(email: string): Promise<RateLimitOutcome> {
   const headerList = await headers();
-  const key = rateLimitKey("login", `${clientIp(headerList)}:${email.toLowerCase()}`);
+  const normalized = email.toLowerCase();
+  const ipKey = rateLimitKey("login", `${clientIp(headerList)}:${normalized}`);
+  const accountKey = rateLimitKey("login-account", normalized);
   try {
-    if (!(await consumeRateLimit(key, 5, 15 * 60 * 1000))) {
+    if (!(await consumeRateLimit(ipKey, LOGIN_MAX_PER_IP_ACCOUNT, LOGIN_WINDOW_MS))) {
+      return { limited: true };
+    }
+    if (!(await consumeRateLimit(accountKey, LOGIN_MAX_PER_ACCOUNT, LOGIN_WINDOW_MS))) {
       return { limited: true };
     }
   } catch {
     // Sin rate limit disponible (BD caída): el login fallará abajo con su propio error.
   }
-  return { limited: false, key };
+  return { limited: false, keys: [ipKey, accountKey] };
 }
 
 type UserLookup =
@@ -87,9 +102,9 @@ async function verifyMfaIfConfigured(
   return { error: "Código de verificación inválido." };
 }
 
-async function resetLoginRateLimit(key: string): Promise<void> {
+async function resetLoginRateLimit(keys: string[]): Promise<void> {
   try {
-    await resetRateLimit(key);
+    await Promise.all(keys.map((key) => resetRateLimit(key)));
   } catch {
     // el reset es best-effort
   }
@@ -158,9 +173,9 @@ async function verifyCredentials(
 async function issueAdminSession(
   email: string,
   user: AuthenticatedAdmin,
-  rateKey: string,
+  rateKeys: string[],
 ): Promise<void> {
-  await resetLoginRateLimit(rateKey);
+  await resetLoginRateLimit(rateKeys);
   await recordLoginSuccess(email);
   const token = await createSessionToken({
     email,
@@ -186,7 +201,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const mfaError = await verifyMfaIfConfigured(parsed.email, formData);
   if (mfaError) return mfaError;
 
-  await issueAdminSession(parsed.email, verified.user, rate.key);
+  await issueAdminSession(parsed.email, verified.user, rate.keys);
   redirect(parsed.from);
 }
 
