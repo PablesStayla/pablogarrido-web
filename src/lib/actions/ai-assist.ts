@@ -6,17 +6,22 @@ import { getDb } from "@/db";
 import { messages } from "@/db/schema";
 import { requireAdminSession } from "@/lib/admin-session";
 import {
+  askPanel,
   assistMessage,
   type DashboardFacts,
   type DashboardSummaryOutcome,
   type ImproveTextOutcome,
   improveText,
   MAX_FIELD_CHARS,
+  MAX_QUESTION_CHARS,
   type MessageAssistOutcome,
+  type PanelActivity,
+  type PanelAnswerOutcome,
   summarizeDashboard,
 } from "@/lib/assistant/admin-ai";
 import { audit } from "@/lib/audit";
 import {
+  adminAuditLog,
   adminDashboardStats,
   adminDraftCounts,
   adminPendingSuggestionCount,
@@ -137,6 +142,37 @@ export async function improveFieldAction(input: {
     entity: "formulario",
     detail: parsed.data.label,
     event: outcome.ok ? "ai.field_improve" : "ai.field_improve_error",
+  });
+  return outcome;
+}
+
+const questionSchema = z.string().trim().min(1).max(MAX_QUESTION_CHARS);
+const ACTIVITY_LIMIT = 15;
+
+async function recentActivity(): Promise<PanelActivity[]> {
+  const { rows } = await adminAuditLog({ page: 1 });
+  return rows.slice(0, ACTIVITY_LIMIT).map((row) => ({
+    action: row.action,
+    entity: row.entity,
+    at: row.createdAt.toISOString(),
+  }));
+}
+
+/** Responde una pregunta sobre el panel (solo lectura; sin acciones ni PII). */
+export async function askPanelAction(question: string): Promise<PanelAnswerOutcome> {
+  const user = await requireAdminSession();
+  const parsed = questionSchema.safeParse(question);
+  if (!parsed.success) return { ok: false, error: "empty" };
+
+  const [facts, activity] = await Promise.all([collectDashboardFacts(), recentActivity()]);
+  const outcome = await askPanel(parsed.data, facts, activity);
+  // Auditoría sin contenido: la pregunta puede ser sensible, solo se guarda su largo.
+  await audit({
+    userEmail: user.email,
+    action: "consultó al asistente del panel",
+    entity: "dashboard",
+    detail: `${parsed.data.length} caracteres`,
+    event: outcome.ok ? "ai.panel_question" : "ai.panel_question_error",
   });
   return outcome;
 }

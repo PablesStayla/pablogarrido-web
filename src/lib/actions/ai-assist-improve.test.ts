@@ -7,6 +7,7 @@ const auditMock = vi.fn();
 vi.mock("@/lib/admin-session", () => ({ requireAdminSession: () => requireAdminSessionMock() }));
 vi.mock("@/lib/assistant/admin-ai", () => ({
   MAX_FIELD_CHARS: 4000,
+  MAX_QUESTION_CHARS: 500,
   improveText: (...args: unknown[]) => improveTextMock(...args),
 }));
 vi.mock("@/lib/audit", () => ({ audit: (e: unknown) => auditMock(e) }));

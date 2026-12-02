@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { PanelAiQuestion } from "@/components/admin/panel-ai-question";
 import { Icon, icons } from "@/components/icons";
 import { summarizeDashboardAction } from "@/lib/actions/ai-assist";
 import type { DashboardSummaryOutcome } from "@/lib/assistant/admin-ai";
@@ -47,6 +48,7 @@ export function DashboardAiSummary() {
       <div aria-live="polite">
         <SummaryResult outcome={outcome} />
       </div>
+      <PanelAiQuestion />
     </section>
   );
 }
