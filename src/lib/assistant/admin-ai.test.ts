@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   assistMessage,
   buildMessageAssistPrompt,
@@ -33,6 +33,28 @@ describe("runAdminAi", () => {
       ok: false,
       reason: "failed",
     });
+  });
+});
+
+describe("runAdminAi con valores por defecto", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("lee la configuración del entorno y llama al proveedor real", async () => {
+    vi.stubEnv("AI_SUGGEST_API_KEY", "");
+    vi.stubEnv("LLM_API_KEY", "");
+    expect(await runAdminAi("s", "u")).toEqual({ ok: false, reason: "unconfigured" });
+
+    vi.stubEnv("AI_SUGGEST_API_KEY", "clave");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: " listo " } }] }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await runAdminAi("s", "u")).toEqual({ ok: true, text: "listo" });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });
 
