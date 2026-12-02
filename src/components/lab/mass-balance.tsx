@@ -46,38 +46,29 @@ function GradeField({
   );
 }
 
-function MassBalanceSankey({
-  feed,
-  conc,
-  tail,
-  pull,
-  recovery,
-}: {
-  feed: number;
-  conc: number;
-  tail: number;
-  pull: number;
-  recovery: number;
-}) {
+/** Geometría del diagrama: anchos proporcionales a la masa y posiciones fijas del lienzo. */
+function sankeyGeometry(pull: number) {
   const feedW = 44;
   const concW = Math.max((feedW * pull) / 100, 4);
-  const tailW = Math.max(feedW - concW, 4);
-  const yFeed = 150;
-  const yConc = 62;
-  const yTail = 238;
-  const x0 = 128;
-  const x1 = 330;
-  const x2 = 520;
-  const pullText = pull.toFixed(1);
-  const tailText = (100 - pull).toFixed(1);
+  return {
+    feedW,
+    concW,
+    tailW: Math.max(feedW - concW, 4),
+    yFeed: 150,
+    yConc: 62,
+    yTail: 238,
+    x0: 128,
+    x1: 330,
+    x2: 520,
+  };
+}
 
+type SankeyGeometry = ReturnType<typeof sankeyGeometry>;
+
+function SankeyFlows({ g }: { g: SankeyGeometry }) {
+  const { feedW, concW, tailW, yFeed, yConc, yTail, x0, x1, x2 } = g;
   return (
-    <svg
-      viewBox="0 0 640 300"
-      role="img"
-      aria-label={`Diagrama de flujo de masa: recuperación ${recovery.toFixed(1)} %, concentrado ${pullText} % de masa y relave ${tailText} %`}
-      className="w-full text-ink"
-    >
+    <>
       <line
         x1={x0}
         y1={yFeed}
@@ -119,6 +110,23 @@ function MassBalanceSankey({
       >
         CIRCUITO
       </text>
+    </>
+  );
+}
+
+type SankeyLabelsProps = {
+  g: SankeyGeometry;
+  feed: number;
+  conc: number;
+  tail: number;
+  pullText: string;
+  tailText: string;
+};
+
+function SankeyLabels({ g, feed, conc, tail, pullText, tailText }: SankeyLabelsProps) {
+  const { feedW, concW, tailW, yFeed, yConc, yTail, x0, x2 } = g;
+  return (
+    <>
       <text x={x0 - 8} y={yFeed - feedW / 2 - 10} fontSize="12" textAnchor="end" fontWeight="600">
         Alimentación
       </text>
@@ -143,6 +151,43 @@ function MassBalanceSankey({
       <text x={x2 + 8} y={yTail - tailW / 2 + 6} fontSize="11" fill="var(--color-muted)">
         {tailText} % masa · {tail.toFixed(2)} % Cu
       </text>
+    </>
+  );
+}
+
+function MassBalanceSankey({
+  feed,
+  conc,
+  tail,
+  pull,
+  recovery,
+}: {
+  feed: number;
+  conc: number;
+  tail: number;
+  pull: number;
+  recovery: number;
+}) {
+  const g = sankeyGeometry(pull);
+  const pullText = pull.toFixed(1);
+  const tailText = (100 - pull).toFixed(1);
+
+  return (
+    <svg
+      viewBox="0 0 640 300"
+      role="img"
+      aria-label={`Diagrama de flujo de masa: recuperación ${recovery.toFixed(1)} %, concentrado ${pullText} % de masa y relave ${tailText} %`}
+      className="w-full text-ink"
+    >
+      <SankeyFlows g={g} />
+      <SankeyLabels
+        g={g}
+        feed={feed}
+        conc={conc}
+        tail={tail}
+        pullText={pullText}
+        tailText={tailText}
+      />
     </svg>
   );
 }

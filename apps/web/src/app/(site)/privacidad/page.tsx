@@ -14,10 +14,9 @@ export const metadata: Metadata = buildPageMetadata({
     "Qué datos se recopilan en el sitio de Pablo Garrido (analítica anónima, contacto, compras y asistente IA), quién los aloja y cómo ejercer tus derechos.",
 });
 
-export default async function PrivacidadPage() {
-  const settings = await getSettings();
+function Intro() {
   return (
-    <article className="mx-auto max-w-3xl px-6 py-16">
+    <>
       <p className="text-xs font-semibold text-accent">Privacidad</p>
       <h1 className="mt-3 font-serif text-4xl">Privacidad.</h1>
       <p className="mt-4 text-sm leading-relaxed text-muted">
@@ -28,7 +27,13 @@ export default async function PrivacidadPage() {
         escribir por el formulario de contacto, comprar un curso o usar el asistente. Esta página
         explica qué se guarda en cada caso, quién lo procesa y cómo pedir su eliminación.
       </p>
+    </>
+  );
+}
 
+function AnalyticsSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">1. Analítica anónima (sin cookies)</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Para entender qué contenido resulta útil se registran páginas visitadas, scroll, tiempo en
@@ -52,7 +57,13 @@ export default async function PrivacidadPage() {
           a bots conocidos.
         </li>
       </ul>
+    </>
+  );
+}
 
+function ContactSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">2. Formulario de contacto</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Cuando envías un mensaje, guardamos tu nombre, correo electrónico y el contenido del mensaje
@@ -61,7 +72,13 @@ export default async function PrivacidadPage() {
         abuso, el límite de envíos usa un hash HMAC efímero de la IP (nunca se almacena tu IP en
         texto plano).
       </p>
+    </>
+  );
+}
 
+function PurchasesSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">3. Compras de cursos y plantillas</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Si adquieres un curso o plantilla, registramos tu nombre, correo electrónico, los productos
@@ -71,7 +88,13 @@ export default async function PrivacidadPage() {
         medio de pago son procesados íntegramente por Mercado Pago (Checkout Pro); este sitio nunca
         recibe ni almacena datos financieros de tu tarjeta.
       </p>
+    </>
+  );
+}
 
+function AssistantSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">4. Asistente interactivo</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         El historial del chat se guarda solo en la pestaña actual de tu navegador (
@@ -80,7 +103,13 @@ export default async function PrivacidadPage() {
         activo, tu consulta se envía a ese servicio exclusivamente para redactar la respuesta; evita
         ingresar información confidencial o sensible en el chat.
       </p>
+    </>
+  );
+}
 
+function StorageSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">5. Almacenamiento local del navegador</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         No usamos cookies de rastreo ni publicidad. El navegador guarda únicamente preferencias
@@ -89,7 +118,13 @@ export default async function PrivacidadPage() {
         <code>sessionStorage</code> (sesión efímera de analítica de 30 minutos e hilo del
         asistente).
       </p>
+    </>
+  );
+}
 
+function ProvidersSection() {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">6. Proveedores que alojan o procesan datos</h2>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted">
         <li>
@@ -112,13 +147,19 @@ export default async function PrivacidadPage() {
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Los datos no se venden ni se ceden a terceros con fines comerciales o publicitarios.
       </p>
+    </>
+  );
+}
 
+function RightsSection({ email }: { email: string }) {
+  return (
+    <>
       <h2 className="mt-10 font-serif text-2xl">7. Tus derechos y limitaciones honestas</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Para datos que te identifican (mensajes de contacto o registros de compra), puedes solicitar
         acceso, corrección o eliminación escribiendo a{" "}
-        <a className="text-accent underline underline-offset-4" href={`mailto:${settings.email}`}>
-          {settings.email}
+        <a className="text-accent underline underline-offset-4" href={`mailto:${email}`}>
+          {email}
         </a>
         . En el caso de compras ya concretadas, podemos conservar los datos mínimos exigidos para
         respaldo contable o tributario.
@@ -128,6 +169,22 @@ export default async function PrivacidadPage() {
         localizar ni borrar eventos individuales; se eliminan automáticamente al cumplirse los{" "}
         {ANALYTICS_RETENTION_DAYS} días.
       </p>
+    </>
+  );
+}
+
+export default async function PrivacidadPage() {
+  const settings = await getSettings();
+  return (
+    <article className="mx-auto max-w-3xl px-6 py-16">
+      <Intro />
+      <AnalyticsSection />
+      <ContactSection />
+      <PurchasesSection />
+      <AssistantSection />
+      <StorageSection />
+      <ProvidersSection />
+      <RightsSection email={settings.email} />
     </article>
   );
 }

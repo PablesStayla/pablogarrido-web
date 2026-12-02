@@ -45,17 +45,13 @@ function syncDialogOpen(dialog: HTMLDialogElement | null, open: boolean): void {
   else dialog.close();
 }
 
-/** Atajos `g` + tecla y diálogo de ayuda con `?` integrados en AdminWorkspace. */
-export function AdminShortcuts() {
-  const router = useRouter();
-  const { state, actions } = useAdminWorkspace();
-  const dialogRef = useRef<HTMLDialogElement>(null);
+/** Atajos globales: `?` abre la ayuda y `g` + letra navega a una sección. */
+function useGlobalShortcuts(
+  router: ReturnType<typeof useRouter>,
+  setShortcutsOpen: (open: boolean) => void,
+) {
   const sequence = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    syncDialogOpen(dialogRef.current, state.shortcutsOpen);
-  }, [state.shortcutsOpen]);
 
   useEffect(() => {
     function reset() {
@@ -71,7 +67,7 @@ export function AdminShortcuts() {
 
     function handleCombo(key: string): boolean {
       if (key === "?") {
-        actions.setShortcutsOpen(true);
+        setShortcutsOpen(true);
         return true;
       }
       if (key.toLowerCase() === "g") {
@@ -96,7 +92,60 @@ export function AdminShortcuts() {
       document.removeEventListener("keydown", onKey);
       reset();
     };
-  }, [actions, router]);
+  }, [setShortcutsOpen, router]);
+}
+
+function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex items-start justify-center px-4 pt-[16vh]">
+      <div className="w-full max-w-md border border-line bg-bg shadow-xl">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 id="admin-shortcuts-title" className="flex items-center gap-2 font-serif text-lg">
+            <Icon path={icons.keyboard} className="size-4 text-accent" />
+            Atajos de teclado
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-11 items-center justify-center text-muted transition-colors hover:text-accent"
+            aria-label="Cerrar atajos de teclado"
+          >
+            <Icon path={icons.x} />
+          </button>
+        </div>
+        <dl className="divide-y divide-line px-4 py-2">
+          {HELP_ROWS.map((row) => (
+            <div key={row.label} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+              <dt className="text-muted">{row.label}</dt>
+              <dd className="flex shrink-0 items-center gap-1">
+                {row.keys.map((key) => (
+                  <kbd
+                    key={key}
+                    className="border border-line bg-surface px-1.5 py-0.5 text-[10px] text-ink"
+                  >
+                    {key}
+                  </kbd>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+/** Atajos `g` + tecla y diálogo de ayuda con `?` integrados en AdminWorkspace. */
+export function AdminShortcuts() {
+  const router = useRouter();
+  const { state, actions } = useAdminWorkspace();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    syncDialogOpen(dialogRef.current, state.shortcutsOpen);
+  }, [state.shortcutsOpen]);
+
+  useGlobalShortcuts(router, actions.setShortcutsOpen);
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: el cierre por teclado lo da el dialog nativo (ESC).
@@ -110,44 +159,7 @@ export function AdminShortcuts() {
       }}
       className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
     >
-      <div className="flex items-start justify-center px-4 pt-[16vh]">
-        <div className="w-full max-w-md border border-line bg-bg shadow-xl">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 id="admin-shortcuts-title" className="flex items-center gap-2 font-serif text-lg">
-              <Icon path={icons.keyboard} className="size-4 text-accent" />
-              Atajos de teclado
-            </h2>
-            <button
-              type="button"
-              onClick={() => actions.setShortcutsOpen(false)}
-              className="flex size-11 items-center justify-center text-muted transition-colors hover:text-accent"
-              aria-label="Cerrar atajos de teclado"
-            >
-              <Icon path={icons.x} />
-            </button>
-          </div>
-          <dl className="divide-y divide-line px-4 py-2">
-            {HELP_ROWS.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between gap-4 py-2.5 text-sm"
-              >
-                <dt className="text-muted">{row.label}</dt>
-                <dd className="flex shrink-0 items-center gap-1">
-                  {row.keys.map((key) => (
-                    <kbd
-                      key={key}
-                      className="border border-line bg-surface px-1.5 py-0.5 text-[10px] text-ink"
-                    >
-                      {key}
-                    </kbd>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
+      <ShortcutsHelp onClose={() => actions.setShortcutsOpen(false)} />
     </dialog>
   );
 }
